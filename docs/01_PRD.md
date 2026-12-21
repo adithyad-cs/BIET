@@ -119,12 +119,12 @@ Priority uses MoSCoW: **M** = Must, **S** = Should, **C** = Could. Every *Must* 
 
 | ID | Requirement | Pri |
 |---|---|---|
-| FR-L-01 | Slim top bar with identity "BIET Davangere • Dept. of CSE", section links (Overview, Floors, Safety, About), a secondary button "Print Floor QR Plaques" → `qr-plaques.html`, and a primary button "Launch Navigator →" → `navigator.html` | M |
-| FR-L-02 | Full-bleed two-column hero (copy and quick start on the left, a live preview card on the right) over a muted, autoplaying, looping, `playsinline` background `<video>`, a high-resolution `poster`, and a deep slate-navy scrim (alpha 0.92, `#0F172A` → `#1E293B` → `#172554`) with a faint coordinate grid; the sections below sit on a cool slate canvas and the footer is navy (`05` §3.6). Video is skipped when `prefers-reduced-motion: reduce` or Save-Data is on. The poster always renders, even if every video source fails (`05` §7.2) | M |
-| FR-L-03 | Hero quick-start bar: "Where are you?" select (QR-anchor locations grouped by floor) → "Launch Live Map →" opens `navigator.html?from=<code>`. Quick pills: **Voice Assistant** (`?voice=1`), **Simulate Entrance QR** (`?qr=G_MAIN_ENT`), **Emergency Exit Demo** (`?from=2F_LAB_AI&emergency=1&demo=1`). Live preview card: a 2.5D picture of the block with the route from the Main Entrance to four sample destinations computed on the device, and chips that open each route (`?from=G_MAIN_ENT&to=<code>`) | M |
-| FR-L-04 | Interactive 2.5D floor-stack explorer: three stacked floor plates (G, 1F, 2F) drawn from `/api/graph`. Tapping or hovering a plate lifts it and shows labs, classrooms, ramp, lift, stairs, refuges and exits with a legend. A floor inspector lists the rooms with their walking distance from the quick-start location, each opening that route (`?from=<start>&to=<code>`). "Open this floor" → `navigator.html?floor=<code>`. Fully keyboard operable | M |
-| FR-L-05 | Feature bento of six cards: instant QR anchor lock, step-free routing, Kanglish and Kannada voice, real-time crowd and hazard rerouting, offline evacuation in ≤ 2 s with SOS, printable A4 plaques | M |
-| FR-L-06 | Institutional footer: department, address line "BIET, Davangere, Karnataka", emergency numbers 112 / 101 / 108, links to the three pages, version string from `/api/health` | M |
+| FR-L-01 | Slim navy top bar: identity "BIET · CSE Wayfinding", EN/ಕನ್ನಡ switch and one primary "Open map →". No other buttons | M |
+| FR-L-02 | Two-column hero over a muted, autoplaying, looping, `playsinline` background `<video>`, a `poster` and a deep slate-navy scrim (alpha 0.92). Video is skipped with reduced motion or Save-Data; the poster always renders (`05` §7.2) | M |
+| FR-L-03 | Hero search: type a room name, number or alias (EN or KN) and open its route (`navigator.html?to=<code>`); category chips; an "Emergency? Find the nearest exit" button (`?emergency=1`); and a live route preview from the Main Entrance with four sample destinations (`?from=G_MAIN_ENT&to=<code>`) | M |
+| FR-L-04 | Interactive 2.5D floor-stack explorer (G, 1F, 2F) drawn from `/api/graph`, with a floor panel listing each room and its walking distance from the Main Entrance, each opening that route. "Open this floor" → `navigator.html?floor=<code>`. Fully keyboard operable | M |
+| FR-L-05 | Three plain benefit cards: step-free routes, English and ಕನ್ನಡ voice, the safest way out in an emergency. Visitor pages carry no QR counts, demo shortcuts or system data | M |
+| FR-L-06 | Navy footer: institution, emergency numbers 112 / 101 / 108, links (Open map, Emergency exit) and a small staff link to the plaques page | M |
 
 ### 6.2 Navigator map — `public/navigator.html` (FR-M)
 

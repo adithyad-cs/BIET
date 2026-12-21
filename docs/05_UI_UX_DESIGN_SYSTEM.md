@@ -242,12 +242,12 @@ Kannada: `:lang(kn)` adds 0.15 to line-height and scales size by 1.04, to make r
 │ • Route summary       │   ┌──────────────────────────────┐                (+)    │
 │ • Turn-by-turn list   │   │ TURN-BY-TURN & AUDIO (≤420px) │                (−)    │
 │   (scrolls)           │   │ Step 2 of 5 · 26 m            │                (⤢)    │
-│ • Live status · data  │   │ Turn left toward West Stair…  │                       │
+│                       │   │ Turn left toward West Stair…  │                       │
 │   version             │   │ [◀] [▶] [Speak ●]             │   N↑  ▭ 5 m           │
 └───────────────────────┴───┴──────────────────────────────┴───────────────────────┘
 ```
 
-- Top bar: deep slate-navy `--c-navy-900` with `--c-on-dark` text, height 56 px. The language toggle, Scan QR and CCTV & Hazards take their on-navy variants (§7.0); EMERGENCY EXIT stays crimson. "CCTV & Hazards" opens a 420 px right-side drawer over the canvas.
+- Top bar: deep slate-navy `--c-navy-900` with `--c-on-dark` text, height 56 px: brand, floor name, the language toggle, an icon-only "CCTV & Hazards" staff button (`sliders` icon, `aria-label` "CCTV & Hazards (staff)") and the crimson EMERGENCY EXIT. Scan QR lives in the "Where are you?" step, not the bar. "CCTV & Hazards" opens a 420 px right-side drawer over the canvas. The panel shows visitors no live-data or map-version line; offline and stale states still appear as banners (§7.3.11).
 - Sidebar and mobile bottom sheet: `--c-panel` (`#E2E8F0`), with every section on its own white card (hairline border, `--r-md`, `--e-1`, 16 px padding) 12 px apart, so route and step cards stand out (§3.6 rule 2).
 - Floating Turn-by-Turn & Audio card: anchored bottom-left of the canvas (24 px inset), `--e-2`, white. Shows the current step at `--fs-step`, a next-step preview, prev/next and Speak controls, plus "Step n of N · distance". Steps are also announced in an `aria-live="polite"` region.
 - North arrow and scale bar are HTML overlays (bottom-right). They follow the plan rotation and zoom but never scale their own line weights.
@@ -283,101 +283,73 @@ Shared components (buttons, chips, segmented controls, toasts, banners, dialogs)
 
 ### 7.1 Landing page — `index.html`
 
+One job: get a visitor to a room, or to the nearest exit, in as few taps as possible. Anything a visitor does not need (QR counts, demo shortcuts, plaque printing, system and version data) is kept off the page; staff tools are one small footer link.
+
 ```text
 ┌──────────────────────────────────────────────────────────────────────────────────┐
-│ ▮ BIET Davangere • Dept. of CSE   EN|ಕನ್ನಡ  [Print Floor QR Plaques] [Launch Navigator →] │ 64px, sticky
+│ ▮ BIET · CSE Wayfinding                        EN|ಕನ್ನಡ   [Open map →]           │ 64px, sticky, navy
 ├──────────────────────────────────────────────────────────────────────────────────┤
-│ HERO on navy (poster + optional video + navy scrim + grid)  min-height: min(92svh, 860px) │
-│ ┌ copy column, 1.05fr ─────────────────────┐ ┌ live preview card, 0.95fr ──────────┐ │
-│ │ (● BIET DAVANGERE · CSE BLOCK LIVE WAYFINDING) │ │ LIVE PREVIEW · from Main Entrance │ │
-│ │ Find any room.                (display)  │ │ ┌────────────────────────────────┐ │ │
-│ │ Reach the safest exit.                   │ │ │ 2.5D stack G · 1F · 2F with the │ │ │
-│ │ Lead (active language, 56ch)             │ │ │ computed route across the plates│ │ │
-│ │ Subtitle in the other language           │ │ └────────────────────────────────┘ │ │
-│ │ ┌ quick-start command card ────────────┐ │ │ 75 m · about 1 min · via Stair A   │ │
-│ │ │ Where are you? [Main Entrance ▾] [Launch Live Map →] │ │ (AI & ML Lab · 201) (HoD · G02) … │ │
-│ │ └──────────────────────────────────────┘ │ │ [26 QR anchors] [Step-free & ≤ 2 s evacuation] │ │
-│ │ (Voice Assistant) (Simulate Entrance QR) (Emergency Exit Demo) │ [EN / ಕನ್ನಡ Voice AI]  │ │
-│ │ 26 QR plaques · 3 floors · …   (facts)   │ └────────────────────────────────────┘ │
-├──────────────────────────────────────────────────────────────────────────────────┤ ⏸
-│ EXPLORE THE CSE BLOCK — 2.5D floor stack (7 cols)  │ floor inspector (5 cols)      │
+│ HERO on navy (poster + optional video + navy scrim + grid)                        │
+│ ┌ copy column, 1.05fr ─────────────────────┐ ┌ live route preview, 0.95fr ──────┐ │
+│ │ Find any room in the CSE Block. (display)│ │ ┌───────────────────────────────┐ │ │
+│ │ Lead, one sentence                       │ │ │ 2.5D stack + computed route   │ │ │
+│ │ ┌ 🔍 Search a room, lab or office ────┐  │ │ └───────────────────────────────┘ │ │
+│ │ └─────────────────────────────────────┘  │ │ 75 m · about 1 min · via Stair A  │ │
+│ │ (Labs) (Classrooms & halls) (Offices…)   │ │ (AI & ML Lab · 201) (HoD · G02) … │ │
+│ │ [Emergency? Find the nearest exit]       │ └───────────────────────────────────┘ │
 ├──────────────────────────────────────────────────────────────────────────────────┤
-│ FEATURES — bento grid of six cards                                                │
+│ FLOORS on slate — 2.5D floor stack (7 cols) │ floor panel (5 cols)               │
 ├──────────────────────────────────────────────────────────────────────────────────┤
-│ FOOTER — institution · links · system status · emergency numbers                  │
+│ MADE FOR EVERY VISITOR on slate — three cards                                     │
+├──────────────────────────────────────────────────────────────────────────────────┤
+│ FOOTER on navy — institution · emergency numbers · links · staff link             │
 └──────────────────────────────────────────────────────────────────────────────────┘
 ```
 
 **Grid.** Content max-width 1200 px, 12 columns, 24 px gutters (16 px below 600 px), side padding `clamp(16px, 4vw, 48px)`. Section rhythm: 96 px vertical padding on desktop, 64 px below 900 px.
 
-**Top bar.** Deep slate-navy `--c-navy-900`, sticky, with a 1 px `rgba(255,255,255,0.08)` bottom edge (`.surface-dark`, §3.6). Brand lockup on the left: a 4 × 24 px `#60A5FA` bar, then "BIET Davangere" (700, `--c-on-dark`) • "Dept. of CSE" (500, `--c-on-dark-muted`) at `--fs-small`. Right side: language segmented control (EN | ಕನ್ನಡ), "Print Floor QR Plaques" (secondary, links to `/qr-plaques.html`) and "Launch Navigator →" (primary, links to `/navigator.html`). Below 600 px the brand collapses to "BIET · CSE", the plaques link moves to the footer and to a text link under the hero pills, and the primary button reads "Navigator →". Below 360 px the brand is hidden (the page is already home), so the language switch and the Navigator button keep their full 48 px targets.
+**Top bar.** Deep slate-navy `--c-navy-900`, sticky, 64 px, with a 1 px `rgba(255,255,255,0.08)` bottom edge (`.surface-dark`, §3.6). Left: a 4 × 24 px `#60A5FA` bar, "BIET · CSE" (700, `--c-on-dark`) and "Wayfinding" (500, `--c-on-dark-muted`). Right: the language segmented control (EN | ಕನ್ನಡ) and the primary "Open map →" (`navigator.html`). Nothing else. Below 360 px the brand words are hidden (the page is already home) so both controls keep 48 px targets.
 
-**Hero layout.** Two columns, `grid-template-columns: 1.05fr 0.95fr` with a 48 px gap, at ≥ 1024 px; one column below that, with the live preview card after the copy. The poster, the optional video and the navy scrim (§7.2) sit behind both columns under a 48 px coordinate grid of `rgba(255,255,255,0.05)` lines, so the hero reads as one deep slate-navy band: `#0F172A` → `#1E293B` (60 %) → `#172554` at 145°. The headline is `--c-on-dark`; the lead, the subtitle and the facts line are `--c-on-dark-muted`.
-
-**Hero copy.** The headline (700, tracking −0.03em, `clamp(2.25rem, 1.1rem + 2.6vw, 3.125rem)` so each line fits the copy column) is set in two lines on desktop and wraps naturally on mobile.
+**Hero.** Two columns, `1.05fr 0.95fr` with a 48 px gap at ≥ 1024 px; one column below, the preview after the copy. Media and scrim as §7.2, under a 48 px grid of `rgba(255,255,255,0.05)` lines.
 
 | Element | EN | KN (pending native review, Gate A7) |
 |---|---|---|
-| Eyebrow badge | BIET DAVANGERE · CSE BLOCK LIVE WAYFINDING | ಬಿಐಇಟಿ ದಾವಣಗೆರೆ · ಸಿಎಸ್‌ಇ ಕಟ್ಟಡ ನೇರ ಮಾರ್ಗದರ್ಶನ |
-| Headline | Find any room. Reach the safest exit. | ಯಾವುದೇ ಕೊಠಡಿಯನ್ನು ಹುಡುಕಿ. ಸುರಕ್ಷಿತ ನಿರ್ಗಮನವನ್ನು ತಲುಪಿ. |
-| Lead | Scan a QR plaque to see exactly where you are, then follow clear directions in English or ಕನ್ನಡ: step-free when you need it, and rerouted around crowds and hazards as they happen. | QR ಫಲಕವನ್ನು ಸ್ಕ್ಯಾನ್ ಮಾಡಿ, ನೀವು ಎಲ್ಲಿದ್ದೀರಿ ಎಂದು ನಿಖರವಾಗಿ ನೋಡಿ, ನಂತರ ಇಂಗ್ಲಿಷ್ ಅಥವಾ ಕನ್ನಡದಲ್ಲಿ ಸ್ಪಷ್ಟ ದಿಕ್ಕುಗಳನ್ನು ಅನುಸರಿಸಿ: ಬೇಕಾದಾಗ ಮೆಟ್ಟಿಲು-ರಹಿತ ಮಾರ್ಗ, ಜನದಟ್ಟಣೆ ಮತ್ತು ಅಪಾಯಗಳನ್ನು ತಪ್ಪಿಸುವ ಮಾರ್ಗ. |
-| Bilingual subtitle (always in the other language, with its own `lang`) | Shown in EN mode: ಕನ್ನಡದಲ್ಲೂ ಮಾರ್ಗದರ್ಶನ — QR ಸ್ಕ್ಯಾನ್ ಮಾಡಿ ಅಥವಾ ಧ್ವನಿಯಲ್ಲಿ ಕೇಳಿ. | Shown in KN mode: Directions in English too — scan a QR plaque or just ask. |
-| Facts line | {qr} QR plaques · {floors} floors · Step-free routes on every floor | {qr} QR ಫಲಕಗಳು · {floors} ಮಹಡಿಗಳು · ಪ್ರತಿ ಮಹಡಿಗೂ ಮೆಟ್ಟಿಲು-ರಹಿತ ಮಾರ್ಗ |
+| Headline (`clamp(2.5rem, 1.4rem + 3vw, 3.75rem)`, 700, −0.035em, `--c-on-dark`) | Find any room in the CSE Block. | ಸಿಎಸ್‌ಇ ಕಟ್ಟಡದಲ್ಲಿ ಯಾವುದೇ ಕೊಠಡಿಯನ್ನು ಹುಡುಕಿ. |
+| Lead (`--fs-body-l`, `--c-on-dark-muted`) | Search a lab, classroom or office and get step-by-step directions — or the safest way out. | ಲ್ಯಾಬ್, ತರಗತಿ ಅಥವಾ ಕಚೇರಿಯನ್ನು ಹುಡುಕಿ, ಹಂತ ಹಂತದ ದಿಕ್ಕುಗಳನ್ನು ಪಡೆಯಿರಿ — ಅಥವಾ ಸುರಕ್ಷಿತ ನಿರ್ಗಮನ ಮಾರ್ಗವನ್ನು. |
 
-The eyebrow badge is a translucent pill on navy (`rgba(255,255,255,0.06)` fill, `rgba(255,255,255,0.14)` edge, `--fs-label` 700 uppercase, tracking 0.08em, `--c-on-dark` text) led by a luminous status dot (§3.6 rule 4) with a slow pulse ring (2.4 s, off with reduced motion) that reflects `GET /api/health` (grey while checking). The facts line is computed from `/api/graph` (count of `is_qr_anchor` nodes and of floors). It is hidden if the graph cannot be loaded. Numbers are never hard-coded.
+**Search (the hero's centre).** A white 60 px field (`--r-md`, `--e-4`, magnifier inside, `role="combobox"`) with the placeholder "Try “AI lab”, “HoD” or “201”". It matches rooms (LAB, CLASSROOM, OFFICE, HALL, LIBRARY, AMENITY, REFUGE) whose name in either language, room number or aliases contain the typed text, case-insensitively, and lists at most 6 in a white listbox under the field: name, then "201 · Second floor". ↑/↓ move, Enter opens, Esc closes. Choosing a room goes to `navigator.html?to=<code>`; the navigator then asks where the visitor is and never assumes a start (§7.3.2). With no match the list shows "No room matches that. Try a room number." Under the field, category chips (48 px, on-navy chips): Labs · Classrooms & halls · Offices & library · Washrooms; each fills the list with that kind. Then a crimson-outlined button "Emergency? Find the nearest exit" → `navigator.html?emergency=1`.
 
-**Quick-start command card** (white with a white-to-`#F8FAFC` wash, hairline border, `--e-4`, `--r-md`, padding 12 px, max-width 640 px):
-
-- `<label for="qs-start">Where are you?</label>` above a native `<select>` (56 px tall). It lists QR-anchor locations in `<optgroup>`s per floor ("Ground floor", "First floor", "Second floor"), ordered by `level_index` and then by code, using names in the active language. The default is `G_MAIN_ENT`. While the graph loads, the select is disabled and reads "Loading locations…".
-- "Launch Live Map →" (primary, 56 px; a white sheen from 12 % to 0 % over the flat cobalt fill, which keeps white text ≥ 5.2:1) navigates to `navigator.html?from=<code>`. If the graph never loads, it goes to `navigator.html` with no parameters. At ≥ 600 px the select and the button share one row, like a command bar.
-- Pills under the card (tactile chips on navy, 48 px, `--c-navy-800` fill, `--c-on-dark-border` edge, `--c-on-dark` text; hover lifts 1 px and lights the edge `--c-on-dark-link`; each with an icon): **Voice Assistant** → `navigator.html?voice=1` · **Simulate Entrance QR** → `navigator.html?qr=G_MAIN_ENT` · **Emergency Exit Demo** → `navigator.html?from=2F_LAB_AI&emergency=1&demo=1`. This pill has a crimson border and icon (`#F87171` on navy) with `--c-on-dark` text.
-- Mobile layout: label, select, button and pills stack full-width with 12 px gaps. The pills wrap to two lines rather than scrolling horizontally.
-
-**Live preview card** (a `section` with `aria-labelledby`; white, hairline border, `--r-lg`, `--e-4`, padding 20 px):
-
-- Header: the overline "LIVE PREVIEW" and the title "Routes from the Main Entrance" (h2 styled at `--fs-h3`).
-- Picture: the three floor plates of §7.1.1 at a compact pitch (128 units, slab 12 units, zone tints, no labels) with floor badges beside the plates. The route from `G_MAIN_ENT` to the chosen destination is computed in the browser with the shared router (`/lib/router.js`, standard profile, empty live state) and drawn on the plates in the §8.7 ribbon style (deep casing plus cobalt core), with a dashed cobalt riser between floors at the connector, the You Are Here dot at the start and the ink destination pin at the end. The SVG is `role="img"` and its `aria-label` states the route, e.g. "Route from Main Entrance to AI & Machine Learning Lab: 75 metres, via Main Staircase A". With motion allowed the ribbon draws in over 400 ms.
-- Route line (tabular): "{d} m · about {min} min · via {connector}".
-- Destination chips (`role="list"`, 48 px chips): **AI & ML Lab · 201** (`2F_LAB_AI`), **HoD Chamber · G02** (`G_HOD`), **Seminar Hall · G01** (`G_SEMINAR`), **Library · 221** (`2F_LIBRARY`). Each is a link to `navigator.html?from=G_MAIN_ENT&to=<code>`. Hover and focus preview that route in the picture (the first chip's route shows by default); activating the chip opens the navigator. The start is a manual `from`, never `qr`: only a scanned plaque may claim a verified position (§7.3.2), and a landing page cannot know where the visitor stands. A chip whose node is missing from the graph is not shown.
-- Status badges (status chips, tabular): "{qr} QR anchors" (count of `is_qr_anchor`), "Step-free & ≤ 2 s evacuation" (`01` G3), "EN / ಕನ್ನಡ Voice AI".
-- If the graph cannot be loaded, the picture and route line are replaced by "Live preview unavailable. The navigator still works offline once opened." and the chips still link to the navigator.
+**Live route preview** (white card, `--r-lg`, `--e-4`, padding 20 px): the three floor plates (§7.1.1 projection, compact) with the route from `G_MAIN_ENT` to the chosen destination computed on the device (`/lib/router.js`, standard profile, empty live state), drawn in the §8.7 ribbon style with a dashed riser between floors, the start dot and the destination pin; `role="img"` with a spoken summary. Below: "{d} m · about {min} min · via {connector}" and four destination chips (AI & ML Lab · 201, HoD Chamber · G02, Seminar Hall · G01, Library · 221) linking to `navigator.html?from=G_MAIN_ENT&to=<code>`; hover or focus previews that route. The start is a manual `from`, never `qr`. If the graph cannot be loaded the picture is replaced by "Live preview unavailable. The navigator still works offline once opened."
 
 #### 7.1.1 Floor-stack explorer (2.5D)
 
-Section title "Explore the CSE Block". Lead: "Three floors, one connected map. Select a floor to see what is on it." The explorer and the feature bento below it sit on `--c-slate-canvas` framed by its faint grid, with a 1 px `#CBD5E1` divider between the two sections; the tabs, the floor inspector and the bento cards are white.
+Section title "Explore the CSE Block", lead "Three floors, one connected map. Select a floor to see what is on it.", on `--c-slate-canvas` with its faint grid.
 
-- **Projection.** Each floor plate is the floor's `plan_json` drawn into an SVG group with the plan-oblique matrix `matrix(0.9781 -0.1081 0.2079 0.5086 tx ty)`: rotated −12° and foreshortened to 52 %, as if seen from about 31° elevation. Plates are stacked with a 150 px vertical pitch (G lowest). Each has a 14 px slab with real side walls along its south and west sides, the two vertical faces this matrix turns towards the viewer (plan east recedes up and to the right): the south face `--zone-slab`, the west face `--zone-stair`, both with a 1 px wall stroke. The container viewBox is `-70 0 1170 720` (the left band holds the floor badges) and scales to its column width.
-- **Floor badges.** Beside the west end of each plate floats a pill with the floor's short label ("G", "1F", "2F"), 12 px 700 text counter-scaled to the container width, white with a hairline border; ink-filled with white text while that floor is selected. Badges move with their plates and a click on one selects the floor, like a click on the plate.
-- **Plate content** (no labels on the plate itself). Walls at 1 px. Rooms take the plan zone tints of §3.5 (labs blue, classrooms and halls cream-gold, offices and library teal, refuges refuge-orange with a `--c-refuge` stroke and an upright shield, the foyer emerald, service spaces hatched, stairs with tread lines, the lift shaft indigo with an X). Exits get `--c-exit` bars and the ramp a `--c-access` outline.
-- **Selection.** The floor selector is a real `role="tablist"` ("Ground floor", "First floor", "Second floor") above the floor inspector, using a roving tabindex with ←/→/Home/End. The plates mirror that state. They are `aria-hidden="true"`, and a pointer click on a plate or its badge selects the matching tab. The selected plate rises 16 px (`transform: translateY(-16px)`, 220 ms, `--ease-press`), keeps full opacity and gets a 2 px cobalt plate edge. The other plates drop to opacity 0.45. Plates above the selected one move up by a further 40 px so the selected plate is unobstructed. Hover (fine pointers only) previews the same lift and edge without changing the selection. With reduced motion, changes are instant.
-- **Floor inspector** (`role="tabpanel"`): the floor name (h3); a row of metric pills derived from the graph, each with a swatch in its zone tint and a tabular count (Labs · Classrooms & halls · Offices & library · Washrooms · Stairs · Lift · Ramp (G only) · Refuge (1F, 2F) · Exits (G only), zero counts omitted); a flat 2D mini-plan of the floor in the zone colours (same renderer as the navigator, §8, at `detail="mini"`: walls, fills, room numbers, exits, refuges, stairs, lift, ramp). Then "Routes from {start}": one row per LAB/CLASSROOM/OFFICE/HALL/LIBRARY/REFUGE node on the floor (room-number badge, name, the walking distance in metres from the start computed with the shared router, chevron), each linking to `navigator.html?from=<start>&to=<code>`. `{start}` is the quick-start selection (default `G_MAIN_ENT`), so the rows follow it. The panel ends with the full-width primary **"Open this floor →"**, which goes to `navigator.html?floor=<code>`.
-- Below 900 px the tablist sits on top as a full-width segmented control, followed by the plate stack (max height 320 px) and then the floor inspector.
+- **Projection.** Each plate is the floor's `plan_json` under `matrix(0.9781 -0.1081 0.2079 0.5086 tx ty)`, stacked at a 150 px pitch (G lowest), with a 14 px slab on its south (`--zone-slab`) and west (`--zone-stair`) faces. viewBox `-70 0 1170 720`. A floor badge ("G", "1F", "2F", 12 px counter-scaled) floats at each plate's west end; ink when selected.
+- **Plate content.** Walls at 1 px; rooms in their §3.5 zone tints; refuges with a `--c-refuge` stroke and an upright shield; exits with `--c-exit` bars; the ramp outlined `--c-access`; the lift shaft with an X; stair treads.
+- **Selection.** A real `role="tablist"` (Ground floor · First floor · Second floor, roving tabindex, ←/→/Home/End) drives the plates, which are `aria-hidden` but clickable. The selected plate rises 16 px (220 ms, `--ease-press`) with a 2 px cobalt edge; others drop to 0.45 opacity, and plates above move up a further 40 px. Fine-pointer hover previews the lift. Reduced motion: instant.
+- **Floor panel** (`role="tabpanel"`, white card): the floor name (h3); the mini-plan (§8, `detail="mini"`); "Rooms on this floor": one row per LAB/CLASSROOM/OFFICE/HALL/LIBRARY/REFUGE node (room-number badge, name, walking distance from the Main Entrance computed with the shared router, chevron), each linking to `navigator.html?from=G_MAIN_ENT&to=<code>`; then the full-width primary "Open this floor →" (`navigator.html?floor=<code>`).
+- Below 900 px: tabs, then the stack (max 320 px tall), then the panel.
 
-#### 7.1.2 Feature bento
+#### 7.1.2 Made for every visitor
 
-Six cards in a bento grid: 3 columns at ≥ 1100 px (cards 1, 4 and 5 span two columns), 2 columns at ≥ 600 px (cards 1 and 6 span both), stacked below that. Each card is white with a hairline border, `--r-lg` and `--e-2`, a 3 px top accent bar in the card's semantic colour, a 44 px icon tile (`--r-md`, the colour's 50 tint, hairline edge, 24 px line icon in the colour; crisp corners, no blurred or gradient blob), an h3 and a body of at most two sentences. On fine pointers a card lifts 2 px over 160 ms (`--ease-press`). Section overline "FEATURES", title "Built for first visits and for emergencies".
+Three white cards on the slate canvas (3 columns at ≥ 900 px, stacked below): hairline border, `--r-lg`, `--e-2`, a 3 px top accent bar, a 44 px icon tile, an h3 and one sentence. Title "Made for every visitor".
 
-| # | Title (EN) | Body (EN) | Icon | Accent |
-|---|---|---|---|---|
-| 1 | Instant QR Anchor Lock | Scan any QR plaque and the map locks onto exactly where you stand, with no GPS or beacons. | `qr` | `--c-route` |
-| 2 | Step-Free Accessibility Routing | Accessible mode avoids every stair and step, takes the lift and the foyer ramp, and points out refuge areas. | `wheelchair` | `--c-access` |
-| 3 | Kanglish & Kannada Voice AI | Ask in English, Kannada or a mix ("CSE lab ellide?") and hear the answer spoken back. | `mic` | `--c-ink` |
-| 4 | Real-Time Crowd & Hazard Rerouting | Live CCTV crowd levels and reported hazards bend your route around congested stairs and blocked corridors as they change. | `cctv` | `--c-amber-ink` |
-| 5 | Offline Sub-2s Evacuation & SOS | The safest exit route is computed on your phone in under two seconds, even offline, and an SOS with your location waits until the network returns. | `exit-run` | `--c-exit` |
-| 6 | Printable A4 Campus Plaques | Print an A4 plaque for every QR anchor, with a floor plan, the nearest exit and the emergency numbers. | `print` | `--c-ink` |
-
-Kannada versions come from the i18n dictionary (§11).
+| Title (EN) | Body (EN) | Icon | Accent |
+|---|---|---|---|
+| Step-free when you need it | Switch to step-free and the route uses the lift and the foyer ramp, never a stair. | `wheelchair` | `--c-access` |
+| Ask in English or ಕನ್ನಡ | Say "Where is the AI lab?" or "CSE lab ellide?" and hear the way spoken back. | `mic` | `--c-route` |
+| The safest way out | In an emergency the map leads you down and out, around smoke and blocked corridors — even offline. | `exit-run` | `--c-exit` |
 
 #### 7.1.3 Footer
 
-Deep slate-navy `--c-navy-900` (`.surface-dark`), 48 px padding, four columns (stacked on mobile). Text is `--c-on-dark` and `--c-on-dark-muted`, links `--c-on-dark-link`, call icons `#F87171`, status dots luminous (§3.6):
+Deep slate-navy (`.surface-dark`), 48 px padding, three columns (stacked on mobile):
 
-1. **Institution.** "Bapuji Institute of Engineering & Technology (BIET), Davangere · Dept. of Computer Science & Engineering" · "Smart Indoor Wayfinding and Safe Emergency Route Planning" · "BIET, Davangere, Karnataka".
-2. **Links.** Launch Navigator · Print Floor QR Plaques · Emergency Exit Demo.
-3. **System status** (from `GET /api/health`). Status dot plus text: "Online" (exit-green; `db_mode` `mysql` and `db.connected`), "Degraded — JSON mode" (`--c-amber-ink`; `db_mode` `json`), "Degraded — database unreachable" (`--c-amber-ink`; `db_mode` `mysql` while its last ping failed) or "Offline" (crimson; the health request failed). KN: "ಆನ್‌ಲೈನ್", "ಸೀಮಿತ — JSON ಮೋಡ್", "ಸೀಮಿತ — ಡೇಟಾಬೇಸ್ ಸಂಪರ್ಕವಿಲ್ಲ", "ಆಫ್‌ಲೈನ್". Then data mode (`MySQL` or `JSON fallback`), graph version (`3f9a1c0b7d2e`, monospace) and app version.
-4. **In an emergency.** `tel:` links for 112 · 101 · 108, plus campus security when `/api/config` provides it.
+1. **Institution.** "Bapuji Institute of Engineering & Technology (BIET), Davangere · Dept. of Computer Science & Engineering" and "Smart Indoor Wayfinding and Safe Emergency Route Planning".
+2. **In an emergency.** `tel:` links 112 · 101 · 108 (icons `#F87171`), plus campus security when `/api/config` provides it.
+3. **Links.** Open map · Emergency exit, then a small muted "Staff: print location plaques" (`qr-plaques.html`).
 
-A bottom line in `--fs-caption`, muted: "Floor plans are a reference model pending site survey." (shown only while the graph's `reference_model` is `true`, `04` §4.4; it disappears after calibration, `08` §7) and "In a real emergency, follow staff instructions and posted signage." Then font licences ("Public Sans and Noto Sans Kannada, SIL Open Font License 1.1"). No video credit is shown, because Gate A8 admits only footage that needs no attribution (`08` §8).
+A bottom line in `--fs-caption`: "Floor plans are a reference model pending site survey." (only while `reference_model` is `true`) and "In a real emergency, follow staff instructions and posted signage." No system status, data mode or version numbers: those are for operators (`/api/health`, §8 of `08`).
 
 ### 7.2 Hero background video
 

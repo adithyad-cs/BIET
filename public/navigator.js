@@ -1545,7 +1545,7 @@
       section(host, 'route', routeKey(s), function (el) { routeCard(el, s); });
       section(host, 'steps', route && ins.length ? [L, routeIdentity(s), s.ui.stepIndex, s.ui.stepMode].join('|') : null, function (el) { stepList(el, s, false); });
     }
-    section(host, 'status', [L, s.live.state_version, s.net.online, s.net.failures >= 2, s.live.db_mode, s.graphVersion, s.live.stale].join('|'), function (el) { liveStatus(el, s); });
+    // Live-data and map-version details are for operators; visitors see offline and stale states as banners (docs/05 §6.3).
     section(host, 'tools', L, function (el) { sheetTools(el); });
   }
 
@@ -1736,16 +1736,7 @@
     if (big) { el.setAttribute('data-big', 'true'); }
   }
 
-  function liveStatus(el, s) {
-    el.className = 'psec live-status hide-peek';
-    var online = s.net.online && s.net.failures < 2;
-    el.appendChild(BW.el('p', { class: 'row' }, [
-      BW.el('span', { class: 'status-dot', 'data-state': !online ? 'offline' : s.live.stale || s.live.db_mode === 'json' ? 'degraded' : 'online' }),
-      BW.el('span', { text: online ? tr('live.status', { v: s.live.state_version }) : tr('status.offline') }),
-      s.live.db_mode ? BW.el('span', { text: '· ' + tr(s.live.db_mode === 'mysql' ? 'status.mysql' : 'status.json') }) : null
-    ]));
-    if (s.graphVersion) { el.appendChild(BW.el('p', { class: 'mono', text: tr('live.graph', { v: s.graphVersion }) })); }
-  }
+
 
   function sheetTools(el) {
     el.className = 'psec sheet-tools';

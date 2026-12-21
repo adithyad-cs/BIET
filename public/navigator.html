@@ -33,11 +33,8 @@
         <label class="seg__opt"><input type="radio" name="lang" value="en" data-lang-option><span lang="en">EN</span></label>
         <label class="seg__opt"><input type="radio" name="lang" value="kn" data-lang-option><span lang="kn">ಕನ್ನಡ</span></label>
       </fieldset>
-      <button type="button" class="btn btn--secondary" data-action="scan">
-        <svg class="icon" aria-hidden="true"><use href="#i-qr"/></svg><span data-i18n="start.scan">Scan QR</span>
-      </button>
-      <button type="button" class="btn btn--secondary" data-action="drawer" aria-controls="drawer" aria-expanded="false">
-        <svg class="icon" aria-hidden="true"><use href="#i-cctv"/></svg><span data-i18n="drawer.open">CCTV &amp; Hazards</span>
+      <button type="button" class="btn btn--secondary btn--icon nbar__staff" data-action="drawer" aria-controls="drawer" aria-expanded="false" data-i18n-attr="aria-label:drawer.staff;title:drawer.staff" aria-label="CCTV &amp; Hazards (staff)" title="CCTV &amp; Hazards (staff)">
+        <svg class="icon" aria-hidden="true"><use href="#i-sliders"/></svg>
       </button>
     </div>
     <button type="button" class="btn btn--danger emergency-btn" id="btn-emergency" data-action="emergency">

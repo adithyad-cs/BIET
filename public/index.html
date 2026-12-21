@@ -21,30 +21,18 @@
 
   <header class="topbar surface-dark">
     <div class="topbar__inner">
-      <a class="brand" href="/" aria-label="BIET Davangere, Department of CSE, home">
+      <a class="brand" href="/" aria-label="BIET Davangere, CSE Wayfinding, home">
         <span class="brand__bar" aria-hidden="true"></span>
-        <span class="brand__name" data-i18n="brand.name">BIET Davangere</span>
-        <span class="brand__sep" aria-hidden="true">•</span>
-        <span class="brand__dept" data-i18n="brand.dept">Dept. of CSE</span>
-        <span class="brand__short" data-i18n="brand.short">BIET · CSE</span>
+        <span class="brand__name" data-i18n="land.brand">BIET · CSE</span>
+        <span class="brand__dept" data-i18n="land.brand_sub">Wayfinding</span>
       </a>
-      <nav class="topnav" aria-label="Sections">
-        <a href="#overview" data-i18n="nav.overview">Overview</a>
-        <a href="#floors" data-i18n="nav.floors">Floors</a>
-        <a href="#safety" data-i18n="nav.safety">Safety</a>
-        <a href="#about" data-i18n="nav.about">About</a>
-      </nav>
       <div class="topbar__actions">
         <fieldset class="seg seg--lang" data-lang-switch>
           <legend data-i18n="lang.label">Language</legend>
           <label class="seg__opt"><input type="radio" name="lang" value="en" data-lang-option><span lang="en">EN</span></label>
           <label class="seg__opt"><input type="radio" name="lang" value="kn" data-lang-option><span lang="kn">ಕನ್ನಡ</span></label>
         </fieldset>
-        <a class="btn btn--secondary topbar__plaques" href="/qr-plaques.html" data-i18n="cta.plaques">Print Floor QR Plaques</a>
-        <a class="btn btn--primary topbar__launch" href="/navigator.html">
-          <span class="launch-long" data-i18n="cta.navigator">Launch Navigator →</span>
-          <span class="launch-short" data-i18n="cta.navigator_short">Navigator →</span>
-        </a>
+        <a class="btn btn--primary topbar__launch" href="/navigator.html" data-i18n="land.open_map">Open map →</a>
       </div>
     </div>
   </header>
@@ -57,31 +45,27 @@
       </div>
       <div class="hero__inner">
         <div class="hero__copy">
-          <p class="eyebrow"><span class="status-dot" id="eyebrow-dot" data-state="checking"></span><span data-i18n="hero.eyebrow">BIET DAVANGERE · CSE BLOCK LIVE WAYFINDING</span></p>
-          <h1 id="hero-title" class="hero__title">
-            <span data-i18n="hero.line1">Find any room.</span>
-            <span data-i18n="hero.line2">Reach the safest exit.</span>
-          </h1>
-          <p class="hero__lead" data-i18n="hero.lead">Scan a QR plaque to see exactly where you are, then follow clear directions in English or ಕನ್ನಡ: step-free when you need it, and rerouted around crowds and hazards as they happen.</p>
-          <p class="hero__subtitle" id="hero-subtitle" lang="kn" data-i18n="hero.subtitle">ಕನ್ನಡದಲ್ಲೂ ಮಾರ್ಗದರ್ಶನ — QR ಸ್ಕ್ಯಾನ್ ಮಾಡಿ ಅಥವಾ ಧ್ವನಿಯಲ್ಲಿ ಕೇಳಿ.</p>
+          <h1 id="hero-title" class="hero__title" data-i18n="land.title">Find any room in the CSE Block.</h1>
+          <p class="hero__lead" data-i18n="land.lead">Search a lab, classroom or office and get step-by-step directions — or the safest way out.</p>
 
-          <form class="quickstart" id="quickstart" action="/navigator.html" method="get">
-            <div class="quickstart__field">
-              <label for="qs-start" data-i18n="qs.label">Where are you?</label>
-              <select id="qs-start" name="from" class="select quickstart__select" disabled>
-                <option value="" data-i18n="qs.loading">Loading locations…</option>
-              </select>
+          <form class="find" id="find" role="search" action="/navigator.html" method="get" autocomplete="off">
+            <label class="visually-hidden" for="find-input" data-i18n="land.search_label">Search a room, lab or office</label>
+            <div class="find__field">
+              <svg class="icon find__icon" aria-hidden="true"><use href="#i-search"/></svg>
+              <input id="find-input" class="find__input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="find-list"
+                     enterkeyhint="search" spellcheck="false" data-i18n-attr="placeholder:land.search_placeholder" placeholder="Try “AI lab”, “HoD” or “201”">
             </div>
-            <button type="submit" class="btn btn--primary btn--lg quickstart__go" data-i18n="qs.launch">Launch Live Map →</button>
+            <ul class="find__list" id="find-list" role="listbox" hidden data-i18n-attr="aria-label:land.results" aria-label="Matching rooms"></ul>
+            <p class="find__empty" id="find-empty" hidden data-i18n="land.no_match">No room matches that. Try a room number.</p>
           </form>
 
-          <div class="pills surface-dark" role="list">
-            <a class="chip chip--float" role="listitem" href="/navigator.html?voice=1"><svg class="icon" aria-hidden="true"><use href="#i-mic"/></svg><span data-i18n="pill.voice">Voice Assistant</span></a>
-            <a class="chip chip--float" role="listitem" href="/navigator.html?qr=G_MAIN_ENT"><svg class="icon" aria-hidden="true"><use href="#i-qr"/></svg><span data-i18n="pill.qr">Simulate Entrance QR</span></a>
-            <a class="chip chip--float chip--danger" role="listitem" href="/navigator.html?from=2F_LAB_AI&amp;emergency=1&amp;demo=1"><svg class="icon" aria-hidden="true"><use href="#i-exit-run"/></svg><span data-i18n="pill.emergency">Emergency Exit Demo</span></a>
+          <div class="cats surface-dark" role="group" aria-labelledby="hero-title">
+            <button type="button" class="chip" data-cat="LAB"><span data-i18n="legend.labs">Labs</span></button>
+            <button type="button" class="chip" data-cat="CLASSROOM HALL"><span data-i18n="legend.classrooms">Classrooms &amp; halls</span></button>
+            <button type="button" class="chip" data-cat="OFFICE LIBRARY"><span data-i18n="legend.offices">Offices &amp; library</span></button>
+            <button type="button" class="chip" data-cat="AMENITY"><span data-i18n="legend.washrooms">Washrooms</span></button>
           </div>
-          <a class="hero__plaques-link" href="/qr-plaques.html" data-i18n="cta.plaques">Print Floor QR Plaques</a>
-          <p class="hero__facts tabular" id="hero-facts" hidden></p>
+          <a class="hero__sos" href="/navigator.html?emergency=1"><svg class="icon" aria-hidden="true"><use href="#i-exit-run"/></svg><span data-i18n="land.emergency">Emergency? Find the nearest exit</span></a>
         </div>
 
         <section class="preview" aria-labelledby="preview-title">
@@ -92,7 +76,6 @@
           <div class="preview__stage" id="preview-stage"></div>
           <p class="preview__route tabular" id="preview-route"></p>
           <ul class="preview__chips" id="preview-chips" data-i18n-attr="aria-label:preview.chips" aria-label="Sample destinations"></ul>
-          <ul class="preview__badges" id="preview-badges" data-i18n-attr="aria-label:preview.badges" aria-label="Highlights"></ul>
         </section>
       </div>
       <button type="button" class="round-btn hero__pause" id="hero-pause" hidden aria-label="Pause background video">
@@ -121,39 +104,23 @@
     <section class="features" id="safety" aria-labelledby="features-title">
       <div class="section-inner">
         <header class="section-head">
-          <p class="overline" data-i18n="features.overline">FEATURES</p>
-          <h2 id="features-title" data-i18n="features.title">Built for first visits and for emergencies</h2>
+          <h2 id="features-title" data-i18n="land.why">Made for every visitor</h2>
         </header>
-        <ul class="bento">
-          <li class="bento__card bento__card--wide" data-accent="route">
-            <span class="bento__icon" aria-hidden="true"><svg class="icon"><use href="#i-qr"/></svg></span>
-            <h3 data-i18n="feature.qr.title">Instant QR Anchor Lock</h3>
-            <p data-i18n="feature.qr.body">Scan any QR plaque and the map locks onto exactly where you stand, with no GPS or beacons.</p>
-          </li>
+        <ul class="trio">
           <li class="bento__card" data-accent="access">
             <span class="bento__icon" aria-hidden="true"><svg class="icon"><use href="#i-wheelchair"/></svg></span>
-            <h3 data-i18n="feature.access.title">Step-Free Accessibility Routing</h3>
-            <p data-i18n="feature.access.body">Accessible mode avoids every stair and step, takes the lift and the foyer ramp, and points out refuge areas.</p>
+            <h3 data-i18n="land.f1.title">Step-free when you need it</h3>
+            <p data-i18n="land.f1.body">Switch to step-free and the route uses the lift and the foyer ramp, never a stair.</p>
           </li>
-          <li class="bento__card" data-accent="ink">
+          <li class="bento__card" data-accent="route">
             <span class="bento__icon" aria-hidden="true"><svg class="icon"><use href="#i-mic"/></svg></span>
-            <h3 data-i18n="feature.voice.title">Kanglish &amp; Kannada Voice AI</h3>
-            <p data-i18n="feature.voice.body">Ask in English, Kannada or a mix ("CSE lab ellide?") and hear the answer spoken back.</p>
+            <h3 data-i18n="land.f2.title">Ask in English or ಕನ್ನಡ</h3>
+            <p data-i18n="land.f2.body">Say “Where is the AI lab?” or “CSE lab ellide?” and hear the way spoken back.</p>
           </li>
-          <li class="bento__card bento__card--wide" data-accent="amber">
-            <span class="bento__icon" aria-hidden="true"><svg class="icon"><use href="#i-cctv"/></svg></span>
-            <h3 data-i18n="feature.crowd.title">Real-Time Crowd &amp; Hazard Rerouting</h3>
-            <p data-i18n="feature.crowd.body">Live CCTV crowd levels and reported hazards bend your route around congested stairs and blocked corridors as they change.</p>
-          </li>
-          <li class="bento__card bento__card--wide" data-accent="exit">
+          <li class="bento__card" data-accent="exit">
             <span class="bento__icon" aria-hidden="true"><svg class="icon"><use href="#i-exit-run"/></svg></span>
-            <h3 data-i18n="feature.evac.title">Offline Sub-2s Evacuation &amp; SOS</h3>
-            <p data-i18n="feature.evac.body">The safest exit route is computed on your phone in under two seconds, even offline, and an SOS with your location waits until the network returns.</p>
-          </li>
-          <li class="bento__card bento__card--end" data-accent="ink">
-            <span class="bento__icon" aria-hidden="true"><svg class="icon"><use href="#i-print"/></svg></span>
-            <h3 data-i18n="feature.plaques.title">Printable A4 Campus Plaques</h3>
-            <p data-i18n="feature.plaques.body">Print an A4 plaque for every QR anchor, with a floor plan, the nearest exit and the emergency numbers.</p>
+            <h3 data-i18n="land.f3.title">The safest way out</h3>
+            <p data-i18n="land.f3.body">In an emergency the map leads you down and out, around smoke and blocked corridors — even offline.</p>
           </li>
         </ul>
       </div>
@@ -165,24 +132,6 @@
       <div class="footer__col">
         <p class="footer__strong" data-i18n="footer.institution">Bapuji Institute of Engineering &amp; Technology (BIET), Davangere · Dept. of Computer Science &amp; Engineering</p>
         <p class="muted" data-i18n="footer.project">Smart Indoor Wayfinding and Safe Emergency Route Planning</p>
-        <p class="muted" data-i18n="footer.address">BIET, Davangere, Karnataka</p>
-      </div>
-      <nav class="footer__col" aria-labelledby="footer-links">
-        <h2 class="footer__title" id="footer-links" data-i18n="footer.links">Pages</h2>
-        <ul class="footer__list">
-          <li><a href="/navigator.html" data-i18n="cta.navigator">Launch Navigator →</a></li>
-          <li><a href="/qr-plaques.html" data-i18n="cta.plaques">Print Floor QR Plaques</a></li>
-          <li><a href="/navigator.html?from=2F_LAB_AI&amp;emergency=1&amp;demo=1" data-i18n="pill.emergency">Emergency Exit Demo</a></li>
-        </ul>
-      </nav>
-      <div class="footer__col" aria-labelledby="footer-status">
-        <h2 class="footer__title" id="footer-status" data-i18n="footer.status">System status</h2>
-        <p class="status-line"><span class="status-dot" id="status-dot" data-state="checking"></span><span id="status-text" data-i18n="status.checking">Checking…</span></p>
-        <dl class="footer__facts">
-          <div><dt data-i18n="status.data">Data mode</dt><dd id="status-mode">—</dd></div>
-          <div><dt data-i18n="status.graph">Graph version</dt><dd class="mono" id="status-graph">—</dd></div>
-          <div><dt data-i18n="status.app">App version</dt><dd class="mono" id="status-app">—</dd></div>
-        </dl>
       </div>
       <div class="footer__col" aria-labelledby="footer-emergency">
         <h2 class="footer__title" id="footer-emergency" data-i18n="footer.emergency">In an emergency</h2>
@@ -192,11 +141,18 @@
           <li><a class="call-link" href="tel:108"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-phone"/></svg><span data-i18n="call.108">Ambulance 108</span></a></li>
         </ul>
       </div>
+      <nav class="footer__col" aria-labelledby="footer-links">
+        <h2 class="footer__title" id="footer-links" data-i18n="land.links">Get around</h2>
+        <ul class="footer__list">
+          <li><a href="/navigator.html" data-i18n="land.open_map">Open map →</a></li>
+          <li><a href="/navigator.html?emergency=1" data-i18n="land.emergency_link">Emergency exit</a></li>
+          <li><a class="footer__staff" href="/qr-plaques.html" data-i18n="land.staff">Staff: print location plaques</a></li>
+        </ul>
+      </nav>
     </div>
     <div class="section-inner footer__bottom caption muted">
       <p id="footer-reference" hidden data-i18n="footer.reference">Floor plans are a reference model pending site survey.</p>
       <p data-i18n="footer.staff">In a real emergency, follow staff instructions and posted signage.</p>
-      <p data-i18n="footer.fonts">Public Sans and Noto Sans Kannada, SIL Open Font License 1.1</p>
     </div>
   </footer>
 

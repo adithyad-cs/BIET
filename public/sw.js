@@ -1,7 +1,7 @@
 /* Service worker (docs/02 §4.4, docs/08 §5.3): offline shell, graph caching, and network-only safety writes. */
 'use strict';
 
-const APP_VERSION = '1.2.0';
+const APP_VERSION = '1.3.0';
 const SHELL_CACHE = 'bw-shell-v' + APP_VERSION;
 const DATA_CACHE = 'bw-data';
 const NETWORK_TIMEOUT_MS = 3000;
