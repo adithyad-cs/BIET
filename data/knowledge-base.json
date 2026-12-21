@@ -1,0 +1,141 @@
+{
+  "schema": "bw-kb/1",
+  "version": "2026.12.12-1",
+  "building_id": "CSE_BLOCK",
+  "provenance": {
+    "TP2026": {
+      "label_en": "BIET Training & Placement cell, 2026 batch",
+      "label_kn": "ಬಿಐಇಟಿ ತರಬೇತಿ ಮತ್ತು ಉದ್ಯೋಗ ನಿಯೋಜನಾ ಘಟಕ, 2026 ಬ್ಯಾಚ್",
+      "status": "PENDING_SIGNOFF",
+      "pending_note_en": "figures pending T&P sign-off",
+      "pending_note_kn": "ಅಂಕಿಅಂಶಗಳು ಘಟಕದ ದೃಢೀಕರಣಕ್ಕೆ ಬಾಕಿ ಇವೆ",
+      "pending_speech_en": "These figures are awaiting confirmation by the Training and Placement cell.",
+      "pending_speech_kn": "ಈ ಅಂಕಿಅಂಶಗಳು ತರಬೇತಿ ಮತ್ತು ಉದ್ಯೋಗ ನಿಯೋಜನಾ ಘಟಕದ ದೃಢೀಕರಣಕ್ಕಾಗಿ ಕಾಯುತ್ತಿವೆ.",
+      "supplied_by": "Project owner",
+      "supplied_on": "2026-12-12",
+      "verified_by": null,
+      "verified_on": null,
+      "gate": "A3"
+    },
+    "PROJECT_DOCS": {
+      "label_en": "CSE wayfinding project documents",
+      "label_kn": "ಸಿಎಸ್‌ಇ ದಾರಿ ತೋರಿಸುವ ಯೋಜನೆಯ ದಾಖಲೆಗಳು",
+      "status": "PENDING_SIGNOFF",
+      "pending_note_en": "room details pending HoD sign-off",
+      "pending_note_kn": "ಕೊಠಡಿ ವಿವರಗಳು ವಿಭಾಗ ಮುಖ್ಯಸ್ಥರ ದೃಢೀಕರಣಕ್ಕೆ ಬಾಕಿ ಇವೆ",
+      "pending_speech_en": "Room details are awaiting confirmation by the Head of Department.",
+      "pending_speech_kn": "ಕೊಠಡಿ ವಿವರಗಳು ವಿಭಾಗ ಮುಖ್ಯಸ್ಥರ ದೃಢೀಕರಣಕ್ಕಾಗಿ ಕಾಯುತ್ತಿವೆ.",
+      "supplied_by": "Project owner",
+      "supplied_on": "2026-12-12",
+      "verified_by": null,
+      "verified_on": null,
+      "gate": "A2"
+    }
+  },
+  "entries": [
+    {
+      "id": "campus.about",
+      "intent": "CAMPUS_INFO",
+      "facet": null,
+      "source": "PROJECT_DOCS",
+      "title_en": "About the CSE Block",
+      "title_kn": "ಸಿಎಸ್‌ಇ ಬ್ಲಾಕ್ ಬಗ್ಗೆ",
+      "answer_en": "CSE Block, Bapuji Institute of Engineering and Technology (BIET), Davangere. It houses the Department of Computer Science and Engineering.",
+      "answer_kn": "ಸಿಎಸ್‌ಇ ಬ್ಲಾಕ್, ಬಾಪೂಜಿ ಇಂಜಿನಿಯರಿಂಗ್ ಮತ್ತು ತಂತ್ರಜ್ಞಾನ ಸಂಸ್ಥೆ (ಬಿಐಇಟಿ), ದಾವಣಗೆರೆ. ಇಲ್ಲಿ ಕಂಪ್ಯೂಟರ್ ಸೈನ್ಸ್ ಮತ್ತು ಎಂಜಿನಿಯರಿಂಗ್ ವಿಭಾಗವಿದೆ.",
+      "append_floor_lists": true
+    },
+    {
+      "id": "placement.overview",
+      "intent": "PLACEMENT_INFO",
+      "facet": "OVERVIEW",
+      "source": "TP2026",
+      "title_en": "Placements — 2026 batch",
+      "title_kn": "ಉದ್ಯೋಗ ನಿಯೋಜನೆ — 2026 ಬ್ಯಾಚ್",
+      "answer_en": "BIET placements, 2026 batch: 639 students placed, 54 placement drives and more than 180 recruiters. Highest package ₹40 LPA; average package ₹5.54 LPA.",
+      "answer_kn": "ಬಿಐಇಟಿ ಉದ್ಯೋಗ ನಿಯೋಜನೆ, 2026 ಬ್ಯಾಚ್: 639 ವಿದ್ಯಾರ್ಥಿಗಳಿಗೆ ಉದ್ಯೋಗ, 54 ಪ್ಲೇಸ್‌ಮೆಂಟ್ ಡ್ರೈವ್‌ಗಳು ಮತ್ತು 180 ಕ್ಕೂ ಹೆಚ್ಚು ನೇಮಕಾತಿ ಸಂಸ್ಥೆಗಳು. ಗರಿಷ್ಠ ಪ್ಯಾಕೇಜ್ ₹40 LPA; ಸರಾಸರಿ ಪ್ಯಾಕೇಜ್ ₹5.54 LPA.",
+      "speech_en": "BIET placements for the 2026 batch: 639 students placed, 54 placement drives, and more than 180 recruiters. The highest package is 40 lakh rupees per year, and the average package is 5.54 lakh rupees per year.",
+      "speech_kn": "2026 ಬ್ಯಾಚ್‌ನಲ್ಲಿ 639 ವಿದ್ಯಾರ್ಥಿಗಳಿಗೆ ಉದ್ಯೋಗ ಸಿಕ್ಕಿದೆ. 54 ಪ್ಲೇಸ್‌ಮೆಂಟ್ ಡ್ರೈವ್‌ಗಳು, 180 ಕ್ಕೂ ಹೆಚ್ಚು ನೇಮಕಾತಿ ಸಂಸ್ಥೆಗಳು. ಗರಿಷ್ಠ ಪ್ಯಾಕೇಜ್ ವರ್ಷಕ್ಕೆ 40 ಲಕ್ಷ ರೂಪಾಯಿ, ಸರಾಸರಿ ಪ್ಯಾಕೇಜ್ ವರ್ಷಕ್ಕೆ 5.54 ಲಕ್ಷ ರೂಪಾಯಿ.",
+      "facts": [
+        { "label_en": "Students placed", "label_kn": "ಉದ್ಯೋಗ ಪಡೆದ ವಿದ್ಯಾರ್ಥಿಗಳು", "value_en": "639", "value_kn": "639" },
+        { "label_en": "Placement drives", "label_kn": "ಪ್ಲೇಸ್‌ಮೆಂಟ್ ಡ್ರೈವ್‌ಗಳು", "value_en": "54", "value_kn": "54" },
+        { "label_en": "Recruiters", "label_kn": "ನೇಮಕಾತಿ ಸಂಸ್ಥೆಗಳು", "value_en": "180+", "value_kn": "180+" },
+        { "label_en": "Highest package", "label_kn": "ಗರಿಷ್ಠ ಪ್ಯಾಕೇಜ್", "value_en": "₹40 LPA", "value_kn": "₹40 LPA" },
+        { "label_en": "Average package", "label_kn": "ಸರಾಸರಿ ಪ್ಯಾಕೇಜ್", "value_en": "₹5.54 LPA", "value_kn": "₹5.54 LPA" },
+        { "label_en": "CSE offers", "label_kn": "ಸಿಎಸ್‌ಇ ಆಫರ್‌ಗಳು", "value_en": "184", "value_kn": "184" }
+      ]
+    },
+    {
+      "id": "placement.highest",
+      "intent": "PLACEMENT_INFO",
+      "facet": "HIGHEST",
+      "source": "TP2026",
+      "title_en": "Highest package — 2026 batch",
+      "title_kn": "ಗರಿಷ್ಠ ಪ್ಯಾಕೇಜ್ — 2026 ಬ್ಯಾಚ್",
+      "answer_en": "The highest package for the 2026 batch is ₹40 LPA.",
+      "answer_kn": "2026 ಬ್ಯಾಚ್‌ನ ಗರಿಷ್ಠ ಪ್ಯಾಕೇಜ್ ₹40 LPA.",
+      "speech_en": "The highest package for the 2026 batch is 40 lakh rupees per year.",
+      "speech_kn": "2026 ಬ್ಯಾಚ್‌ನ ಗರಿಷ್ಠ ಪ್ಯಾಕೇಜ್ ವರ್ಷಕ್ಕೆ 40 ಲಕ್ಷ ರೂಪಾಯಿ.",
+      "facts": [
+        { "label_en": "Highest package", "label_kn": "ಗರಿಷ್ಠ ಪ್ಯಾಕೇಜ್", "value_en": "₹40 LPA", "value_kn": "₹40 LPA" },
+        { "label_en": "Average package", "label_kn": "ಸರಾಸರಿ ಪ್ಯಾಕೇಜ್", "value_en": "₹5.54 LPA", "value_kn": "₹5.54 LPA" }
+      ]
+    },
+    {
+      "id": "placement.average",
+      "intent": "PLACEMENT_INFO",
+      "facet": "AVERAGE",
+      "source": "TP2026",
+      "title_en": "Average package — 2026 batch",
+      "title_kn": "ಸರಾಸರಿ ಪ್ಯಾಕೇಜ್ — 2026 ಬ್ಯಾಚ್",
+      "answer_en": "The average package for the 2026 batch is ₹5.54 LPA.",
+      "answer_kn": "2026 ಬ್ಯಾಚ್‌ನ ಸರಾಸರಿ ಪ್ಯಾಕೇಜ್ ₹5.54 LPA.",
+      "speech_en": "The average package for the 2026 batch is 5.54 lakh rupees per year.",
+      "speech_kn": "2026 ಬ್ಯಾಚ್‌ನ ಸರಾಸರಿ ಪ್ಯಾಕೇಜ್ ವರ್ಷಕ್ಕೆ 5.54 ಲಕ್ಷ ರೂಪಾಯಿ.",
+      "facts": [
+        { "label_en": "Average package", "label_kn": "ಸರಾಸರಿ ಪ್ಯಾಕೇಜ್", "value_en": "₹5.54 LPA", "value_kn": "₹5.54 LPA" },
+        { "label_en": "Highest package", "label_kn": "ಗರಿಷ್ಠ ಪ್ಯಾಕೇಜ್", "value_en": "₹40 LPA", "value_kn": "₹40 LPA" }
+      ]
+    },
+    {
+      "id": "placement.cse",
+      "intent": "PLACEMENT_INFO",
+      "facet": "CSE",
+      "source": "TP2026",
+      "title_en": "CSE offers — 2026 batch",
+      "title_kn": "ಸಿಎಸ್‌ಇ ಆಫರ್‌ಗಳು — 2026 ಬ್ಯಾಚ್",
+      "answer_en": "Computer Science and Engineering, 2026 batch: 184 offers. Recruiters include TCS, Cognizant, Infosys, LTIMindtree, HashedIn, IBM, Deloitte, KPMG and Mercedes-Benz.",
+      "answer_kn": "ಕಂಪ್ಯೂಟರ್ ಸೈನ್ಸ್ ಮತ್ತು ಎಂಜಿನಿಯರಿಂಗ್, 2026 ಬ್ಯಾಚ್: 184 ಆಫರ್‌ಗಳು. ನೇಮಕಾತಿ ಸಂಸ್ಥೆಗಳಲ್ಲಿ TCS, Cognizant, Infosys, LTIMindtree, HashedIn, IBM, Deloitte, KPMG ಮತ್ತು Mercedes-Benz ಸೇರಿವೆ.",
+      "facts": [
+        { "label_en": "CSE offers", "label_kn": "ಸಿಎಸ್‌ಇ ಆಫರ್‌ಗಳು", "value_en": "184", "value_kn": "184" },
+        { "label_en": "Recruiters include", "label_kn": "ನೇಮಕಾತಿ ಸಂಸ್ಥೆಗಳು", "value_en": "TCS, Cognizant, Infosys, LTIMindtree, HashedIn, IBM, Deloitte, KPMG, Mercedes-Benz", "value_kn": "TCS, Cognizant, Infosys, LTIMindtree, HashedIn, IBM, Deloitte, KPMG, Mercedes-Benz" }
+      ]
+    },
+    {
+      "id": "placement.recruiters",
+      "intent": "PLACEMENT_INFO",
+      "facet": "RECRUITERS",
+      "source": "TP2026",
+      "title_en": "Recruiters — 2026 batch",
+      "title_kn": "ನೇಮಕಾತಿ ಸಂಸ್ಥೆಗಳು — 2026 ಬ್ಯಾಚ್",
+      "answer_en": "2026 batch: more than 180 recruiters and 54 placement drives. Companies with offers to CSE students include TCS, Cognizant, Infosys, LTIMindtree, HashedIn, IBM, Deloitte, KPMG and Mercedes-Benz.",
+      "answer_kn": "2026 ಬ್ಯಾಚ್: 180 ಕ್ಕೂ ಹೆಚ್ಚು ನೇಮಕಾತಿ ಸಂಸ್ಥೆಗಳು ಮತ್ತು 54 ಪ್ಲೇಸ್‌ಮೆಂಟ್ ಡ್ರೈವ್‌ಗಳು. ಸಿಎಸ್‌ಇ ವಿದ್ಯಾರ್ಥಿಗಳಿಗೆ ಆಫರ್ ನೀಡಿದ ಕಂಪನಿಗಳಲ್ಲಿ TCS, Cognizant, Infosys, LTIMindtree, HashedIn, IBM, Deloitte, KPMG ಮತ್ತು Mercedes-Benz ಸೇರಿವೆ.",
+      "facts": [
+        { "label_en": "Recruiters", "label_kn": "ನೇಮಕಾತಿ ಸಂಸ್ಥೆಗಳು", "value_en": "180+", "value_kn": "180+" },
+        { "label_en": "Placement drives", "label_kn": "ಪ್ಲೇಸ್‌ಮೆಂಟ್ ಡ್ರೈವ್‌ಗಳು", "value_en": "54", "value_kn": "54" }
+      ]
+    },
+    {
+      "id": "placement.contact",
+      "intent": "PLACEMENT_INFO",
+      "facet": "CONTACT",
+      "source": "TP2026",
+      "title_en": "Training & Placement contact",
+      "title_kn": "ತರಬೇತಿ ಮತ್ತು ಉದ್ಯೋಗ ನಿಯೋಜನೆ ಸಂಪರ್ಕ",
+      "answer_en": "Dean, Training & Placement: Dr. Nirmala C R. The placement office's location and phone number are not in this app yet.",
+      "answer_kn": "ತರಬೇತಿ ಮತ್ತು ಉದ್ಯೋಗ ನಿಯೋಜನೆ ಡೀನ್: ಡಾ. ನಿರ್ಮಲಾ ಸಿ. ಆರ್. ಪ್ಲೇಸ್‌ಮೆಂಟ್ ಕಚೇರಿಯ ಸ್ಥಳ ಮತ್ತು ದೂರವಾಣಿ ಸಂಖ್ಯೆ ಈ ಆ್ಯಪ್‌ನಲ್ಲಿ ಇನ್ನೂ ಇಲ್ಲ.",
+      "facts": [
+        { "label_en": "Dean, Training & Placement", "label_kn": "ಡೀನ್, ತರಬೇತಿ ಮತ್ತು ಉದ್ಯೋಗ ನಿಯೋಜನೆ", "value_en": "Dr. Nirmala C R", "value_kn": "ಡಾ. ನಿರ್ಮಲಾ ಸಿ. ಆರ್." }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,161 @@
+/* QR plaques: screen toolbar and preview grid; A4 plaque geometry in mm and pt for print (docs/05 §7.4). */
+
+.skip-link {
+  position: absolute;
+  left: var(--s-4);
+  top: -80px;
+  z-index: var(--z-toast);
+  padding: var(--s-3) var(--s-4);
+  border-radius: var(--r-sm);
+  background: var(--c-ink);
+  color: #FFFFFF;
+  font-weight: 600;
+  text-decoration: none;
+}
+.skip-link:focus { top: var(--s-3); }
+.brand__bar { display: inline-block; width: 4px; height: 24px; background: var(--c-route); border-radius: 1px; }
+
+/* ------------------------------------------------------------ screen UI */
+
+.pq-bar { position: sticky; top: 0; z-index: var(--z-banner); background: var(--c-surface); border-bottom: 1px solid var(--c-border); }
+.pq-bar__inner { display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); max-width: 1200px; height: 64px; margin-inline: auto; padding-inline: clamp(16px, 4vw, 48px); }
+.pq-brand { display: inline-flex; align-items: center; gap: var(--s-2); min-height: var(--target); color: var(--c-ink); font-weight: 700; font-size: var(--fs-small); text-decoration: none; }
+.pq-main { max-width: 1200px; margin-inline: auto; padding: var(--s-6) clamp(16px, 4vw, 48px) var(--s-16); }
+.pq-main > * + * { margin-block-start: var(--s-6); }
+.pq-back { display: inline-flex; align-items: center; min-height: var(--target); font-weight: 600; }
+.pq-toolbar > * + * { margin-block-start: var(--s-5); }
+.pq-toolbar__head > * + * { margin-block-start: var(--s-2); }
+.pq-toolbar__grid { display: grid; gap: var(--s-6); }
+@media (min-width: 900px) { .pq-toolbar__grid { grid-template-columns: 1fr 1.4fr; } }
+.pq-floors { border: 0; margin: 0; padding: 0; display: grid; gap: var(--s-3); }
+.pq-floors__boxes { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-5); }
+.pq-check { display: inline-flex; align-items: center; gap: var(--s-2); min-height: var(--target); font-weight: 600; cursor: pointer; }
+.pq-check input { width: 22px; height: 22px; accent-color: var(--c-route); }
+.pq-toolbar__foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-4) var(--s-6); }
+.pq-index-switch { gap: var(--s-3); font-weight: 600; }
+.pq-count { flex: 1; font-weight: 700; }
+.banner--local { background: var(--c-crimson-50); color: var(--c-ink); border: 1px solid var(--c-crimson); border-radius: var(--r-sm); }
+.banner--local .icon { color: var(--c-crimson-ink); }
+
+.pq-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84mm, 1fr)); gap: var(--s-6); justify-items: center; }
+.pq-frame { margin: 0; display: grid; gap: var(--s-2); justify-items: center; }
+.pq-frame__page { width: 84mm; height: 118.8mm; overflow: hidden; border: 1px solid var(--c-border); border-radius: var(--r-sm); background: #FFFFFF; box-shadow: var(--e-1); }
+.pq-frame__page > .plaque, .pq-frame__page > .pq-index { transform: scale(0.4); transform-origin: top left; }
+.pq-frame__label { font-family: var(--font-mono); font-size: var(--fs-caption); font-weight: 600; color: var(--c-muted); }
+
+/* ------------------------------------------------------------ plaque (A4 portrait) */
+
+.plaque {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 210mm;
+  height: 297mm;
+  overflow: hidden;
+  background: #FFFFFF;
+  color: #0F172A;
+  font-family: var(--font-sans);
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+.plaque p, .pq-index p { max-width: none; }
+.plaque__band {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6mm;
+  height: 24mm;
+  padding: 0 12mm;
+  background: #0F172A;
+  color: #FFFFFF;
+}
+.plaque[data-variant="refuge"] .plaque__band { background: #B45309; }
+.plaque__org { display: grid; gap: 1mm; }
+.plaque__org-name { font-size: 11pt; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; line-height: 1.15; }
+.plaque__org-sub { font-size: 10pt; font-weight: 500; line-height: 1.15; }
+.plaque__badge {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 20mm;
+  height: 20mm;
+  border-radius: 1.5mm;
+  background: #FFFFFF;
+  color: #0F172A;
+  font-size: 26pt;
+  font-weight: 700;
+  line-height: 1;
+}
+.plaque__body { flex: 1; display: flex; flex-direction: column; padding: 5mm 12mm 0; min-height: 0; }
+.plaque__yah { font-size: 10pt; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #1D4ED8; line-height: 1.2; }
+.plaque__title { margin-top: 1mm; font-size: 30pt; font-weight: 700; line-height: 1.08; letter-spacing: -0.01em; }
+.plaque__title[data-long="true"] { font-size: 26pt; }
+.plaque__title-kn { margin-top: 1.5mm; font-family: var(--font-kn); font-size: 18pt; font-weight: 600; line-height: 1.3; }
+.plaque__qr { flex: none; display: grid; justify-items: center; margin-top: 1mm; }
+.plaque__qr svg { display: block; }
+.plaque__url { margin-top: -2mm; font-family: var(--font-mono); font-size: 8pt; font-weight: 600; text-align: center; color: #0F172A; }
+.plaque__scan { margin-top: 2mm; text-align: center; }
+.plaque__scan-en { font-size: 13pt; font-weight: 500; line-height: 1.3; }
+.plaque__scan-kn { margin-top: 1mm; font-family: var(--font-kn); font-size: 12pt; font-weight: 500; line-height: 1.4; }
+.plaque__plan { flex: none; margin-top: 2.5mm; border: 0.35mm solid #0F172A; border-radius: 1mm; padding: 1.5mm 2mm; }
+.plaque__plan svg { display: block; width: 182mm; height: 51mm; }
+.plaque__legend { display: flex; align-items: center; justify-content: space-between; gap: 4mm; margin-top: 1mm; font-size: 7pt; font-weight: 700; line-height: 1; }
+.plaque__legend-yah { display: inline-flex; align-items: center; gap: 1.5mm; letter-spacing: 0.06em; }
+.plaque__legend-yah span:first-child { width: 3mm; height: 3mm; border-radius: 50%; background: #1D4ED8; border: 0.5mm solid #FFFFFF; outline: 0.25mm solid #1D4ED8; }
+.plaque__legend-tools { display: inline-flex; align-items: center; gap: 5mm; }
+.plaque__north { display: inline-flex; align-items: center; gap: 1mm; }
+.plaque__north svg { width: 4mm; height: 4mm; }
+.plaque__scale { display: inline-flex; align-items: center; gap: 1.5mm; }
+.plaque__scale-bar { display: inline-block; height: 1.6mm; border: 0.35mm solid #0F172A; border-top: 0; }
+.plaque__emergency { flex: none; margin-top: 2.5mm; padding: 1.5mm 0 1.5mm 4mm; border-left: 3mm solid #DC2626; }
+.plaque__emergency > * + * { margin-top: 0.8mm; }
+.plaque__emergency-title { font-size: 10pt; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #B91C1C; }
+.plaque__line { display: flex; gap: 2mm; align-items: flex-start; font-size: 12pt; font-weight: 600; line-height: 1.25; }
+.plaque__line .icon { width: 4.5mm; height: 4.5mm; margin-top: 0.4mm; color: #15803D; }
+.plaque__line-kn { font-family: var(--font-kn); font-size: 10.5pt; font-weight: 500; line-height: 1.35; }
+.plaque__foot { flex: none; margin: auto 12mm 0; padding: 1.5mm 0 12mm; font-family: var(--font-mono); font-size: 6.5pt; letter-spacing: -0.02em; color: #475569; }
+/* "Install: centre 1.30 m above floor" always stays on one line (docs/05 §7.4). */
+.plaque__install { white-space: nowrap; }
+
+/* SOS-first refuge variant (docs/05 §7.4.3) */
+.plaque__refuge-title { font-size: 26pt; font-weight: 700; line-height: 1.12; }
+.plaque__refuge-title strong { font-weight: 800; text-decoration: underline; text-decoration-thickness: 0.8mm; text-underline-offset: 1.5mm; }
+.plaque__refuge-title-kn { margin-top: 2mm; font-family: var(--font-kn); font-size: 17pt; font-weight: 700; line-height: 1.3; }
+.plaque__refuge-sub { margin-top: 2mm; font-size: 18pt; font-weight: 600; line-height: 1.2; }
+.plaque__refuge-sub-kn { margin-top: 1mm; font-family: var(--font-kn); font-size: 14pt; font-weight: 600; line-height: 1.35; }
+.plaque__protocol { flex: none; margin-top: 3mm; padding: 3mm 4mm; border: 0.5mm solid #0F172A; border-radius: 1.5mm; }
+.plaque__protocol ol { margin: 0; padding-left: 6mm; display: grid; gap: 1.2mm; font-size: 12pt; font-weight: 600; line-height: 1.3; }
+.plaque__protocol .kn { display: block; font-family: var(--font-kn); font-size: 10.5pt; font-weight: 500; line-height: 1.35; }
+
+/* installer index (docs/05 §7.4.4) */
+.pq-index { width: 210mm; min-height: 297mm; padding: 12mm; background: #FFFFFF; color: #0F172A; font-size: 10pt; }
+.pq-index h2 { font-size: 16pt; }
+.pq-index__meta { margin-top: 2mm; color: #475569; }
+.pq-index table { width: 100%; margin-top: 5mm; border-collapse: collapse; }
+.pq-index thead { display: table-header-group; }
+.pq-index th, .pq-index td { padding: 1.6mm 1.5mm; border-bottom: 0.25mm solid #CBD5E1; text-align: left; vertical-align: top; }
+.pq-index th { font-weight: 700; border-bottom: 0.4mm solid #0F172A; }
+.pq-index tr { break-inside: avoid; }
+.pq-index__box { display: inline-block; width: 5mm; height: 5mm; border: 0.35mm solid #0F172A; }
+.pq-index__blank { display: inline-block; width: 28mm; border-bottom: 0.25mm solid #0F172A; }
+.pq-index code { font-family: var(--font-mono); font-size: 9pt; }
+
+/* ------------------------------------------------------------ print */
+
+@page { size: A4 portrait; margin: 0; }
+@page index { size: A4 portrait; margin: 12mm 0; }
+
+@media print {
+  html, body { background: #FFFFFF; }
+  .pq-bar, .pq-back, .pq-toolbar, .pq-preview > h2, .pq-frame__label, .toasts, .skip-link, #bw-sprite { display: none; }
+  .pq-main { max-width: none; margin: 0; padding: 0; }
+  .pq-main > * + * { margin: 0; }
+  .pq-grid { display: block; }
+  .pq-frame { display: block; }
+  .pq-frame[hidden] { display: none; }
+  .pq-frame__page { width: auto; height: auto; overflow: visible; border: 0; border-radius: 0; box-shadow: none; }
+  .pq-frame__page > .plaque, .pq-frame__page > .pq-index { transform: none; }
+  .plaque { break-after: page; }
+  .pq-index { page: index; min-height: 0; padding-block: 0; break-after: page; }
+}

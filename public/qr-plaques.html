@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>QR Plaques · BIET CSE Wayfinding</title>
+  <meta name="description" content="Print the A4 QR location plaques for the BIET Davangere CSE Block.">
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#F8FAFC">
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <link rel="preload" href="/fonts/PublicSans-Variable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/tokens.css">
+  <link rel="stylesheet" href="/qr-plaques.css">
+  <script src="/common.js" defer></script>
+  <script src="/lib/router.js" defer></script>
+  <script src="/qr-plaques.js" defer></script>
+</head>
+<body class="plaques-page">
+  <a class="skip-link" href="#pq-main" data-i18n="nav.skip">Skip to main content</a>
+  <header class="pq-bar">
+    <div class="pq-bar__inner">
+      <a class="pq-brand" href="/">
+        <span class="brand__bar" aria-hidden="true"></span>
+        <span data-i18n="nav.brand">BIET · CSE Wayfinding</span>
+      </a>
+      <fieldset class="seg seg--lang" data-lang-switch>
+        <legend data-i18n="lang.label">Language</legend>
+        <label class="seg__opt"><input type="radio" name="lang" value="en" data-lang-option><span lang="en">EN</span></label>
+        <label class="seg__opt"><input type="radio" name="lang" value="kn" data-lang-option><span lang="kn">ಕನ್ನಡ</span></label>
+      </fieldset>
+    </div>
+  </header>
+
+  <main class="pq-main" id="pq-main">
+    <a class="pq-back" href="/" data-i18n="plaques.back">← Back to the start page</a>
+    <section class="card pq-toolbar" aria-labelledby="pq-title">
+      <div class="pq-toolbar__head">
+        <h1 id="pq-title" data-i18n="plaques.title">Print floor QR plaques</h1>
+        <p class="muted" data-i18n="plaques.lead">One A4 plaque per QR anchor, ready to print and mount.</p>
+      </div>
+      <div class="pq-toolbar__grid">
+        <fieldset class="pq-floors" id="pq-floors">
+          <legend class="field__label" data-i18n="plaques.floors">Floors to print</legend>
+          <div class="pq-floors__boxes" id="pq-floor-boxes"></div>
+          <div class="row">
+            <button type="button" class="btn btn--quiet" id="pq-all" data-i18n="plaques.all">Select all</button>
+            <button type="button" class="btn btn--quiet" id="pq-none" data-i18n="plaques.none">Select none</button>
+          </div>
+        </fieldset>
+        <div class="field pq-base">
+          <label for="pq-base" data-i18n="plaques.base">Base URL</label>
+          <input id="pq-base" class="input mono" type="url" inputmode="url" autocomplete="off" spellcheck="false" aria-describedby="pq-base-hint pq-base-error">
+          <p class="field__hint" id="pq-base-hint" data-i18n="plaques.base_hint">Every QR code opens the navigator on this address.</p>
+          <p class="field__error" id="pq-base-error" role="alert" hidden></p>
+        </div>
+      </div>
+      <div class="banner banner--local" id="pq-local" role="status" hidden>
+        <svg class="icon" aria-hidden="true"><use href="#i-warning"/></svg>
+        <p class="banner__text" id="pq-local-text"></p>
+      </div>
+      <div class="pq-toolbar__foot">
+        <label class="switch pq-index-switch">
+          <span data-i18n="plaques.index">Include installer index</span>
+          <input type="checkbox" role="switch" id="pq-index" checked>
+        </label>
+        <p class="pq-count tabular" id="pq-count" aria-live="polite"></p>
+        <button type="button" class="btn btn--primary btn--lg" id="pq-print" disabled>
+          <svg class="icon" aria-hidden="true"><use href="#i-print"/></svg><span data-i18n="plaques.print">Print plaques</span>
+        </button>
+      </div>
+      <p class="pq-status muted" id="pq-status" role="status" data-i18n="plaques.loading">Loading the floor plans…</p>
+    </section>
+
+    <section class="pq-preview" aria-labelledby="pq-preview-title">
+      <h2 id="pq-preview-title" data-i18n="plaques.preview">Preview</h2>
+      <div class="pq-grid" id="pq-grid"></div>
+    </section>
+  </main>
+
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+</body>
+</html>

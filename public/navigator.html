@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Navigator · BIET CSE Wayfinding</title>
+  <meta name="description" content="Live indoor map of the BIET Davangere CSE Block with QR-verified positioning, step-free routes and emergency evacuation.">
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#F8FAFC">
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icons/icon-maskable-512.png">
+  <link rel="preload" href="/fonts/PublicSans-Variable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/tokens.css">
+  <link rel="stylesheet" href="/navigator.css">
+  <script src="/common.js" defer></script>
+  <script src="/lib/router.js" defer></script>
+  <script src="/voice.js" defer></script>
+  <script src="/cctv.js" defer></script>
+  <script src="/navigator.js" defer></script>
+</head>
+<body class="navigator">
+  <a class="skip-link" href="#panel" data-i18n="nav.skip_panel">Skip to directions</a>
+
+  <header class="nbar surface-dark" id="nbar">
+    <a class="nbar__brand" href="/" aria-label="BIET CSE Wayfinding, start page">
+      <span class="brand__bar" aria-hidden="true"></span>
+      <span data-i18n="nav.brand">BIET · CSE Wayfinding</span>
+    </a>
+    <span class="nbar__floor" id="nbar-floor" aria-live="polite"></span>
+    <div class="nbar__tools">
+      <fieldset class="seg seg--lang" data-lang-switch>
+        <legend data-i18n="lang.label">Language</legend>
+        <label class="seg__opt"><input type="radio" name="lang" value="en" data-lang-option><span lang="en">EN</span></label>
+        <label class="seg__opt"><input type="radio" name="lang" value="kn" data-lang-option><span lang="kn">ಕನ್ನಡ</span></label>
+      </fieldset>
+      <button type="button" class="btn btn--secondary" data-action="scan">
+        <svg class="icon" aria-hidden="true"><use href="#i-qr"/></svg><span data-i18n="start.scan">Scan QR</span>
+      </button>
+      <button type="button" class="btn btn--secondary" data-action="drawer" aria-controls="drawer" aria-expanded="false">
+        <svg class="icon" aria-hidden="true"><use href="#i-cctv"/></svg><span data-i18n="drawer.open">CCTV &amp; Hazards</span>
+      </button>
+    </div>
+    <button type="button" class="btn btn--danger emergency-btn" id="btn-emergency" data-action="emergency">
+      <svg class="icon" aria-hidden="true"><use href="#i-exit-run"/></svg><span data-i18n="emergency.button">EMERGENCY EXIT</span>
+    </button>
+  </header>
+
+  <div class="searchbar" id="searchbar">
+    <div class="combo" id="combo">
+      <svg class="icon combo__icon" aria-hidden="true"><use href="#i-search"/></svg>
+      <label class="visually-hidden" for="search" data-i18n="search.label">Search for a destination</label>
+      <input id="search" class="combo__input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false"
+             aria-controls="search-results" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"
+             data-i18n-attr="placeholder:search.placeholder" placeholder="Where to?">
+      <button type="button" class="combo__btn" id="search-clear" hidden data-i18n-attr="aria-label:search.clear" aria-label="Clear search">
+        <svg class="icon" aria-hidden="true"><use href="#i-close"/></svg>
+      </button>
+      <button type="button" class="combo__btn combo__mic" data-action="voice" data-i18n-attr="aria-label:voice.open" aria-label="Voice assistant">
+        <svg class="icon" aria-hidden="true"><use href="#i-mic"/></svg>
+      </button>
+    </div>
+    <ul class="combo__list" id="search-results" role="listbox" hidden data-i18n-attr="aria-label:search.results" aria-label="Search results"></ul>
+    <div class="combo__empty" id="search-empty" hidden></div>
+  </div>
+
+  <div class="banners" id="banners"></div>
+
+  <aside class="panel" id="panel" tabindex="-1" data-i18n-attr="aria-label:panel.label" aria-label="Directions">
+    <button type="button" class="sheet-handle" id="sheet-handle" aria-controls="panel-body" data-i18n-attr="aria-label:sheet.cycle" aria-label="Change panel size">
+      <span class="sheet-handle__bar" aria-hidden="true"></span>
+    </button>
+    <div class="panel__body" id="panel-body"></div>
+  </aside>
+
+  <section class="canvas" id="canvas">
+    <div class="map" id="map" tabindex="0" role="region" aria-label="Floor plan"></div>
+    <p class="visually-hidden" id="map-summary"></p>
+    <div class="map-ribbons" id="map-ribbons"></div>
+    <div class="map-badges" id="map-badges"></div>
+    <nav class="floor-pills" id="floor-pills" data-i18n-attr="aria-label:floor.pills" aria-label="Floors"></nav>
+    <div class="map-controls" id="map-controls">
+      <button type="button" class="round-btn map-controls__zoom" data-action="zoom-in" data-i18n-attr="aria-label:map.zoom_in" aria-label="Zoom in">
+        <svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>
+      </button>
+      <button type="button" class="round-btn map-controls__zoom" data-action="zoom-out" data-i18n-attr="aria-label:map.zoom_out" aria-label="Zoom out">
+        <svg class="icon" aria-hidden="true"><use href="#i-minus"/></svg>
+      </button>
+      <button type="button" class="round-btn map-controls__zoom" data-action="fit" data-i18n-attr="aria-label:map.fit" aria-label="Fit floor">
+        <svg class="icon" aria-hidden="true"><use href="#i-fit"/></svg>
+      </button>
+      <button type="button" class="round-btn" data-action="recentre" data-i18n-attr="aria-label:map.recentre" aria-label="Recentre on You Are Here">
+        <svg class="icon" aria-hidden="true"><use href="#i-locate"/></svg>
+      </button>
+    </div>
+    <button type="button" class="fab-mic" data-action="voice" data-i18n-attr="aria-label:voice.open" aria-label="Voice assistant">
+      <svg class="icon" aria-hidden="true"><use href="#i-mic"/></svg>
+    </button>
+    <div class="step-card" id="step-card" hidden></div>
+    <div class="map-meta" aria-hidden="true">
+      <div class="north" id="north"><span class="north__needle" id="north-needle"><span class="north__n">N</span></span></div>
+      <div class="scalebar" id="scalebar"><span class="scalebar__bar" id="scalebar-bar"></span><span class="scalebar__labels"><span>0</span><span id="scalebar-label"></span></span></div>
+    </div>
+  </section>
+
+  <aside class="drawer" id="drawer" hidden aria-labelledby="drawer-title"></aside>
+  <div class="voice-panel" id="voice-panel" hidden role="dialog" aria-modal="false" aria-labelledby="voice-title"></div>
+
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+  <div class="visually-hidden" id="live-polite" aria-live="polite"></div>
+  <div class="visually-hidden" id="live-assertive" aria-live="assertive"></div>
+  <noscript><p class="noscript">The navigator needs JavaScript. You can still print the QR plaques from the start page.</p></noscript>
+</body>
+</html>

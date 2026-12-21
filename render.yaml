@@ -1,0 +1,88 @@
+# render.yaml - Render Blueprint (docs/08 §2.1). Secrets are entered in the dashboard, never here.
+services:
+  - type: web
+    name: biet-wayfinding-staging
+    runtime: node
+    plan: free
+    region: singapore
+    branch: main
+    autoDeploy: true
+    buildCommand: npm ci && npm test && npm run verify:data && npm run verify:graph
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: NODE_ENV
+        value: production
+      - key: DB_MODE
+        value: auto
+      - key: MYSQL_HOST
+        sync: false
+      - key: MYSQL_PORT
+        value: "4000"
+      - key: MYSQL_USER
+        sync: false
+      - key: MYSQL_PASSWORD
+        sync: false
+      - key: MYSQL_DATABASE
+        value: biet_wayfinding
+      - key: MYSQL_SSL
+        value: "true"
+      - key: DB_AUTO_MIGRATE
+        value: "true"
+      - key: DB_AUTO_SEED
+        value: "true"
+      - key: ADMIN_API_KEY
+        generateValue: true
+      - key: TRUST_PROXY
+        value: "1"
+      - key: LOG_LEVEL
+        value: info
+  - type: web
+    name: biet-wayfinding
+    runtime: node
+    plan: free
+    region: singapore
+    branch: main
+    autoDeploy: false
+    buildCommand: npm ci && npm test && npm run verify:data && npm run verify:graph
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: NODE_ENV
+        value: production
+      - key: DB_MODE
+        value: auto
+      - key: MYSQL_HOST
+        sync: false
+      - key: MYSQL_PORT
+        value: "4000"
+      - key: MYSQL_USER
+        sync: false
+      - key: MYSQL_PASSWORD
+        sync: false
+      - key: MYSQL_DATABASE
+        value: biet_wayfinding
+      - key: MYSQL_SSL
+        value: "true"
+      - key: DB_AUTO_MIGRATE
+        value: "true"
+      - key: DB_AUTO_SEED
+        value: "true"
+      - key: ADMIN_API_KEY
+        generateValue: true
+      - key: CAMPUS_SECURITY_PHONE
+        sync: false
+      - key: CANONICAL_HOST
+        sync: false
+      - key: PUBLIC_BASE_URL
+        sync: false
+      - key: HERO_VIDEO_URL
+        sync: false
+      - key: TRUST_PROXY
+        value: "1"
+      - key: LOG_LEVEL
+        value: info

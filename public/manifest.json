@@ -1,0 +1,20 @@
+{
+  "id": "/navigator.html",
+  "name": "BIET CSE Smart Indoor Wayfinding",
+  "short_name": "Wayfinding",
+  "description": "Indoor navigation and safe emergency routes for the BIET Davangere CSE Block.",
+  "lang": "en",
+  "dir": "ltr",
+  "start_url": "/navigator.html?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#F8FAFC",
+  "theme_color": "#F8FAFC",
+  "categories": ["education", "navigation", "utilities"],
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "/icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
