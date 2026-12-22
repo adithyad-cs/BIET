@@ -341,10 +341,10 @@
     S.graph.nodes.filter(function (n) { return n.floor === floor.floor_code && n.is_refuge; }).forEach(function (n) {
       var p = project(n.x, n.y, ty);
       var size = 18 * o.k;
-      plate.appendChild(BW.svg('use', {
+      plate.appendChild(BW.svg('g', { 'data-kind': 'refuge-marker' }, [BW.svg('title', null, BW.tr('map.refuge_title')), BW.svg('use', {
         href: '#i-refuge-shield', x: p[0] - size / 2, y: p[1] - size, width: size, height: size,
         color: C.refuge, fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round'
-      }));
+      })]));
     });
 
     // Floor badge beside the west end of the plate.

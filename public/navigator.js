@@ -962,8 +962,16 @@
     });
 
     // exits and refuges
+    // Space the You Are Here marker will take, so no EXIT chip lands on it (docs/05 §8.9).
+    var yahNode = s.start ? nodeOf(s.start.code) : null;
+    var reserved = [];
+    if (yahNode && yahNode.floor === map.floor) {
+      var yw = chipWidth(tr('start.qr'), {});
+      reserved.push(dotBox(yahNode.x, yahNode.y, 16), pxBox(yahNode.x, yahNode.y, -yw / 2, -54, yw, 40));
+    }
+    var exitBoxes = [];
     (f.plan.exits || []).forEach(function (x) {
-      if (!s.emergency && s.start && s.start.code === x.node) { return; }
+      if (s.start && s.start.code === x.node) { return; }
       var blocked = blockedNodes.indexOf(x.node) >= 0;
       var off = 26 / map.ppu;
       var px = x.x; var py = x.y;
@@ -973,20 +981,36 @@
         ? chipShape(tr('map.exit_blocked'), { fill: C.crimson, color: '#FFFFFF', icon: 'cross' })
         : chipShape(tr('map.exit'), { fill: C.exit, color: '#FFFFFF', icon: 'exit-run' });
       var eb = chipBox(px, py, c);
-      // A chip the map edge would cut is left out (the exit bar and threshold still show), except the evacuation target.
-      if (!onScreen(eb) && !(s.emergency && destinationCode(s) === x.node)) { return; }
+      if (s.emergency && isMobile()) {
+        // Below the search bar and banner, above the sheet, or not at all (docs/05 §7.3.8).
+        var vr = visibleViewRect();
+        if (!onScreen(eb) || eb.y < vr.y || eb.y + eb.h > vr.y + vr.h || eb.x < vr.x || eb.x + eb.w > vr.x + vr.w) { return; }
+      } else if (!onScreen(eb) && !(s.emergency && destinationCode(s) === x.node)) {
+        // A chip the map edge would cut is left out (the exit bar and threshold still show), except the evacuation target.
+        return;
+      }
+      if (reserved.concat(exitBoxes).some(function (o) { return overlaps(o, eb); })) { return; }
+      exitBoxes.push(eb);
       g.appendChild(c.g);
       layer.appendChild(g);
       map.chipBoxes.push(eb);
     });
+    // Wait Point: full chip only while it is in play, else "WAIT" from 1.6× fit, else the shield alone (docs/05 §8.9).
+    var refZoom = map.fitView ? map.fitView.w / map.view.w : 1;
+    var inPlay = {};
+    [s.start && s.start.code, destinationCode(s), s.selected, s.route && s.route.shelter && s.route.shelter.code].forEach(function (c) { if (c) { inPlay[c] = true; } });
     s.payload.nodes.filter(function (n) { return n.floor === map.floor && n.is_refuge; }).forEach(function (n) {
-      var g = markerGroup(n.x, n.y, { 'data-kind': 'refuge-marker', 'data-code': n.code, color: C.refuge });
-      g.appendChild(svgEl('use', { href: '#i-refuge-shield', x: -10, y: -10, width: 20, height: 20, fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
-      var c = chipShape(tr('map.refuge'), { fill: C.refuge, color: '#FFFFFF', y: 13 });
-      g.appendChild(c.g);
+      var g = markerGroup(n.x, n.y, { 'data-kind': 'refuge-marker', 'data-code': n.code, color: C.refuge, 'data-compact': inPlay[n.code] ? null : (refZoom >= 1.6 ? 'short' : 'icon') });
+      g.appendChild(svgEl('title', null, tr('map.refuge_title')));
+      g.appendChild(svgEl('circle', { r: 12, fill: '#FFFFFF', stroke: C.refuge, 'stroke-width': 1.5 }));
+      g.appendChild(svgEl('use', { href: '#i-refuge-shield', x: -9, y: -9, width: 18, height: 18, fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
+      if (inPlay[n.code] || refZoom >= 1.6) {
+        var c = chipShape(tr(inPlay[n.code] ? 'map.refuge' : 'map.refuge_short'), { fill: C.refuge, color: '#FFFFFF', y: 15 });
+        g.appendChild(c.g);
+        map.chipBoxes.push(chipBox(n.x, n.y, c));
+      }
       layer.appendChild(g);
-      map.chipBoxes.push(chipBox(n.x, n.y, c));
-      map.chipBoxes.push(dotBox(n.x, n.y, 11));
+      map.chipBoxes.push(dotBox(n.x, n.y, 13));
     });
 
     // camera chips while the drawer is open
@@ -1184,9 +1208,28 @@
     var w = 0; var h = 0;
     lines.forEach(function (l) {
       w = Math.max(w, measure(l.text, l.size, l.weight, kn && !l.tabular) + (l.spacing ? l.spacing * l.text.length : 0));
-      h += l.size * 1.3;
+      h += l.size * labelLH();
     });
-    return { w: w, h: h - (lines.length ? lines[lines.length - 1].size * 0.2 : 0) };
+    return { w: w, h: h - (lines.length ? lines[lines.length - 1].size * (labelLH() - 1.1) : 0) };
+  }
+
+  // CAD labels sit tighter (docs/05 §8.5).
+  function labelLH() {
+    var f = map.floor && S().payload ? floorOf(map.floor) : null;
+    return f && f.plan && f.plan.schema === 'bw-plan/2' ? 1.18 : 1.3;
+  }
+
+  // Concise orientation label for a narrow fit view (docs/05 §8.5): "A241", "A247–48", "Lib", "Aryabhata".
+  function orientationLabel(sp, kn) {
+    var num = sp.room_no;
+    if (num && /\d/.test(num)) {
+      var two = /^([A-Za-z]*\d+)\s*&\s*[A-Za-z]*(\d+)$/.exec(num);
+      return two ? two[1] + '–' + two[2].slice(-2) : num;
+    }
+    var name = kn ? sp.label_kn : sp.label;
+    if (sp.kind === 'LIBRARY') { return kn ? (String(name || '').split(/\s+/).filter(function (w) { return /ಗ್ರಂಥಾಲಯ/.test(w); })[0] || String(name || '').split(/\s+/)[0]) : 'Lib'; }
+    if (sp.kind === 'HALL' && name) { return String(name).split(/\s+/)[0]; }
+    return null;
   }
 
   function fixtureFor(floorCode) {
@@ -1201,10 +1244,11 @@
     var rot = (map.portrait ? -90 : 0) + (rotate || 0);
     var g = svgEl('g', Object.assign({ transform: 'translate(' + p[0].toFixed(2) + ' ' + p[1].toFixed(2) + ')' + (rot ? ' rotate(' + rot + ')' : '') }, attrs || {}));
     var text = svgEl('text', { 'text-anchor': 'middle', 'paint-order': 'stroke', stroke: '#FFFFFF', 'stroke-width': u(3), 'stroke-linejoin': 'round', class: 'plan-label' });
-    var totalH = lines.reduce(function (a, l) { return a + l.size * 1.3; }, 0);
+    var lh = labelLH();
+    var totalH = lines.reduce(function (a, l) { return a + l.size * lh; }, 0);
     var y = -totalH / 2;
     lines.forEach(function (l) {
-      y += l.size * 1.3;
+      y += l.size * lh;
       text.appendChild(svgEl('tspan', {
         x: 0, y: u(y - l.size * 0.32).toFixed(3), 'font-size': u(l.size).toFixed(3), 'font-weight': l.weight, fill: l.color,
         'font-family': kn && !l.tabular ? KN_FONT : EN_FONT, 'letter-spacing': l.spacing ? u(l.spacing).toFixed(3) : null,
@@ -1227,6 +1271,7 @@
     var ppu = map.ppu;
     var zoom = map.fitView ? map.fitView.w / map.view.w : 1;
     var vis = visibleViewRect();
+    var narrowFit = map.el.clientWidth < 600 && zoom < 1.6;
     var fx = fixtureFor(map.floor);
     var taken = map.chipBoxes.slice();
     fx.boxes.forEach(function (b) { var rv = rectView([b.x, b.y, b.w, b.h]); rv.kind = b.kind; taken.push(rv); });
@@ -1333,19 +1378,39 @@
         names.forEach(function (nm) { nameLayouts(nm, kn).slice(0, 2).forEach(function (ls) { layouts.push(ls.map(function (t) { return lineSpec(t, 'connector'); })); }); });
       } else {
         var num = sp.room_no;
-        var head = num ? [lineSpec(num, 'number')] : [];
-        var named = [];
+        // A code without digits ("Semr-Adm") follows the name as a subtitle (docs/05 §8.5).
+        var code = num && !/\d/.test(num);
+        var head = num && !code ? [lineSpec(num, 'number')] : [];
+        var tail = code ? [lineSpec(num, 'number')] : [];
+        var named = []; var plain = []; var small = [];
         // The number has its own line, so a name that contains it drops it ("Class Room A241" → "Class Room").
         var bare = num && name && name.indexOf(num) >= 0 ? name.replace(num, ' ').replace(/\s{2,}/g, ' ').trim() : name;
         if (bare && bare !== num) {
-          nameLayouts(bare, kn).forEach(function (ls) { named.push(head.concat(ls.map(function (t) { return lineSpec(t, 'name'); }))); });
+          nameLayouts(bare, kn).forEach(function (ls) {
+            var nl = ls.map(function (t) { return lineSpec(t, 'name'); });
+            named.push(head.concat(nl, tail));
+            if (code) { plain.push(nl); }
+            small.push(head.concat(nl.map(function (l) { return Object.assign({}, l, { size: 11 }); })));
+          });
         }
         // The printed area joins only when everything fits, so the fit view keeps number and name (docs/05 §8.5).
         if (sp.area_m2) { named.forEach(function (ls) { layouts.push(ls.concat([lineSpec(sp.area_m2 + ' m²', 'area')])); }); }
-        layouts = layouts.concat(named);
+        layouts = layouts.concat(named, plain, small);
         if (head.length) { layouts.push(head); layouts.push([Object.assign(lineSpec(num, 'number'), { size: 11 })]); }
       }
-      if (layouts.length) { place(rectView(sp.label_rect || sp.rect), layouts, { 'data-space': sp.id }, sp.label_at || null); }
+      if (layouts.length) {
+        var box = rectView(sp.label_rect || sp.rect);
+        var ok = place(box, layouts, { 'data-space': sp.id }, sp.label_at || null);
+        var short = !ok && narrowFit ? orientationLabel(sp, kn) : null;
+        if (short) {
+          var sl = 6 / ppu;
+          var o11 = function (t) { return Object.assign(lineSpec(t, 'number'), { size: 11 }); };
+          var olay = [[o11(short)]];
+          var dash = short.indexOf('–');
+          if (dash > 0) { olay.push([o11(short.slice(0, dash)), o11(short.slice(dash))]); }
+          place({ x: box.x - sl, y: box.y - sl, w: box.w + 2 * sl, h: box.h + 2 * sl }, olay, { 'data-space': sp.id, 'data-orientation': '' }, sp.label_at || null);
+        }
+      }
     });
     if (!fixturesDone) { drawFixtures(); }
     // The CAD sheet title at its drawing position (docs/05 §8.3.1), muted, wherever it stays clear.
@@ -1628,8 +1693,13 @@
     var row = BW.el('div', { class: 'chips chips--scroll', role: 'group', 'aria-label': tr('chip.group') });
     row.appendChild(btn(tr('chip.washroom'), { class: 'chip', 'data-action': 'quick-washroom' }, 'wc'));
     row.appendChild(btn(tr('chip.lift'), { class: 'chip', 'data-action': 'quick-lift' }, 'lift'));
-    row.appendChild(btn(tr('chip.office'), { class: 'chip', 'data-action': 'quick-office' }, 'layers'));
-    row.appendChild(btn(tr('chip.exit'), { class: 'chip chip--danger', 'data-action': 'quick-exit' }, 'exit-run'));
+    // Full label on desktop; a concise one on phones, with the full name kept as the accessible name (docs/05 §7.3).
+    var dual = function (long, short, attrs, iconName) {
+      return BW.el('button', Object.assign({ type: 'button', 'aria-label': long }, attrs), [BW.icon(iconName),
+        BW.el('span', { class: 'chip__long', text: long }), BW.el('span', { class: 'chip__short', 'aria-hidden': 'true', text: short })]);
+    };
+    row.appendChild(dual(tr('chip.office'), tr('chip.office_short'), { class: 'chip', 'data-action': 'quick-office' }, 'layers'));
+    row.appendChild(dual(tr('chip.exit'), tr('chip.exit_short'), { class: 'chip chip--danger', 'data-action': 'quick-exit' }, 'exit-run'));
     return row;
   }
 
@@ -2108,9 +2178,13 @@
     var ribbons = $('map-ribbons');
     var badges = $('map-badges');
     var simActive = Object.keys(s.sim.densities).length > 0 || s.sim.blocked_edges.length > 0 || s.sim.blocked_nodes.length > 0;
-    // The floor's caption chip: its CAD source, or "Full CAD Pending" on a placeholder level (docs/05 §8.3.1).
+    // The floor's caption chip, visitor-facing copy; "CAD Pending" on a placeholder level (docs/05 §8.3.1).
     var cf = s.payload ? floorOf(s.floor || map.floor) : null;
-    var cap = cf && cf.plan && !s.emergency ? (lang() === 'kn' && cf.plan.caption_kn ? cf.plan.caption_kn : cf.plan.caption) || '' : '';
+    var cap = '';
+    if (cf && cf.plan && !s.emergency) {
+      var capKey = cf.plan.is_placeholder ? ((cf.plan.exits || []).length ? 'map.caption.exits' : 'map.caption.pass') : 'map.caption.cad';
+      cap = tr(capKey, { floor: lang() === 'kn' && cf.name_kn ? cf.name_kn : cf.name });
+    }
     var rk = [lang(), s.scope, simActive, s.ui.drawerOpen, cap].join('|');
     if (ribbons.getAttribute('data-key') !== rk) {
       ribbons.setAttribute('data-key', rk);
@@ -2118,7 +2192,7 @@
       if (s.scope === 'live') { ribbons.appendChild(BW.el('div', { class: 'ribbon ribbon--live', text: tr('live.ribbon') })); }
       else if (simActive || s.ui.drawerOpen) { ribbons.appendChild(BW.el('div', { class: 'ribbon ribbon--sim', text: tr('sim.ribbon') })); }
       if (cap) {
-        // The parenthetical source ("(Adm-2Flr.pdf)", "(Full CAD Pending)") never breaks inside.
+        // A trailing parenthetical ("(CAD Pending)") never breaks inside.
         var cm = /^(.*?)\s*(\([^()]*\))$/.exec(cap);
         ribbons.appendChild(BW.el('div', { class: 'ribbon ribbon--caption', 'data-placeholder': cf.plan.is_placeholder ? 'true' : null }, cm
           ? [document.createTextNode(cm[1] + ' '), BW.el('span', { class: 'ribbon__keep', text: cm[2] })]
@@ -3341,7 +3415,7 @@
     var v = toView(n.x, n.y);
     var sy = (v[1] - map.view.y) * map.ppu; var sx = (v[0] - map.view.x) * map.ppu;
     var ins = visibleInsets();
-    if (sy > map.el.clientHeight - ins.b - 24 || sy < ins.t + 24 || sx < ins.l || sx > map.el.clientWidth - ins.r) {
+    if (sy > map.el.clientHeight - ins.b - 24 || sy < ins.t + 64 || sx < ins.l || sx > map.el.clientWidth - ins.r) {
       focusPoints([[n.x, n.y]], { pad: 60 });
     }
   }

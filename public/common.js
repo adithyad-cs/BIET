@@ -135,6 +135,8 @@
       'chip.lift': 'Lift',
       'chip.office': 'Department Office',
       'chip.exit': 'Nearest exit',
+      'chip.exit_short': 'Exit',
+      'chip.office_short': 'H.O.D.',
       'start.qr': 'You Are Here (QR Verified)',
       'start.scanned_now': 'Scanned just now',
       'start.aged': 'Scanned {n} min ago',
@@ -438,6 +440,11 @@
       'map.exit_blocked': 'EXIT BLOCKED',
       'map.lift_out': 'LIFT OUT OF SERVICE',
       'map.refuge': 'WAIT POINT',
+      'map.caption.pass': 'Administrative Block · {floor} — Stair/Lift Pass-Through (CAD Pending)',
+      'map.caption.exits': 'Administrative Block · {floor} — Stair/Lift Exits (CAD Pending)',
+      'map.caption.cad': 'Administrative Block · {floor} — CSE',
+      'map.refuge_title': 'Designated Wait Point — Area of Rescue Assistance (pending Gate A4 sign-off)',
+      'map.refuge_short': 'WAIT',
       'nav.brand': 'BIET · CSE Wayfinding',
       'nav.skip_panel': 'Skip to directions',
       'panel.label': 'Directions',
@@ -565,6 +572,8 @@
       'chip.lift': 'ಲಿಫ್ಟ್',
       'chip.office': 'ವಿಭಾಗ ಕಚೇರಿ',
       'chip.exit': 'ಹತ್ತಿರದ ನಿರ್ಗಮನ',
+      'chip.exit_short': 'ನಿರ್ಗಮನ',
+      'chip.office_short': 'ಮುಖ್ಯಸ್ಥರು',
       'start.qr': 'ನೀವು ಇಲ್ಲಿದ್ದೀರಿ (QR ದೃಢೀಕೃತ)',
       'start.scanned_now': 'ಈಗಷ್ಟೇ ಸ್ಕ್ಯಾನ್ ಮಾಡಲಾಗಿದೆ',
       'start.aged': '{n} ನಿಮಿಷಗಳ ಹಿಂದೆ ಸ್ಕ್ಯಾನ್ ಮಾಡಲಾಗಿದೆ',
@@ -868,6 +877,11 @@
       'map.exit_blocked': 'ನಿರ್ಗಮನ ಮುಚ್ಚಿದೆ',
       'map.lift_out': 'ಲಿಫ್ಟ್ ಸೇವೆಯಲ್ಲಿಲ್ಲ',
       'map.refuge': 'ಕಾಯುವ ಸ್ಥಳ',
+      'map.caption.pass': 'ಆಡಳಿತ ಕಟ್ಟಡ · {floor} — ಮೆಟ್ಟಿಲು/ಲಿಫ್ಟ್ ಹಾದು ಹೋಗುವ ಮಹಡಿ (CAD ಬಾಕಿ)',
+      'map.caption.exits': 'ಆಡಳಿತ ಕಟ್ಟಡ · {floor} — ಮೆಟ್ಟಿಲು/ಲಿಫ್ಟ್ ನಿರ್ಗಮನಗಳು (CAD ಬಾಕಿ)',
+      'map.caption.cad': 'ಆಡಳಿತ ಕಟ್ಟಡ · {floor} — ಸಿಎಸ್‌ಇ',
+      'map.refuge_title': 'ನಿಗದಿತ ಕಾಯುವ ಸ್ಥಳ — ರಕ್ಷಣಾ ನೆರವಿನ ಪ್ರದೇಶ (ಗೇಟ್ A4 ಅನುಮೋದನೆ ಬಾಕಿ)',
+      'map.refuge_short': 'ಕಾಯಿರಿ',
       'nav.brand': 'ಬಿಐಇಟಿ · ಸಿಎಸ್‌ಇ ದಾರಿ ತೋರಿಸುವಿಕೆ',
       'nav.skip_panel': 'ನಿರ್ದೇಶನಗಳಿಗೆ ನೇರವಾಗಿ ಹೋಗಿ',
       'panel.label': 'ನಿರ್ದೇಶನಗಳು',
@@ -2018,6 +2032,7 @@
     graph.nodes.filter(function (n) { return n.floor === floorCode && n.is_refuge; }).forEach(function (n) {
       var s = 18 * o.scale;
       var g = BW.svg('g', { 'data-kind': 'refuge-marker', 'data-code': n.code, color: C.refuge, fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+      g.appendChild(BW.svg('title', null, translate('map.refuge_title', o.lang || BW.lang)));
       g.appendChild(BW.svg('use', { href: '#i-refuge-shield', x: n.x - s / 2, y: n.y - s / 2, width: s, height: s }));
       layer.appendChild(g);
     });

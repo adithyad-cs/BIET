@@ -124,7 +124,7 @@ Priority uses MoSCoW: **M** = Must, **S** = Should, **C** = Could. Every *Must* 
 | FR-L-03 | Hero search: type a room name, number or alias (EN or KN) and open its route (`navigator.html?to=<code>`); category chips; an "Emergency? Find the nearest exit" button (`?emergency=1`); and a live route preview from the Ground Entrance with four sample 2F destinations (`?from=G_ENTRANCE&to=<code>`) | M |
 | FR-L-04 | Interactive 2.5D floor-stack explorer (G, 1F, 2F) drawn from `/api/graph`, with a floor panel listing each room and its walking distance from the Main Entrance, each opening that route. "Open this floor" → `navigator.html?floor=<code>`. Fully keyboard operable | M |
 | FR-L-05 | Three plain benefit cards: step-free routes, English and ಕನ್ನಡ voice, the safest way out in an emergency. Visitor pages carry no QR counts, demo shortcuts or system data | M |
-| FR-L-06 | Navy footer: institution, emergency numbers 112 / 101 / 108, links (Open map, Emergency exit), a small staff link to the plaques page, and the app version (`v2.0.0`) in the bottom line | M |
+| FR-L-06 | Navy footer: institution, emergency numbers 112 / 101 / 108, links (Open map, Emergency exit), a small staff link to the plaques page, and the app version (`v2.0.1`) in the bottom line | M |
 
 ### 6.2 Navigator map — `public/navigator.html` (FR-M)
 

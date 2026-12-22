@@ -17,7 +17,7 @@
 | Space | SVG user units ("plan units", `u`). Origin top-left. **+x = east, +y = south** (screen-down) |
 | Plan north | Up (−y) = sheet-up of `Adm-2Flr.pdf`, `buildings.north_deg = 0`. The drawing has no north arrow, so true orientation stays open (Gate A1) |
 | Scale | `buildings.m_per_unit = 0.1` → 1 u = 10 cm. One uniform transform from PDF points: `x_u = (x_pt − 75.0) × 1.604`, `y_u = (y_pt − 30.5) × 1.604` (0.1604 m per point, same in x and y, §5.0) |
-| Floor canvas | `viewBox="0 0 1029 886"` (102.9 m × 88.6 m). All three floors share one frame so vertical cores stack exactly |
+| Floor canvas | `viewBox="0 0 1029 886"`: the padded drawing frame (102.9 m × 88.6 m), not the building. All three floors share one frame so vertical cores stack exactly. The building footprint inside it is the outline below |
 | Building outline | Concave polygon of the outer wall faces, 436 vertices including the three curved stair landings; bounding box x 16.6 → 1014.2, y 17.3 → 871.7 = **99.8 m × 85.4 m**. The courtyard between the library, the north wing, the passage and the spine is outside the outline |
 | Spine corridor | `10'0" WIDE CORRIDOR` (clear 3.06 m), centreline **y = 460.9**, from the west end wall (x 207.6) to the Drawing Hall door (x 911.0). Corr-Ad1 widens to 6.4 m in front of the lift and the Central Staircase |
 | Node placement | Room-type nodes sit on their door axis, 2.0 m inside the door (mid-depth in rooms shallower than 4 m). Corridor nodes sit on the corridor centreline at each door axis or junction |
@@ -415,7 +415,7 @@ The library's CAD area includes the UPS bay, which has no wall on its library si
 | Hatched strip across the corridor east of the H.O.D suite | **5 parallel lines** spanning the full 3.06 m corridor (x 500.64 → 508.20 pt) at 0.29–0.31 m spacing — the same 1.92 pt pitch as every stair tread in the drawing. No RAMP text, no arrow, no gate symbol, no joint line | `STEPS` edge, not accessible; direction and height unknown (Gate A1) |
 | Passage `Corr-EXT.` south end | 4 lines at the same tread pitch across the full passage width (y 282.12 → 287.88 pt) | `STEPS` edge, not accessible (Gate A1) |
 | Far-west staircase at the library | Enclosed on north, west (two W windows) and south; both flights run east–west with the landing on the west; **it opens east straight into the library**. The library has no other opening on 2F | Library reached only by its own staircase (`2F_STAIRS_LIB`) |
-| North wing (Corr-EXT.2, IGNOU, north toilets) | Its walls are continuous towards the library, the Aryabhata hall and the courtyard; the only opening is the North Staircase | Reached only by the North Staircase |
+| North-west wing (Corr-EXT.2, IGNOU, north toilets; not the Aryabhata hall) | Its walls are continuous towards the library, the Aryabhata hall and the courtyard; its only opening on 2F is the North Staircase | Reached on 2F only by the North Staircase. The Aryabhata Seminar Hall is a separate block: the 10'0" passage Corr-EXT. links it to the central spine, with 3 treads that block wheelchair access |
 | Seminar hall code | Printed **`Semr-Adm`** (2400 DPI), not `Sem-Adm` | `room_no "Semr-Adm"`; `sem-adm` kept as a search alias |
 | Other labels | `ELECTRICAL ROOM` (not "Electric"); east toilets `G.TOILET` and `L.TOILET` (overlapping text); `staircase A2d 18.98m²` rotated in the south-west landing; a mirrored duplicate "W2" on the library west wall | As printed |
 | Unlabelled duct | A 0.58 m strip with rungs at 0.52 m beside the north Ladies Toilet | Drawn as linework; not a space |

@@ -695,7 +695,7 @@ if ('serviceWorker' in navigator && window.isSecureContext) {
 
 ### 5.3 Versioning and updates
 
-- **One version number.** `APP_VERSION` is the `version` of `package.json`. `public/sw.js` declares it on one line, `const APP_VERSION = '2.0.0';`. A unit test fails when the two differ (TC-D-03), and smoke check S10 compares the deployed worker with `/api/health`.
+- **One version number.** `APP_VERSION` is the `version` of `package.json`. `public/sw.js` declares it on one line, `const APP_VERSION = '2.0.1';`. A unit test fails when the two differ (TC-D-03), and smoke check S10 compares the deployed worker with `/api/health`.
 - **Shell list.** `sw.js` holds the app-shell list of `02` §4.4, with the manifest added, as one array: `/`, the three HTML pages, `/manifest.json`, every first-party CSS and JS file, `/lib/router.js`, the two fonts, the four icons and the hero poster. A unit test checks that every entry exists in `public/` (or is `/` or `/lib/router.js`), because one missing file would make installation fail.
 - **Install.** Open the cache `bw-shell-v<APP_VERSION>` and add every shell entry as `new Request(url, { cache: 'reload' })`. `reload` bypasses the browser's HTTP cache: static files carry `max-age=86400`, and a copy from the previous version must never enter the new version's cache. Adding is all-or-nothing; if any request fails, the new worker is discarded and the old one keeps working. When every entry is stored, call `self.skipWaiting()`.
 - **Activate.** Delete every cache whose name starts with `bw-shell-v` and is not the current one. Keep `bw-data` (graph, status and knowledge; each is revalidated by its own strategy). Then call `self.clients.claim()`.
