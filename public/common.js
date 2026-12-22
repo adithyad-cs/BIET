@@ -36,7 +36,6 @@
       'cta.plaques': 'Print Floor QR Plaques',
       'cta.navigator': 'Launch Navigator →',
       'cta.navigator_short': 'Navigator →',
-      'hero.eyebrow': 'BIET DAVANGERE · CSE BLOCK LIVE WAYFINDING',
       'hero.subtitle': 'ಕನ್ನಡದಲ್ಲೂ ಮಾರ್ಗದರ್ಶನ — QR ಸ್ಕ್ಯಾನ್ ಮಾಡಿ ಅಥವಾ ಧ್ವನಿಯಲ್ಲಿ ಕೇಳಿ.',
       'hero.line1': 'Find any room.',
       'hero.line2': 'Reach the safest exit.',
@@ -51,7 +50,7 @@
       'pill.qr': 'Simulate Entrance QR',
       'pill.emergency': 'Emergency Exit Demo',
       'preview.overline': 'LIVE PREVIEW',
-      'preview.title': 'Routes from the Main Entrance',
+      'preview.title': 'Routes from the Ground Entrance',
       'preview.route': '{d} m · about {min} min · via {via}',
       'preview.route_flat': '{d} m · about {min} min',
       'preview.aria': 'Route from {start} to {dest}: {d} metres, via {via}',
@@ -62,39 +61,39 @@
       'preview.evac': 'Step-free & ≤ 2 s evacuation',
       'preview.voice': 'EN / ಕನ್ನಡ Voice AI',
       'preview.unavailable': 'Live preview unavailable. The navigator still works offline once opened.',
-      'dest.ai': 'AI & ML Lab',
-      'dest.hod': 'HoD Chamber',
-      'dest.seminar': 'Seminar Hall',
-      'dest.library': 'Library',
+      'dest.a245': 'Class Room',
+      'dest.hod': 'H.O.D',
+      'dest.aryabhata': 'Aryabhata Seminar Hall',
+      'dest.drawing': 'Drawing Hall',
       'land.brand': 'BIET · CSE',
       'land.brand_sub': 'Wayfinding',
       'land.open_map': 'Open map →',
-      'land.title': 'Find any room in the CSE Block.',
-      'land.lead': 'Search a lab, classroom or office and get step-by-step directions — or the safest way out.',
-      'land.search_label': 'Search a room, lab or office',
-      'land.search_placeholder': 'Try “AI lab”, “HoD” or “201”',
+      'land.title': 'Find any room on the CSE floor.',
+      'land.lead': 'Search a classroom, staff room or hall on the second floor of the Administrative Block and get step-by-step directions — or the safest way out.',
+      'land.search_label': 'Search a room, office or hall',
+      'land.search_placeholder': 'Try “A245”, “HoD” or “Aryabhata”',
       'land.results': 'Matching rooms',
       'land.no_match': 'No room matches that. Try a room number.',
       'land.emergency': 'Emergency? Find the nearest exit',
       'land.rooms': 'Rooms on this floor',
-      'land.from_entrance': 'Walking distance from the Main Entrance',
+      'land.no_rooms': 'No rooms are mapped on this floor yet — only the staircases and the lift.',
+      'land.from_entrance': 'Walking distance from the Ground Entrance',
       'land.why': 'Made for every visitor',
       'land.f1.title': 'Step-free when you need it',
-      'land.f1.body': 'Switch to step-free and the route uses the lift and the foyer ramp, never a stair.',
+      'land.f1.body': 'Switch to step-free and the route uses the lift, never a stair or a step — and it tells you which rooms sit behind steps.',
       'land.f2.title': 'Ask in English or ಕನ್ನಡ',
-      'land.f2.body': 'Say “Where is the AI lab?” or “CSE lab ellide?” and hear the way spoken back.',
+      'land.f2.body': 'Say “Where is A245?” or “Staff room ellide?” and hear the way spoken back.',
       'land.f3.title': 'The safest way out',
       'land.f3.body': 'In an emergency the map leads you down and out, around smoke and blocked corridors — even offline.',
       'land.links': 'Get around',
       'land.emergency_link': 'Emergency exit',
       'land.staff': 'Staff: print location plaques',
-      'explore.title': 'Explore the CSE Block',
-      'explore.lead': 'Three floors, one connected map. Select a floor to see what is on it.',
-      'explore.tabs': 'Floors of the CSE Block',
+      'explore.title': 'Explore the Administrative Block',
+      'explore.lead': 'The second floor is drawn from the official CAD plan (Adm-2Flr). The ground and first floors show only the staircases and the lift until their CAD arrives.',
+      'explore.tabs': 'Floors of the Administrative Block',
       'explore.open': 'Open this floor →',
       'explore.routes': 'Routes from {start}',
       'explore.legend': 'On this floor',
-      'legend.labs': 'Labs',
       'legend.classrooms': 'Classrooms & halls',
       'legend.offices': 'Offices & library',
       'legend.washrooms': 'Washrooms',
@@ -105,27 +104,16 @@
       'legend.exits': 'Exits',
       'features.overline': 'FEATURES',
       'features.title': 'Built for first visits and for emergencies',
-      'feature.qr.title': 'Instant QR Anchor Lock',
-      'feature.qr.body': 'Scan any QR plaque and the map locks onto exactly where you stand, with no GPS or beacons.',
-      'feature.access.title': 'Step-Free Accessibility Routing',
-      'feature.access.body': 'Accessible mode avoids every stair and step, takes the lift and the foyer ramp, and points out refuge areas.',
-      'feature.voice.title': 'Kanglish & Kannada Voice AI',
-      'feature.voice.body': 'Ask in English, Kannada or a mix ("CSE lab ellide?") and hear the answer spoken back.',
-      'feature.crowd.title': 'Real-Time Crowd & Hazard Rerouting',
-      'feature.crowd.body': 'Live CCTV crowd levels and reported hazards bend your route around congested stairs and blocked corridors as they change.',
-      'feature.evac.title': 'Offline Sub-2s Evacuation & SOS',
-      'feature.evac.body': 'The safest exit route is computed on your phone in under two seconds, even offline, and an SOS with your location waits until the network returns.',
-      'feature.plaques.title': 'Printable A4 Campus Plaques',
-      'feature.plaques.body': 'Print an A4 plaque for every QR anchor, with a floor plan, the nearest exit and the emergency numbers.',
       'footer.institution': 'Bapuji Institute of Engineering & Technology (BIET), Davangere · Dept. of Computer Science & Engineering',
       'footer.project': 'Smart Indoor Wayfinding and Safe Emergency Route Planning',
       'footer.address': 'BIET, Davangere, Karnataka',
       'footer.links': 'Pages',
       'footer.status': 'System status',
       'footer.emergency': 'In an emergency',
-      'footer.reference': 'Floor plans are a reference model pending site survey.',
+      'footer.reference': 'Second floor from the CAD drawing Adm-2Flr.pdf; ground and first floor CAD, east-wing room numbers and safety sign-offs pending verification.',
       'footer.staff': 'In a real emergency, follow staff instructions and posted signage.',
       'footer.fonts': 'Public Sans and Noto Sans Kannada, SIL Open Font License 1.1',
+      'footer.version': 'v{v}',
       'status.online': 'Online',
       'status.degraded': 'Degraded — JSON mode',
       'status.degraded_db': 'Degraded — database unreachable',
@@ -140,7 +128,7 @@
       'floor.short': '{f}',
       'search.label': 'Search for a destination',
       'search.placeholder': 'Where to?',
-      'search.empty': 'No match for "{q}". Try a room number like 123, or a name like Seminar Hall.',
+      'search.empty': 'No match for "{q}". Try a room number like A245, or a name like Aryabhata.',
       'search.option_room': 'Room {room}',
       'search.away': '{d} m away',
       'chip.washroom': 'Washroom',
@@ -209,6 +197,8 @@
       'map.summary_start': 'You are at {start}.',
       'map.summary_route': 'Route to {dest}, {d} metres.',
       'map.north': 'North',
+      'map.cad_pending': 'CAD pending',
+      'map.north_note': 'Plan north (sheet up) — site orientation pending',
       'map.scale': '{n} m',
       'place.route_here': 'Route here',
       'place.start_here': 'Start here',
@@ -222,7 +212,7 @@
       'emergency.leave_text': 'Leave emergency mode? Only do this when you are safe.',
       'emergency.leave_yes': 'I am safe, exit',
       'emergency.arrived': 'You are out. Go to {assembly}.',
-      'emergency.i_am_safe': 'I am safe',
+      'emergency.at_exit': 'At Safe Exit · {assembly}',
       'emergency.where': 'Where are you? Choose your floor and the nearest landmark.',
       'emergency.computing': 'Finding the safest way out…',
       'incident.banner': 'Fire alert: {summary}. Evacuate now.',
@@ -271,7 +261,7 @@
       'scan.reject': 'Not a BIET wayfinding QR code',
       'scan.cancel': 'Cancel',
       'scan.torch': 'Torch',
-      'scan.denied': 'Camera access is off. You can type the code printed under the QR (for example G_MAIN_ENT) or pick your location from the list.',
+      'scan.denied': 'Camera access is off. You can type the code printed under the QR (for example G_ENTRANCE) or pick your location from the list.',
       'scan.code_label': 'Location code',
       'scan.use_code': 'Use this code',
       'scan.loading': 'Starting camera…',
@@ -370,7 +360,7 @@
       'hazard.discard': 'Discard',
       'hazard.keep': 'Keep editing',
       'hazard.publish_title': 'Publish hazard changes?',
-      'hazard.publish_text': 'Publish {n} hazard changes? Every user of the CSE Block navigator will be rerouted, and smoke or fire hazards will show an evacuation banner.',
+      'hazard.publish_text': 'Publish {n} hazard changes? Every user of the navigator in this building will be rerouted, and smoke or fire hazards will show an evacuation banner.',
       'hazard.published': 'Published · state version {v}',
       'hazard.not_saved': 'Not saved — database unavailable. Hazards were NOT published.',
       'hazard.clear_title': 'Clear all live hazards?',
@@ -447,7 +437,7 @@
       'map.exit': 'EXIT',
       'map.exit_blocked': 'EXIT BLOCKED',
       'map.lift_out': 'LIFT OUT OF SERVICE',
-      'map.refuge': 'REFUGE {id}',
+      'map.refuge': 'WAIT POINT',
       'nav.brand': 'BIET · CSE Wayfinding',
       'nav.skip_panel': 'Skip to directions',
       'panel.label': 'Directions',
@@ -476,7 +466,6 @@
       'cta.plaques': 'ಮಹಡಿ QR ಫಲಕಗಳನ್ನು ಮುದ್ರಿಸಿ',
       'cta.navigator': 'ನ್ಯಾವಿಗೇಟರ್ ತೆರೆಯಿರಿ →',
       'cta.navigator_short': 'ನ್ಯಾವಿಗೇಟರ್ →',
-      'hero.eyebrow': 'ಬಿಐಇಟಿ ದಾವಣಗೆರೆ · ಸಿಎಸ್‌ಇ ಕಟ್ಟಡ ನೇರ ಮಾರ್ಗದರ್ಶನ',
       'hero.subtitle': 'Directions in English too — scan a QR plaque or just ask.',
       'hero.line1': 'ಯಾವುದೇ ಕೊಠಡಿಯನ್ನು ಹುಡುಕಿ.',
       'hero.line2': 'ಸುರಕ್ಷಿತ ನಿರ್ಗಮನವನ್ನು ತಲುಪಿ.',
@@ -491,7 +480,7 @@
       'pill.qr': 'ಪ್ರವೇಶ ದ್ವಾರದ QR ಪ್ರಯತ್ನಿಸಿ',
       'pill.emergency': 'ತುರ್ತು ನಿರ್ಗಮನ ಪ್ರಾತ್ಯಕ್ಷಿಕೆ',
       'preview.overline': 'ನೇರ ಮುನ್ನೋಟ',
-      'preview.title': 'ಮುಖ್ಯ ಪ್ರವೇಶದ್ವಾರದಿಂದ ಮಾರ್ಗಗಳು',
+      'preview.title': 'ನೆಲ ಮಹಡಿ ಪ್ರವೇಶದಿಂದ ಮಾರ್ಗಗಳು',
       'preview.route': '{d} ಮೀ · ಸುಮಾರು {min} ನಿಮಿಷ · {via} ಮೂಲಕ',
       'preview.route_flat': '{d} ಮೀ · ಸುಮಾರು {min} ನಿಮಿಷ',
       'preview.aria': '{start} ರಿಂದ {dest} ಗೆ ಮಾರ್ಗ: {d} ಮೀಟರ್, {via} ಮೂಲಕ',
@@ -502,39 +491,39 @@
       'preview.evac': 'ಮೆಟ್ಟಿಲು-ರಹಿತ ಮತ್ತು ≤ 2 ಸೆ ತೆರವು',
       'preview.voice': 'EN / ಕನ್ನಡ ಧ್ವನಿ AI',
       'preview.unavailable': 'ನೇರ ಮುನ್ನೋಟ ಲಭ್ಯವಿಲ್ಲ. ಒಮ್ಮೆ ತೆರೆದ ನಂತರ ನ್ಯಾವಿಗೇಟರ್ ಆಫ್‌ಲೈನ್‌ನಲ್ಲೂ ಕೆಲಸ ಮಾಡುತ್ತದೆ.',
-      'dest.ai': 'AI ಮತ್ತು ML ಲ್ಯಾಬ್',
-      'dest.hod': 'ವಿಭಾಗ ಮುಖ್ಯಸ್ಥರ ಕೊಠಡಿ',
-      'dest.seminar': 'ಸೆಮಿನಾರ್ ಸಭಾಂಗಣ',
-      'dest.library': 'ಗ್ರಂಥಾಲಯ',
+      'dest.a245': 'ತರಗತಿ ಕೊಠಡಿ',
+      'dest.hod': 'ವಿಭಾಗ ಮುಖ್ಯಸ್ಥರು',
+      'dest.aryabhata': 'ಆರ್ಯಭಟ ಸೆಮಿನಾರ್ ಸಭಾಂಗಣ',
+      'dest.drawing': 'ಡ್ರಾಯಿಂಗ್ ಹಾಲ್',
       'land.brand': 'ಬಿಐಇಟಿ · ಸಿಎಸ್‌ಇ',
       'land.brand_sub': 'ಮಾರ್ಗದರ್ಶನ',
       'land.open_map': 'ನಕ್ಷೆ ತೆರೆಯಿರಿ →',
-      'land.title': 'ಸಿಎಸ್‌ಇ ಕಟ್ಟಡದಲ್ಲಿ ಯಾವುದೇ ಕೊಠಡಿಯನ್ನು ಹುಡುಕಿ.',
-      'land.lead': 'ಲ್ಯಾಬ್, ತರಗತಿ ಅಥವಾ ಕಚೇರಿಯನ್ನು ಹುಡುಕಿ, ಹಂತ ಹಂತದ ದಿಕ್ಕುಗಳನ್ನು ಪಡೆಯಿರಿ — ಅಥವಾ ಸುರಕ್ಷಿತ ನಿರ್ಗಮನ ಮಾರ್ಗವನ್ನು.',
-      'land.search_label': 'ಕೊಠಡಿ, ಲ್ಯಾಬ್ ಅಥವಾ ಕಚೇರಿಯನ್ನು ಹುಡುಕಿ',
-      'land.search_placeholder': '“AI ಲ್ಯಾಬ್”, “HoD” ಅಥವಾ “201” ಪ್ರಯತ್ನಿಸಿ',
+      'land.title': 'ಸಿಎಸ್‌ಇ ಮಹಡಿಯಲ್ಲಿ ಯಾವುದೇ ಕೊಠಡಿಯನ್ನು ಹುಡುಕಿ.',
+      'land.lead': 'ಆಡಳಿತ ಕಟ್ಟಡದ ಎರಡನೇ ಮಹಡಿಯ ತರಗತಿ, ಸಿಬ್ಬಂದಿ ಕೊಠಡಿ ಅಥವಾ ಸಭಾಂಗಣವನ್ನು ಹುಡುಕಿ, ಹಂತ ಹಂತದ ದಿಕ್ಕುಗಳನ್ನು ಪಡೆಯಿರಿ — ಅಥವಾ ಸುರಕ್ಷಿತ ನಿರ್ಗಮನ ಮಾರ್ಗವನ್ನು.',
+      'land.search_label': 'ಕೊಠಡಿ, ಕಚೇರಿ ಅಥವಾ ಸಭಾಂಗಣವನ್ನು ಹುಡುಕಿ',
+      'land.search_placeholder': '“A245”, “HoD” ಅಥವಾ “ಆರ್ಯಭಟ” ಪ್ರಯತ್ನಿಸಿ',
       'land.results': 'ಹೊಂದುವ ಕೊಠಡಿಗಳು',
       'land.no_match': 'ಹೊಂದುವ ಕೊಠಡಿ ಇಲ್ಲ. ಕೊಠಡಿ ಸಂಖ್ಯೆ ಪ್ರಯತ್ನಿಸಿ.',
       'land.emergency': 'ತುರ್ತು ಪರಿಸ್ಥಿತಿ? ಹತ್ತಿರದ ನಿರ್ಗಮನ ಹುಡುಕಿ',
       'land.rooms': 'ಈ ಮಹಡಿಯ ಕೊಠಡಿಗಳು',
-      'land.from_entrance': 'ಮುಖ್ಯ ಪ್ರವೇಶದ್ವಾರದಿಂದ ನಡಿಗೆಯ ದೂರ',
+      'land.no_rooms': 'ಈ ಮಹಡಿಯಲ್ಲಿ ಇನ್ನೂ ಯಾವುದೇ ಕೊಠಡಿಗಳನ್ನು ನಕ್ಷೆ ಮಾಡಿಲ್ಲ — ಮೆಟ್ಟಿಲುಗಳು ಮತ್ತು ಲಿಫ್ಟ್ ಮಾತ್ರ.',
+      'land.from_entrance': 'ನೆಲ ಮಹಡಿ ಪ್ರವೇಶದಿಂದ ನಡಿಗೆಯ ದೂರ',
       'land.why': 'ಪ್ರತಿ ಸಂದರ್ಶಕರಿಗಾಗಿ',
       'land.f1.title': 'ಬೇಕಾದಾಗ ಮೆಟ್ಟಿಲು-ರಹಿತ',
-      'land.f1.body': 'ಮೆಟ್ಟಿಲು-ರಹಿತ ಆಯ್ಕೆ ಮಾಡಿದರೆ ಮಾರ್ಗ ಲಿಫ್ಟ್ ಮತ್ತು ಪ್ರವೇಶದ ಇಳಿಜಾರನ್ನು ಬಳಸುತ್ತದೆ, ಮೆಟ್ಟಿಲನ್ನು ಎಂದಿಗೂ ಅಲ್ಲ.',
+      'land.f1.body': 'ಮೆಟ್ಟಿಲು-ರಹಿತ ಆಯ್ಕೆ ಮಾಡಿದರೆ ಮಾರ್ಗ ಲಿಫ್ಟ್ ಬಳಸುತ್ತದೆ, ಮೆಟ್ಟಿಲು ಬಳಸುವುದಿಲ್ಲ — ಯಾವ ಕೊಠಡಿಗಳು ಮೆಟ್ಟಿಲುಗಳ ಹಿಂದೆ ಇವೆ ಎಂದೂ ತಿಳಿಸುತ್ತದೆ.',
       'land.f2.title': 'ಇಂಗ್ಲಿಷ್ ಅಥವಾ ಕನ್ನಡದಲ್ಲಿ ಕೇಳಿ',
-      'land.f2.body': '“AI ಲ್ಯಾಬ್ ಎಲ್ಲಿದೆ?” ಅಥವಾ “CSE lab ellide?” ಎಂದು ಕೇಳಿ, ದಾರಿಯನ್ನು ಧ್ವನಿಯಲ್ಲಿ ಕೇಳಿ.',
+      'land.f2.body': '“A245 ಎಲ್ಲಿದೆ?” ಅಥವಾ “ಸ್ಟಾಫ್ ರೂಮ್ ಎಲ್ಲಿದೆ?” ಎಂದು ಕೇಳಿ, ದಾರಿಯನ್ನು ಧ್ವನಿಯಲ್ಲಿ ಕೇಳಿ.',
       'land.f3.title': 'ಸುರಕ್ಷಿತ ನಿರ್ಗಮನ ಮಾರ್ಗ',
       'land.f3.body': 'ತುರ್ತು ಸಂದರ್ಭದಲ್ಲಿ ನಕ್ಷೆ ಹೊಗೆ ಮತ್ತು ಮುಚ್ಚಿದ ಕಾರಿಡಾರ್‌ಗಳನ್ನು ತಪ್ಪಿಸಿ ಕೆಳಗೆ ಮತ್ತು ಹೊರಗೆ ಕರೆದೊಯ್ಯುತ್ತದೆ — ಆಫ್‌ಲೈನ್‌ನಲ್ಲೂ.',
       'land.links': 'ಸಂಚಾರ',
       'land.emergency_link': 'ತುರ್ತು ನಿರ್ಗಮನ',
       'land.staff': 'ಸಿಬ್ಬಂದಿ: ಸ್ಥಳ ಫಲಕಗಳನ್ನು ಮುದ್ರಿಸಿ',
-      'explore.title': 'ಸಿಎಸ್‌ಇ ಕಟ್ಟಡವನ್ನು ನೋಡಿ',
-      'explore.lead': 'ಮೂರು ಮಹಡಿಗಳು, ಒಂದೇ ಸಂಪರ್ಕಿತ ನಕ್ಷೆ. ಯಾವ ಮಹಡಿಯಲ್ಲಿ ಏನಿದೆ ಎಂದು ನೋಡಲು ಮಹಡಿಯನ್ನು ಆರಿಸಿ.',
-      'explore.tabs': 'ಸಿಎಸ್‌ಇ ಕಟ್ಟಡದ ಮಹಡಿಗಳು',
+      'explore.title': 'ಆಡಳಿತ ಕಟ್ಟಡವನ್ನು ನೋಡಿ',
+      'explore.lead': 'ಎರಡನೇ ಮಹಡಿಯನ್ನು ಅಧಿಕೃತ CAD ನಕ್ಷೆಯಿಂದ (Adm-2Flr) ಬರೆಯಲಾಗಿದೆ. ನೆಲ ಮತ್ತು ಮೊದಲ ಮಹಡಿಗಳಲ್ಲಿ ಅವುಗಳ CAD ಬರುವವರೆಗೆ ಮೆಟ್ಟಿಲುಗಳು ಮತ್ತು ಲಿಫ್ಟ್ ಮಾತ್ರ ಕಾಣುತ್ತವೆ.',
+      'explore.tabs': 'ಆಡಳಿತ ಕಟ್ಟಡದ ಮಹಡಿಗಳು',
       'explore.open': 'ಈ ಮಹಡಿಯನ್ನು ತೆರೆಯಿರಿ →',
       'explore.routes': '{start} ರಿಂದ ಮಾರ್ಗಗಳು',
       'explore.legend': 'ಈ ಮಹಡಿಯಲ್ಲಿ',
-      'legend.labs': 'ಲ್ಯಾಬ್‌ಗಳು',
       'legend.classrooms': 'ತರಗತಿಗಳು ಮತ್ತು ಸಭಾಂಗಣಗಳು',
       'legend.offices': 'ಕಚೇರಿಗಳು ಮತ್ತು ಗ್ರಂಥಾಲಯ',
       'legend.washrooms': 'ಶೌಚಾಲಯಗಳು',
@@ -545,27 +534,16 @@
       'legend.exits': 'ನಿರ್ಗಮನಗಳು',
       'features.overline': 'ವೈಶಿಷ್ಟ್ಯಗಳು',
       'features.title': 'ಮೊದಲ ಭೇಟಿಗೂ ತುರ್ತು ಸಂದರ್ಭಕ್ಕೂ ಸಿದ್ಧ',
-      'feature.qr.title': 'ತಕ್ಷಣದ QR ಸ್ಥಳ ದೃಢೀಕರಣ',
-      'feature.qr.body': 'ಯಾವುದೇ QR ಫಲಕವನ್ನು ಸ್ಕ್ಯಾನ್ ಮಾಡಿ: ನೀವು ನಿಂತಿರುವ ನಿಖರ ಸ್ಥಳವನ್ನು ನಕ್ಷೆ ತಕ್ಷಣ ತೋರಿಸುತ್ತದೆ, GPS ಅಥವಾ ಬೀಕನ್ ಬೇಕಿಲ್ಲ.',
-      'feature.access.title': 'ಮೆಟ್ಟಿಲು-ರಹಿತ ಸುಗಮ್ಯ ಮಾರ್ಗ',
-      'feature.access.body': 'ಸುಗಮ್ಯ ಮೋಡ್ ಎಲ್ಲಾ ಮೆಟ್ಟಿಲುಗಳನ್ನು ತಪ್ಪಿಸುತ್ತದೆ, ಲಿಫ್ಟ್ ಮತ್ತು ಪ್ರವೇಶದ ಇಳಿಜಾರನ್ನು ಬಳಸುತ್ತದೆ, ಆಶ್ರಯ ಪ್ರದೇಶಗಳನ್ನು ತೋರಿಸುತ್ತದೆ.',
-      'feature.voice.title': 'ಕಂಗ್ಲಿಷ್ ಮತ್ತು ಕನ್ನಡ ಧ್ವನಿ AI',
-      'feature.voice.body': 'ಇಂಗ್ಲಿಷ್, ಕನ್ನಡ ಅಥವಾ ಮಿಶ್ರ ಭಾಷೆಯಲ್ಲಿ ಕೇಳಿ ("CSE lab ellide?"), ಉತ್ತರವನ್ನು ಧ್ವನಿಯಲ್ಲಿ ಕೇಳಿ.',
-      'feature.crowd.title': 'ನೈಜ-ಸಮಯದ ಜನದಟ್ಟಣೆ ಮತ್ತು ಅಪಾಯ ಮರುಮಾರ್ಗ',
-      'feature.crowd.body': 'CCTV ಜನದಟ್ಟಣೆ ಮಟ್ಟ ಮತ್ತು ವರದಿಯಾದ ಅಪಾಯಗಳು ಬದಲಾದಂತೆ ನಿಮ್ಮ ಮಾರ್ಗ ದಟ್ಟಣೆಯ ಮೆಟ್ಟಿಲು ಮತ್ತು ಮುಚ್ಚಿದ ಕಾರಿಡಾರ್‌ಗಳನ್ನು ತಪ್ಪಿಸುತ್ತದೆ.',
-      'feature.evac.title': 'ಆಫ್‌ಲೈನ್ 2 ಸೆಕೆಂಡ್ ತೆರವು ಮತ್ತು SOS',
-      'feature.evac.body': 'ಸುರಕ್ಷಿತ ನಿರ್ಗಮನ ಮಾರ್ಗವನ್ನು ನಿಮ್ಮ ಫೋನ್‌ನಲ್ಲೇ ಎರಡು ಸೆಕೆಂಡುಗಳೊಳಗೆ, ಆಫ್‌ಲೈನ್‌ನಲ್ಲೂ ಲೆಕ್ಕಹಾಕಲಾಗುತ್ತದೆ; ನಿಮ್ಮ ಸ್ಥಳದೊಂದಿಗಿನ SOS ನೆಟ್‌ವರ್ಕ್ ಮರಳುವವರೆಗೆ ಕಾಯುತ್ತದೆ.',
-      'feature.plaques.title': 'ಮುದ್ರಿಸಬಹುದಾದ A4 ಕ್ಯಾಂಪಸ್ ಫಲಕಗಳು',
-      'feature.plaques.body': 'ಪ್ರತಿ QR ಆಂಕರ್‌ಗೆ ಮಹಡಿ ನಕ್ಷೆ, ಹತ್ತಿರದ ನಿರ್ಗಮನ ಮತ್ತು ತುರ್ತು ಸಂಖ್ಯೆಗಳಿರುವ A4 ಫಲಕವನ್ನು ಮುದ್ರಿಸಿ.',
       'footer.institution': 'ಬಾಪೂಜಿ ಇಂಜಿನಿಯರಿಂಗ್ ಮತ್ತು ತಂತ್ರಜ್ಞಾನ ಸಂಸ್ಥೆ (ಬಿಐಇಟಿ), ದಾವಣಗೆರೆ · ಕಂಪ್ಯೂಟರ್ ಸೈನ್ಸ್ ಮತ್ತು ಎಂಜಿನಿಯರಿಂಗ್ ವಿಭಾಗ',
       'footer.project': 'ಸ್ಮಾರ್ಟ್ ಒಳಾಂಗಣ ದಾರಿ ತೋರಿಸುವಿಕೆ ಮತ್ತು ಸುರಕ್ಷಿತ ತುರ್ತು ಮಾರ್ಗ ಯೋಜನೆ',
       'footer.address': 'ಬಿಐಇಟಿ, ದಾವಣಗೆರೆ, ಕರ್ನಾಟಕ',
       'footer.links': 'ಪುಟಗಳು',
       'footer.status': 'ವ್ಯವಸ್ಥೆಯ ಸ್ಥಿತಿ',
       'footer.emergency': 'ತುರ್ತು ಸಂದರ್ಭದಲ್ಲಿ',
-      'footer.reference': 'ಮಹಡಿ ನಕ್ಷೆಗಳು ಸ್ಥಳ ಸಮೀಕ್ಷೆಗೆ ಬಾಕಿ ಇರುವ ಮಾದರಿ ನಕ್ಷೆಗಳು.',
+      'footer.reference': 'ಎರಡನೇ ಮಹಡಿ CAD ನಕ್ಷೆ Adm-2Flr.pdf ನಿಂದ; ನೆಲ ಮತ್ತು ಮೊದಲ ಮಹಡಿಯ CAD, ಪೂರ್ವ ವಿಭಾಗದ ಕೊಠಡಿ ಸಂಖ್ಯೆಗಳು ಮತ್ತು ಸುರಕ್ಷತಾ ಅನುಮೋದನೆಗಳು ಪರಿಶೀಲನೆಗೆ ಬಾಕಿ ಇವೆ.',
       'footer.staff': 'ನಿಜವಾದ ತುರ್ತು ಸಂದರ್ಭದಲ್ಲಿ ಸಿಬ್ಬಂದಿಯ ಸೂಚನೆ ಮತ್ತು ಫಲಕಗಳನ್ನು ಅನುಸರಿಸಿ.',
       'footer.fonts': 'Public Sans ಮತ್ತು Noto Sans Kannada, SIL Open Font License 1.1',
+      'footer.version': 'ಆವೃತ್ತಿ {v}',
       'status.online': 'ಆನ್‌ಲೈನ್',
       'status.degraded': 'ಸೀಮಿತ — JSON ಮೋಡ್',
       'status.degraded_db': 'ಸೀಮಿತ — ಡೇಟಾಬೇಸ್ ಸಂಪರ್ಕವಿಲ್ಲ',
@@ -580,7 +558,7 @@
       'floor.short': '{f}',
       'search.label': 'ಗಮ್ಯಸ್ಥಾನ ಹುಡುಕಿ',
       'search.placeholder': 'ಎಲ್ಲಿಗೆ ಹೋಗಬೇಕು?',
-      'search.empty': '"{q}" ಗೆ ಹೊಂದಾಣಿಕೆ ಇಲ್ಲ. 123 ರಂತಹ ಕೊಠಡಿ ಸಂಖ್ಯೆ ಅಥವಾ ಸೆಮಿನಾರ್ ಹಾಲ್ ರಂತಹ ಹೆಸರನ್ನು ಪ್ರಯತ್ನಿಸಿ.',
+      'search.empty': '"{q}" ಗೆ ಹೊಂದಾಣಿಕೆ ಇಲ್ಲ. A245 ರಂತಹ ಕೊಠಡಿ ಸಂಖ್ಯೆ ಅಥವಾ ಆರ್ಯಭಟ ರಂತಹ ಹೆಸರನ್ನು ಪ್ರಯತ್ನಿಸಿ.',
       'search.option_room': 'ಕೊಠಡಿ {room}',
       'search.away': '{d} ಮೀ ದೂರ',
       'chip.washroom': 'ಶೌಚಾಲಯ',
@@ -649,6 +627,8 @@
       'map.summary_start': 'ನೀವು {start} ಬಳಿ ಇದ್ದೀರಿ.',
       'map.summary_route': '{dest} ಕಡೆಗೆ ಮಾರ್ಗ, {d} ಮೀಟರ್.',
       'map.north': 'ಉತ್ತರ',
+      'map.cad_pending': 'CAD ಬಾಕಿ',
+      'map.north_note': 'ನಕ್ಷೆಯ ಉತ್ತರ (ಹಾಳೆಯ ಮೇಲ್ಭಾಗ) — ಸ್ಥಳದ ದಿಕ್ಕು ಪರಿಶೀಲನೆಗೆ ಬಾಕಿ',
       'map.scale': '{n} ಮೀ',
       'place.route_here': 'ಇಲ್ಲಿಗೆ ಮಾರ್ಗ',
       'place.start_here': 'ಇಲ್ಲಿಂದ ಪ್ರಾರಂಭಿಸಿ',
@@ -662,7 +642,7 @@
       'emergency.leave_text': 'ತುರ್ತು ಮೋಡ್‌ನಿಂದ ಹೊರಬರಬೇಕೆ? ನೀವು ಸುರಕ್ಷಿತವಾಗಿದ್ದಾಗ ಮಾತ್ರ ಹೀಗೆ ಮಾಡಿ.',
       'emergency.leave_yes': 'ನಾನು ಸುರಕ್ಷಿತ, ಹೊರಬನ್ನಿ',
       'emergency.arrived': 'ನೀವು ಹೊರಗೆ ಬಂದಿದ್ದೀರಿ. {assembly} ಗೆ ಹೋಗಿ.',
-      'emergency.i_am_safe': 'ನಾನು ಸುರಕ್ಷಿತವಾಗಿದ್ದೇನೆ',
+      'emergency.at_exit': 'ಸುರಕ್ಷಿತ ನಿರ್ಗಮನದಲ್ಲಿ · {assembly}',
       'emergency.where': 'ನೀವು ಎಲ್ಲಿದ್ದೀರಿ? ನಿಮ್ಮ ಮಹಡಿ ಮತ್ತು ಹತ್ತಿರದ ಗುರುತನ್ನು ಆರಿಸಿ.',
       'emergency.computing': 'ಸುರಕ್ಷಿತ ಹೊರದಾರಿ ಹುಡುಕಲಾಗುತ್ತಿದೆ…',
       'incident.banner': 'ಅಗ್ನಿ ಎಚ್ಚರಿಕೆ: {summary}. ಈಗಲೇ ಕಟ್ಟಡದಿಂದ ಹೊರಬನ್ನಿ.',
@@ -711,7 +691,7 @@
       'scan.reject': 'ಇದು BIET ದಾರಿ ತೋರಿಸುವ QR ಕೋಡ್ ಅಲ್ಲ',
       'scan.cancel': 'ರದ್ದುಮಾಡಿ',
       'scan.torch': 'ಟಾರ್ಚ್',
-      'scan.denied': 'ಕ್ಯಾಮೆರಾ ಅನುಮತಿ ಇಲ್ಲ. QR ಕೆಳಗೆ ಮುದ್ರಿಸಿರುವ ಕೋಡ್ ಅನ್ನು ಟೈಪ್ ಮಾಡಬಹುದು (ಉದಾಹರಣೆಗೆ G_MAIN_ENT), ಅಥವಾ ಪಟ್ಟಿಯಿಂದ ನಿಮ್ಮ ಸ್ಥಳವನ್ನು ಆರಿಸಬಹುದು.',
+      'scan.denied': 'ಕ್ಯಾಮೆರಾ ಅನುಮತಿ ಇಲ್ಲ. QR ಕೆಳಗೆ ಮುದ್ರಿಸಿರುವ ಕೋಡ್ ಅನ್ನು ಟೈಪ್ ಮಾಡಬಹುದು (ಉದಾಹರಣೆಗೆ G_ENTRANCE), ಅಥವಾ ಪಟ್ಟಿಯಿಂದ ನಿಮ್ಮ ಸ್ಥಳವನ್ನು ಆರಿಸಬಹುದು.',
       'scan.code_label': 'ಸ್ಥಳದ ಕೋಡ್',
       'scan.use_code': 'ಈ ಕೋಡ್ ಬಳಸಿ',
       'scan.loading': 'ಕ್ಯಾಮೆರಾ ಪ್ರಾರಂಭಿಸಲಾಗುತ್ತಿದೆ…',
@@ -810,7 +790,7 @@
       'hazard.discard': 'ತ್ಯಜಿಸಿ',
       'hazard.keep': 'ಸಂಪಾದನೆ ಮುಂದುವರಿಸಿ',
       'hazard.publish_title': 'ಅಪಾಯದ ಬದಲಾವಣೆಗಳನ್ನು ಪ್ರಕಟಿಸಬೇಕೆ?',
-      'hazard.publish_text': '{n} ಅಪಾಯದ ಬದಲಾವಣೆಗಳನ್ನು ಪ್ರಕಟಿಸಬೇಕೆ? ಸಿಎಸ್‌ಇ ಕಟ್ಟಡದ ನ್ಯಾವಿಗೇಟರ್ ಬಳಸುವ ಎಲ್ಲರ ಮಾರ್ಗ ಬದಲಾಗುತ್ತದೆ, ಹೊಗೆ ಅಥವಾ ಬೆಂಕಿ ಅಪಾಯಗಳಿಗೆ ಸ್ಥಳಾಂತರ ಎಚ್ಚರಿಕೆ ಕಾಣುತ್ತದೆ.',
+      'hazard.publish_text': '{n} ಅಪಾಯದ ಬದಲಾವಣೆಗಳನ್ನು ಪ್ರಕಟಿಸಬೇಕೆ? ಈ ಕಟ್ಟಡದ ನ್ಯಾವಿಗೇಟರ್ ಬಳಸುವ ಎಲ್ಲರ ಮಾರ್ಗ ಬದಲಾಗುತ್ತದೆ, ಹೊಗೆ ಅಥವಾ ಬೆಂಕಿ ಅಪಾಯಗಳಿಗೆ ಸ್ಥಳಾಂತರ ಎಚ್ಚರಿಕೆ ಕಾಣುತ್ತದೆ.',
       'hazard.published': 'ಪ್ರಕಟಿಸಲಾಗಿದೆ · ಸ್ಥಿತಿ ಆವೃತ್ತಿ {v}',
       'hazard.not_saved': 'ಉಳಿಸಲಾಗಿಲ್ಲ — ದತ್ತಾಂಶಕೋಶ ಲಭ್ಯವಿಲ್ಲ. ಅಪಾಯಗಳನ್ನು ಪ್ರಕಟಿಸಲಾಗಿಲ್ಲ.',
       'hazard.clear_title': 'ಎಲ್ಲಾ ಲೈವ್ ಅಪಾಯಗಳನ್ನು ತೆರವುಗೊಳಿಸಬೇಕೆ?',
@@ -887,7 +867,7 @@
       'map.exit': 'ನಿರ್ಗಮನ',
       'map.exit_blocked': 'ನಿರ್ಗಮನ ಮುಚ್ಚಿದೆ',
       'map.lift_out': 'ಲಿಫ್ಟ್ ಸೇವೆಯಲ್ಲಿಲ್ಲ',
-      'map.refuge': 'ಆಶ್ರಯ {id}',
+      'map.refuge': 'ಕಾಯುವ ಸ್ಥಳ',
       'nav.brand': 'ಬಿಐಇಟಿ · ಸಿಎಸ್‌ಇ ದಾರಿ ತೋರಿಸುವಿಕೆ',
       'nav.skip_panel': 'ನಿರ್ದೇಶನಗಳಿಗೆ ನೇರವಾಗಿ ಹೋಗಿ',
       'panel.label': 'ನಿರ್ದೇಶನಗಳು',
@@ -915,19 +895,20 @@
     nearest_direct_kn: 'ಹತ್ತಿರದ ನಿರ್ಗಮನ: {exit} · ಸುಮಾರು {d} ಮೀ',
     exit_here_en: 'This is an exit: {exit}',
     exit_here_kn: 'ಇದು ನಿರ್ಗಮನ ದ್ವಾರ: {exit}',
-    refuge_line_en: 'Refuge: Room {room} (for those who cannot use stairs)',
-    refuge_line_kn: 'ಆಶ್ರಯ: ಕೊಠಡಿ {room} (ಮೆಟ್ಟಿಲು ಬಳಸಲಾಗದವರಿಗೆ)',
+    refuge_line_en: 'Refuge: {refuge} (for those who cannot use stairs)',
+    refuge_line_kn: 'ಆಶ್ರಯ: {refuge} (ಮೆಟ್ಟಿಲು ಬಳಸಲಾಗದವರಿಗೆ)',
     calls_en: 'Do not use the lift · Call 112 · Fire 101 · Ambulance 108',
     calls_kn: 'ಲಿಫ್ಟ್ ಬಳಸಬೇಡಿ · 112 · ಅಗ್ನಿಶಾಮಕ 101 · ಆಂಬ್ಯುಲೆನ್ಸ್ 108',
     security_en: ' · Campus Security {phone}',
     install_en: 'Install: centre {h} m above floor',
-    refuge_header_en: 'REFUGE AREA {label} · AREA OF RESCUE ASSISTANCE',
+    refuge_header_en: '{label} · AREA OF RESCUE ASSISTANCE',
     refuge_title_en: 'If you cannot use the stairs during an emergency, stay here.',
     refuge_title_kn: 'ತುರ್ತು ಸಂದರ್ಭದಲ್ಲಿ ಮೆಟ್ಟಿಲು ಬಳಸಲು ಸಾಧ್ಯವಾಗದಿದ್ದರೆ, ಇಲ್ಲೇ ಇರಿ.',
     refuge_sub_en: 'Scan to send an SOS with your exact location.',
     refuge_sub_kn: 'ನಿಮ್ಮ ನಿಖರ ಸ್ಥಳದೊಂದಿಗೆ SOS ಕಳುಹಿಸಲು ಸ್ಕ್ಯಾನ್ ಮಾಡಿ.',
-    refuge_steps_en: ['Close the door.', 'Scan the code and press Send SOS.', 'Call 112 and say "CSE Block, Room {room}, refuge".', 'Wave from the south window if you can.'],
-    refuge_steps_kn: ['ಬಾಗಿಲು ಮುಚ್ಚಿ.', 'ಕೋಡ್ ಸ್ಕ್ಯಾನ್ ಮಾಡಿ, "SOS ಕಳುಹಿಸಿ" ಒತ್ತಿ.', '112 ಗೆ ಕರೆ ಮಾಡಿ, "ಸಿಎಸ್‌ಇ ಕಟ್ಟಡ, ಕೊಠಡಿ {room}, ಆಶ್ರಯ" ಎಂದು ಹೇಳಿ.', 'ಸಾಧ್ಯವಾದರೆ ದಕ್ಷಿಣದ ಕಿಟಕಿಯಿಂದ ಕೈ ಬೀಸಿ.'],
+    refuge_steps_en: ['Wait inside the marked zone, clear of the walkway.', 'Scan the code and press Send SOS.', 'Call 112 and say "Administrative Block, second floor, Wait Point by the Central Staircase".', 'Stay where rescuers can see you and signal to them.'],
+    refuge_steps_kn: ['ಗುರುತಿಸಿದ ವಲಯದೊಳಗೆ, ನಡಿಗೆ ದಾರಿಯಿಂದ ದೂರ ಕಾಯಿರಿ.', 'ಕೋಡ್ ಸ್ಕ್ಯಾನ್ ಮಾಡಿ, "SOS ಕಳುಹಿಸಿ" ಒತ್ತಿ.', '112 ಗೆ ಕರೆ ಮಾಡಿ, "ಆಡಳಿತ ಕಟ್ಟಡ, ಎರಡನೇ ಮಹಡಿ, ಕೇಂದ್ರ ಮೆಟ್ಟಿಲುಗಳ ಬಳಿಯ ಕಾಯುವ ಸ್ಥಳ" ಎಂದು ಹೇಳಿ.', 'ರಕ್ಷಣಾ ತಂಡಕ್ಕೆ ಕಾಣುವಲ್ಲಿ ಇರಿ ಮತ್ತು ಅವರಿಗೆ ಸಂಕೇತ ನೀಡಿ.'],
+    position_unknown_en: 'Mounting position to be confirmed on site',
     index_title_en: 'QR Plaque Installation Checklist — {building}',
     index_printed_en: 'Printed {date} · Base URL {base}',
     index_cols_en: ['Done', '#', 'Code', 'Plaque title', 'Floor', 'Mounting position', 'Height', 'Installed by / date']
@@ -1542,6 +1523,157 @@
     return [minor.join(''), major.join('')];
   }
 
+  // CAD plans (bw-plan/2, docs/03 §6.1, docs/05 §8.3.1): every shape comes from the extracted drawing.
+  function spacePts(s) {
+    if (s.pts) { return s.pts; }
+    var r = s.rect;
+    return [[r[0], r[1]], [r[0] + r[2], r[1]], [r[0] + r[2], r[1] + r[3]], [r[0], r[1] + r[3]]];
+  }
+  function segPath(list) {
+    return list.map(function (l) { return 'M' + l[0] + ' ' + l[1] + 'L' + l[2] + ' ' + l[3]; }).join('');
+  }
+  function rectPath(list) {
+    return list.map(function (r) { return 'M' + r[0] + ' ' + r[1] + 'h' + r[2] + 'v' + r[3] + 'h' + (-r[2]) + 'z'; }).join('');
+  }
+  BW.spacePts = spacePts;
+
+  function drawPlan2(layers, plan, o, lw, screen, sfx) {
+    var full = o.detail === 'full';
+    var outline = polyPoints(plan.outline);
+    var xs = plan.outline.map(function (p) { return p[0]; });
+    var ys = plan.outline.map(function (p) { return p[1]; });
+    var cx = (Math.min.apply(null, xs) + Math.max.apply(null, xs)) / 2;
+    var cy = (Math.min.apply(null, ys) + Math.max.apply(null, ys)) / 2;
+    if (full) {
+      var grid = gridPaths(cx, cy);
+      layers.ground.appendChild(BW.svg('path', { d: grid[0], fill: 'none', stroke: Z.grid, 'stroke-width': 1, 'vector-effect': 'non-scaling-stroke', 'shape-rendering': 'crispEdges', class: 'plan-grid' }));
+      layers.ground.appendChild(BW.svg('path', { d: grid[1], fill: 'none', stroke: Z.gridMajor, 'stroke-width': 1, 'vector-effect': 'non-scaling-stroke', 'shape-rendering': 'crispEdges', class: 'plan-grid' }));
+    }
+    if (plan.is_placeholder) {
+      // Placeholder level: the 2F footprint as a ghost, the stacked cores and (on G) the exits.
+      layers.spaces.appendChild(BW.svg('polygon', { points: outline, fill: screen ? Z.canvas : C.surface, 'fill-opacity': screen ? 0.6 : 1, stroke: C.detail,
+        'stroke-width': 1.5, 'stroke-dasharray': '6 5', 'vector-effect': 'non-scaling-stroke', 'data-ghost': 'outline' }));
+      (plan.cores || []).forEach(function (c) {
+        var r = c.rect; var lift = c.id === 'LIFT';
+        layers.fixtures.appendChild(BW.svg('rect', { x: r[0], y: r[1], width: r[2], height: r[3], fill: screen ? (lift ? Z.liftShaft : Z.kinds.STAIR[0]) : C.surface,
+          stroke: C.ink, 'stroke-width': lw.wall, 'vector-effect': 'non-scaling-stroke', 'data-core': c.id }));
+        if (lift) {
+          layers.fixtures.appendChild(BW.svg('path', { d: 'M' + r[0] + ' ' + r[1] + 'L' + (r[0] + r[2]) + ' ' + (r[1] + r[3]) + 'M' + (r[0] + r[2]) + ' ' + r[1] + 'L' + r[0] + ' ' + (r[1] + r[3]),
+            stroke: C.ink, 'stroke-width': lw.detail, 'vector-effect': 'non-scaling-stroke', fill: 'none' }));
+        }
+      });
+      return;
+    }
+    if (screen && lw.slab) {
+      layers.ground.appendChild(slabGroup(plan.outline, lw.slab, false));
+      if (o.portraitSlab) {
+        var ps = slabGroup(plan.outline, lw.slab, true);
+        ps.setAttribute('display', 'none');
+        layers.ground.appendChild(ps);
+      }
+    }
+    // Slab: everything inside the outer walls that is not a room reads as circulation.
+    layers.spaces.appendChild(BW.svg('polygon', { points: outline, fill: screen ? Z.corridor : C.corridor, 'data-kind': 'CORRIDOR' }));
+    (plan.spaces || []).forEach(function (s) {
+      var zone = zoneOf(s.kind, o.detail);
+      var pts = polyPoints(spacePts(s));
+      var attrs = { points: pts, fill: zone[0], 'data-space': s.id, 'data-kind': s.kind };
+      if (s.node) { attrs['data-code'] = s.node; }
+      layers.spaces.appendChild(BW.svg('polygon', attrs));
+      if (s.kind === 'SERVICE') {
+        layers.spaces.appendChild(BW.svg('polygon', { points: pts, fill: 'url(#bw-hatch-45' + sfx + ')', 'pointer-events': 'none' }));
+      }
+      if (s.zone) {
+        layers.spaces.appendChild(BW.svg('polygon', { points: pts, fill: 'none', stroke: C.refuge, 'stroke-width': 1.5, 'stroke-dasharray': '5 4', 'vector-effect': 'non-scaling-stroke', 'pointer-events': 'none' }));
+      } else if (screen && zone[1]) {
+        layers.spaces.appendChild(BW.svg('polygon', { points: pts, fill: 'none', stroke: zone[1], 'stroke-width': full ? 1.5 : 1, 'vector-effect': 'non-scaling-stroke', 'pointer-events': 'none' }));
+      }
+    });
+    // Walls (the CAD wall mass), structural columns and window glazing.
+    if (plan.walls_d) { layers.walls.appendChild(BW.svg('path', { d: plan.walls_d, fill: screen ? C.wall : C.ink, 'fill-rule': 'evenodd', 'data-walls': 'cad' })); }
+    if ((plan.columns || []).length) { layers.walls.appendChild(BW.svg('path', { d: rectPath(plan.columns), fill: C.ink, 'data-columns': plan.columns.length })); }
+    if ((plan.windows || []).length) {
+      var wd = segPath(plan.windows);
+      layers.walls.appendChild(BW.svg('path', { d: wd, fill: 'none', stroke: '#FFFFFF', 'stroke-width': o.detail === 'print' ? 0.8 : 1.6, 'vector-effect': 'non-scaling-stroke', 'data-windows': plan.windows.length }));
+      layers.walls.appendChild(BW.svg('path', { d: wd, fill: 'none', stroke: C.detail, 'stroke-width': o.detail === 'print' ? 0.3 : 0.6, 'vector-effect': 'non-scaling-stroke' }));
+    }
+    // Door leaves and swing arcs into the room each door serves (the CAD leaves the gap in the wall).
+    (plan.doors || []).forEach(function (d) {
+      var half = d.w / 2;
+      var along = d.orient === 'h' ? [1, 0] : [0, 1];
+      var a = d.orient === 'h' ? [d.x - half, d.y] : [d.x, d.y - half];
+      var b = d.orient === 'h' ? [d.x + half, d.y] : [d.x, d.y + half];
+      var normal = d.into || [0, 0];
+      var leaves = d.w >= 18 ? [[a, 1, half], [b, -1, half]] : [[a, 1, d.w]];
+      leaves.forEach(function (lf) {
+        var hinge = lf[0]; var dir = lf[1]; var len = lf[2];
+        var tip = [hinge[0] + normal[0] * len, hinge[1] + normal[1] * len];
+        var far = [hinge[0] + along[0] * dir * len, hinge[1] + along[1] * dir * len];
+        layers.openings.appendChild(nsLine(hinge[0], hinge[1], tip[0], tip[1], { stroke: C.wall, 'stroke-width': lw.leaf }));
+        var cross = (tip[0] - hinge[0]) * (far[1] - hinge[1]) - (tip[1] - hinge[1]) * (far[0] - hinge[0]);
+        layers.openings.appendChild(BW.svg('path', {
+          d: 'M' + tip[0] + ' ' + tip[1] + ' A' + len + ' ' + len + ' 0 0 ' + (cross > 0 ? 1 : 0) + ' ' + far[0] + ' ' + far[1],
+          fill: 'none', stroke: C.detail, 'stroke-width': lw.detail, 'vector-effect': 'non-scaling-stroke', 'data-door': d.space || ''
+        }));
+      });
+    });
+    // Staircases: core, curved landing, CAD treads and the flight divider.
+    (plan.stairs || []).forEach(function (st) {
+      var r = st.rect;
+      var g = BW.svg('g', { 'data-stair': st.id, 'data-code': st.node });
+      var fill = screen ? Z.kinds.STAIR[0] : C.surface;
+      g.appendChild(BW.svg('rect', { x: r[0], y: r[1], width: r[2], height: r[3], fill: fill }));
+      if (st.landing_d) { g.appendChild(BW.svg('path', { d: st.landing_d + 'Z', fill: fill })); }
+      g.appendChild(BW.svg('path', { d: segPath(st.treads || []), fill: 'none', stroke: screen ? C.detail : C.ink, 'stroke-width': lw.detail, 'vector-effect': 'non-scaling-stroke' }));
+      if (st.divider) { var dv = st.divider; g.appendChild(BW.svg('rect', { x: dv[0], y: dv[1], width: dv[2], height: dv[3], fill: screen ? C.wall : C.ink })); }
+      layers.fixtures.appendChild(g);
+    });
+    (plan.steps || []).forEach(function (sp) {
+      var r = sp.rect;
+      var g = BW.svg('g', { 'data-steps': sp.id });
+      g.appendChild(BW.svg('rect', { x: r[0], y: r[1], width: r[2], height: r[3], fill: screen ? Z.kinds.STAIR[0] : C.surface }));
+      g.appendChild(BW.svg('path', { d: segPath(sp.lines || []), fill: 'none', stroke: C.ink, 'stroke-width': full ? 1 : lw.fixture, 'vector-effect': 'non-scaling-stroke' }));
+      layers.fixtures.appendChild(g);
+    });
+    (plan.lifts || []).forEach(function (lf) {
+      var sh = lf.shaft;
+      var g = BW.svg('g', { 'data-lift': lf.id, 'data-code': lf.node });
+      g.appendChild(BW.svg('rect', { x: sh[0], y: sh[1], width: sh[2], height: sh[3], fill: screen ? Z.liftShaft : C.surface, stroke: C.ink, 'stroke-width': lw.wall, 'vector-effect': 'non-scaling-stroke' }));
+      g.appendChild(BW.svg('path', { d: 'M' + sh[0] + ' ' + sh[1] + 'L' + (sh[0] + sh[2]) + ' ' + (sh[1] + sh[3]) + 'M' + (sh[0] + sh[2]) + ' ' + sh[1] + 'L' + sh[0] + ' ' + (sh[1] + sh[3]),
+        fill: 'none', stroke: C.ink, 'stroke-width': lw.detail, 'vector-effect': 'non-scaling-stroke' }));
+      layers.fixtures.appendChild(g);
+    });
+    if (plan.fixtures && (plan.fixtures.lines || []).length) {
+      layers.fixtures.appendChild(BW.svg('path', { d: segPath(plan.fixtures.lines), fill: 'none', stroke: C.detail, 'stroke-width': lw.detail, 'vector-effect': 'non-scaling-stroke', 'data-fixture-lines': '' }));
+    }
+    if (screen) {
+      wcSpots(plan).forEach(function (w) {
+        var use = BW.svg('use', { href: '#i-wc', x: w.x, y: w.y, width: w.size, height: w.size, color: C.ink, class: 'plan-wc' });
+        layers.fixtures.appendChild(BW.svg('g', { fill: 'none', stroke: C.ink, 'stroke-width': 1.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, use));
+      });
+    }
+    if (o.interactive) {
+      (plan.spaces || []).forEach(function (s) {
+        if (!s.node) { return; }
+        layers.hit.appendChild(BW.svg('polygon', { points: polyPoints(spacePts(s)), fill: 'transparent', 'data-kind': 'space', 'data-space': s.id, 'data-code': s.node, class: 'hit-space' }));
+      });
+    }
+  }
+
+  // WC symbols in toilets with a navigation node, placed in the room's free corner away from its label anchor.
+  function wcSpots(plan) {
+    var out = [];
+    (plan.spaces || []).forEach(function (s) {
+      if (s.kind !== 'AMENITY' || !s.node) { return; }
+      var r = s.rect; var size = Math.min(14, r[2] * 0.6, r[3] * 0.4);
+      if (size < 8) { return; }
+      var la = s.label_at || [r[0] + r[2] / 2, r[1] + r[3] / 2];
+      var top = la[1] > r[1] + r[3] / 2;
+      out.push({ x: r[0] + r[2] / 2 - size / 2, y: top ? r[1] + 3 : r[1] + r[3] - size - 3, size: size, space: s.id });
+    });
+    return out;
+  }
+
   BW.buildFloorSVG = function (graph, floorCode, opts) {
     var o = Object.assign({ detail: 'full', lang: BW.lang, suffix: 'p', rootId: null, interactive: false, portraitSlab: false }, opts || {});
     var lw = LINE[o.detail] || LINE.full;
@@ -1572,6 +1704,7 @@
     });
     svg.__layers = layers;
     svg.__suffix = sfx;
+    if (plan.schema === 'bw-plan/2') { drawPlan2(layers, plan, o, lw, screen, sfx); return svg; }
 
     var outline = plan.outline.map(function (p) { return p.join(','); }).join(' ');
     var xs = plan.outline.map(function (p) { return p[0]; });
@@ -1755,6 +1888,28 @@
   // A label sits beside its anchor on the side given in plan units; "along" labels run with the fixture in landscape.
   BW.planFixtures = function (plan) {
     var labels = []; var boxes = [];
+    if (plan.schema === 'bw-plan/2') {
+      (plan.stairs || []).forEach(function (st) {
+        var r = st.rect;
+        boxes.push({ x: r[0], y: r[1], w: r[2], h: r[3], kind: 'stair' });
+        if (st.up_at) { labels.push({ text: 'UP', ax: st.up_at[0], ay: st.up_at[1], side: [1, 0], color: C.ink, kind: 'up', node: st.node }); }
+      });
+      (plan.lifts || []).forEach(function (lf) { var sh = lf.shaft; boxes.push({ x: sh[0], y: sh[1], w: sh[2], h: sh[3], kind: 'lift' }); });
+      (plan.steps || []).forEach(function (sp) {
+        var r = sp.rect;
+        boxes.push({ x: r[0], y: r[1], w: r[2], h: r[3], kind: 'steps' });
+        var wide = r[2] > r[3];
+        labels.push({ text: 'STEPS', ax: wide ? r[0] + r[2] / 2 : r[0] + r[2], ay: wide ? r[1] + r[3] : r[1] + r[3] / 2, side: wide ? [0, 1] : [1, 0], color: C.ink, kind: 'steps' });
+      });
+      wcSpots(plan).forEach(function (w) { boxes.push({ x: w.x, y: w.y, w: w.size, h: w.size, kind: 'wc' }); });
+      (plan.doors || []).forEach(function (d) {
+        var n = d.into || [0, 0]; var len = d.w >= 18 ? d.w / 2 : d.w;
+        boxes.push(d.orient === 'h'
+          ? { x: d.x - d.w / 2, y: n[1] > 0 ? d.y : d.y - len, w: d.w, h: len, kind: 'door' }
+          : { x: n[0] > 0 ? d.x : d.x - len, y: d.y - d.w / 2, w: len, h: d.w, kind: 'door' });
+      });
+      return { labels: labels, boxes: boxes };
+    }
     (plan.stairs || []).forEach(function (st) {
       var r = st.rect;
       var y0 = r[1] + 18; var y1 = r[1] + r[3] - 4;
@@ -1811,16 +1966,17 @@
     var o = Object.assign({ lang: BW.lang, size: 11, halo: 3, numbers: true, names: false }, opts || {});
     var layer = svg.__layers.labels;
     var floor = graph.floors.filter(function (f) { return f.floor_code === floorCode; })[0];
+    var cad = floor.plan.schema === 'bw-plan/2';
     (floor.plan.spaces || []).forEach(function (s) {
       if (!s.room_no && !o.names) { return; }
-      var r = s.rect;
-      var cx = r[0] + r[2] / 2; var cy = r[1] + r[3] / 2;
+      var r = cad && s.label_rect ? s.label_rect : s.rect;
+      var cx = cad && s.label_at ? s.label_at[0] : r[0] + r[2] / 2; var cy = cad && s.label_at ? s.label_at[1] : r[1] + r[3] / 2;
       var text = s.room_no || '';
       if (o.names && s.kind !== 'SERVICE' && s.kind !== 'STAIR' && s.kind !== 'LIFT') {
         text = o.lang === 'kn' ? s.label_kn : s.label;
         if (s.room_no && text.indexOf(s.room_no) < 0) { text = s.room_no + ' ' + text; }
       }
-      if (!text || r[2] < 40) { return; }
+      if (!text || (cad ? text.length * o.size * 0.62 > r[2] * 0.96 || o.size * 1.2 > r[3] : r[2] < 40)) { return; }
       // A refuge's shield marker sits at the room centre, so its number goes just below it.
       var dy = s.kind === 'REFUGE' ? o.size * 1.6 : 0;
       layer.appendChild(BW.svg('text', {
@@ -1842,7 +1998,16 @@
     var xs = plan.outline.map(function (p) { return p[0]; });
     var maxY = Math.max.apply(null, ys); var minX = Math.min.apply(null, xs); var maxX = Math.max.apply(null, xs);
     (plan.exits || []).forEach(function (e) {
+      if (o.skip && o.skip === e.node) { return; }
       var w = 40 * o.scale; var h = 16 * o.scale;
+      if (!e.orient) {
+        // Placeholder ground exits (bw-plan/2) are points: the chip sits just above the point.
+        var gp = BW.svg('g', { 'data-kind': 'exit-chip', 'data-code': e.node });
+        gp.appendChild(BW.svg('rect', { x: e.x - w / 2, y: e.y - h - 6 * o.scale, width: w, height: h, rx: h / 2, fill: C.exit }));
+        gp.appendChild(BW.svg('text', { x: e.x, y: e.y - h / 2 - 6 * o.scale + 3.6 * o.scale, 'text-anchor': 'middle', 'font-size': 10 * o.scale, 'font-weight': 700, fill: '#FFFFFF', 'font-family': 'Public Sans, system-ui, sans-serif', 'letter-spacing': 0.5 }, 'EXIT'));
+        layer.appendChild(gp);
+        return;
+      }
       var cx = e.orient === 'h' ? e.x : (e.x <= minX ? e.x - w / 2 - 6 : e.x + w / 2 + 6);
       var cy = e.orient === 'h' ? (e.y >= maxY ? e.y + h / 2 + 8 : e.y - h / 2 - 8) : e.y;
       var g = BW.svg('g', { 'data-kind': 'exit-chip', 'data-code': e.node });

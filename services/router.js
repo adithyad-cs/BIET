@@ -13,7 +13,7 @@
 }(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  var VERSION = '1.0.0';
+  var VERSION = '1.1.0';
   var EPS_IMPROVE = 1e-9;
   var EPS_TIE = 1e-6;
   var DEFAULT_ALPHA = 1.5;
@@ -532,6 +532,10 @@
           en: 'Go ' + v.dir + ' the ' + v.n + ' steps into ' + v.xEn + '.',
           kn: v.n + ' ಮೆಟ್ಟಿಲು ' + (v.dir === 'up' ? 'ಹತ್ತಿ' : 'ಇಳಿದು') + ' — ' + v.xKn + ' ಕಡೆಗೆ.'
         };
+      case 'STEPS_LEVEL':
+        return { en: 'Take the steps toward ' + v.xEn + '.', kn: 'ಮೆಟ್ಟಿಲುಗಳ ಮೂಲಕ ' + v.xKn + ' ಕಡೆಗೆ ಹೋಗಿ.' };
+      case 'OUTDOOR':
+        return { en: 'Go outside and walk about ' + dist + ' m to ' + v.xEn + '.', kn: 'ಹೊರಗೆ ಹೋಗಿ, ಸುಮಾರು ' + dist + ' ಮೀಟರ್ ನಡೆದು ' + v.xKn + ' ತಲುಪಿ.' };
       case 'RAMP':
         return {
           en: 'Take the ramp ' + v.dir + ' toward ' + v.xEn + '.',
@@ -555,6 +559,11 @@
       default:
         return { en: '', kn: '' };
     }
+  }
+
+  // A leg that crosses a flight of steps says so (§6.11, STEPS_ON_WAY).
+  function withSteps(ph) {
+    return { en: ph.en.replace(/\.$/, '') + ', taking the steps on the way.', kn: ph.kn + ' ದಾರಿಯಲ್ಲಿ ಮೆಟ್ಟಿಲುಗಳಿವೆ.' };
   }
 
   function legsOfRun(geo) {
@@ -724,6 +733,8 @@
         var xKn = targetX(graph, path, p0.pathPos, 'kn');
         var along = alongApplies(graph, it, geo.pts, i0, i1);
         var firstStep = it.steps[geo.pts[Math.min(i0 + 1, geo.pts.length - 1)].step];
+        var legSteps = false;
+        for (var q = i0 + 1; q <= i1; q++) { var sq = it.steps[geo.pts[q].step]; if (sq && sq.edge.type === 'STEPS') { legSteps = true; } }
         var base = { floor: it.floor, node: nodeAt, focus: [p0.x, p0.y] };
         if (first) {
           first = false;
@@ -734,7 +745,10 @@
             var endN = graph.byCode[firstStep.to];
             var vv = { dir: rise >= 0 ? 'up' : 'down', n: Math.round(Math.abs(firstStep.edge.rise_m) / 0.15),
               xEn: shortName(endN.name), xKn: shortName(endN.name_kn || endN.name) };
-            ph = phrase(firstStep.edge.type, vv);
+            ph = phrase(firstStep.edge.type === 'STEPS' && !firstStep.edge.rise_m ? 'STEPS_LEVEL' : firstStep.edge.type, vv);
+          } else if (firstStep.edge.type === 'OUTDOOR') {
+            dist = firstStep.edge.distance_m;
+            ph = phrase('OUTDOOR', { d: dist, xEn: xEn, xKn: xKn });
           } else if (leaveRoom && li + 1 < legs.length && Math.abs(legs[li + 1].turn) >= TURN_MIN_DEG) {
             var nl = legs[li + 1];
             var j0 = vertIndexInPts(geo, nl.v0); var j1 = vertIndexInPts(geo, nl.v1);
@@ -748,6 +762,7 @@
           } else {
             ph = phrase('WALK', { d: dist, along: along, xEn: xEn, xKn: xKn });
           }
+          if (legSteps && firstStep.edge.type !== 'STEPS' && firstStep.edge.type !== 'OUTDOOR') { ph = withSteps(ph); }
           push(Object.assign(base, {
             type: 'DEPART', distance_m: dist,
             text_en: 'Start at ' + startNode.name + '. ' + ph.en,
@@ -760,16 +775,20 @@
         if (leg.turn === null) {
           // First leg after a floor change (facing unknown), or a straight continuation.
           var ph2;
-          if (prevVertical && li === 0) {
+          if (firstStep.edge.type === 'OUTDOOR') {
+            dist = firstStep.edge.distance_m;
+            ph2 = phrase('OUTDOOR', { d: dist, xEn: xEn, xKn: xKn });
+          } else if (prevVertical && li === 0) {
             ph2 = phrase('LEAVE_CONNECTOR', { lift: prevVertical.type === 'LIFT', d: dist, along: along, xEn: xEn, xKn: xKn });
           } else if (firstStep.edge.type === 'STEPS' || firstStep.edge.type === 'RAMP') {
             var rise2 = firstStep.edge.from === firstStep.from ? firstStep.edge.rise_m : -firstStep.edge.rise_m;
             var endN2 = graph.byCode[firstStep.to];
-            ph2 = phrase(firstStep.edge.type, { dir: rise2 >= 0 ? 'up' : 'down', n: Math.round(Math.abs(firstStep.edge.rise_m) / 0.15),
+            ph2 = phrase(firstStep.edge.type === 'STEPS' && !firstStep.edge.rise_m ? 'STEPS_LEVEL' : firstStep.edge.type, { dir: rise2 >= 0 ? 'up' : 'down', n: Math.round(Math.abs(firstStep.edge.rise_m) / 0.15),
               xEn: shortName(endN2.name), xKn: shortName(endN2.name_kn || endN2.name) });
           } else {
             ph2 = phrase('WALK', { d: dist, along: along, xEn: xEn, xKn: xKn });
           }
+          if (legSteps && firstStep.edge.type !== 'STEPS' && firstStep.edge.type !== 'OUTDOOR') { ph2 = withSteps(ph2); }
           push(Object.assign(base, { type: 'CONTINUE', distance_m: dist, text_en: ph2.en, text_kn: ph2.kn, _short: dist < MERGE_BELOW_M }));
           li++;
           continue;
@@ -779,8 +798,15 @@
         var v = { d: dist, along: along, xEn: xEn, xKn: xKn, passEn: passText(graph, marks, 'en'), passKn: passText(graph, marks, 'kn'),
           side: leg.turn > 0 ? 'right' : 'left' };
         var type; var ph3;
+        if (firstStep.edge.type === 'OUTDOOR') {
+          v.d = dist = firstStep.edge.distance_m;
+          push(Object.assign(base, { type: 'CONTINUE', distance_m: dist, text_en: phrase('OUTDOOR', v).en, text_kn: phrase('OUTDOOR', v).kn, _short: dist < MERGE_BELOW_M }));
+          li++;
+          continue;
+        }
         if (abs >= UTURN_MIN_DEG) { type = 'U_TURN'; ph3 = phrase('U_TURN', v); }
         else { type = leg.turn > 0 ? 'TURN_RIGHT' : 'TURN_LEFT'; ph3 = phrase('TURN', v); }
+        if (legSteps) { ph3 = withSteps(ph3); }
         push(Object.assign(base, { type: type, distance_m: dist, text_en: ph3.en, text_kn: ph3.kn, _short: dist < MERGE_BELOW_M, _side: v.side }));
         li++;
       }
@@ -799,8 +825,8 @@
         text_kn: (endNode.name_kn || endNode.name) + ' ಮೂಲಕ ಹೊರಗೆ ಹೋಗಿ.' + (ap ? ' ಒಟ್ಟುಗೂಡುವ ಸ್ಥಳ: ' + ap + '.' : '') };
     } else if (finalType === 'ENTER_REFUGE') {
       fin = { type: 'ENTER_REFUGE',
-        text_en: 'Enter ' + endNode.name + ', close the door and wait for the rescue team.',
-        text_kn: (endNode.name_kn || endNode.name) + ' ಒಳಗೆ ಹೋಗಿ, ಬಾಗಿಲು ಮುಚ್ಚಿ, ರಕ್ಷಣಾ ತಂಡಕ್ಕಾಗಿ ಕಾಯಿರಿ.' };
+        text_en: 'Go to ' + endNode.name + ' and wait there for the rescue team.',
+        text_kn: (endNode.name_kn || endNode.name) + ' ಕಡೆಗೆ ಹೋಗಿ, ಅಲ್ಲೇ ರಕ್ಷಣಾ ತಂಡಕ್ಕಾಗಿ ಕಾಯಿರಿ.' };
     } else if (arrive.side) {
       fin = { type: 'ARRIVE', text_en: destName(endNode, 'en') + ' is on your ' + arrive.side + '.',
         text_kn: destName(endNode, 'kn') + ' ನಿಮ್ಮ ' + KN_SIDE[arrive.side] + 'ಭಾಗದಲ್ಲಿದೆ.' };
@@ -1100,16 +1126,16 @@
         title_kn: 'ಆಶ್ರಯ ಪ್ರದೇಶಕ್ಕೆ ಹೋಗಿ ರಕ್ಷಣೆಗಾಗಿ ಕಾಯಿರಿ',
         steps_en: [
           'Go to ' + en + ' now. Do not use the lift.',
-          'Close the door behind you. If smoke enters, seal the gaps with cloth.',
+          'Wait inside the marked zone, clear of the walkway. If smoke reaches you, cover your nose and mouth with cloth and stay low.',
           'Tap SOS so the Campus Rescue Team knows you are there. Call 112 if you can.',
-          'Stay near the south window and signal to rescuers.',
+          'Stay where rescuers can see you and signal to them (wave a cloth, use the phone torch).',
           'Wait for the rescue team.'
         ],
         steps_kn: [
           kn + ' — ಈಗಲೇ ಅಲ್ಲಿಗೆ ಹೋಗಿ. ಲಿಫ್ಟ್ ಬಳಸಬೇಡಿ.',
-          'ಒಳಗೆ ಹೋದ ನಂತರ ಬಾಗಿಲು ಮುಚ್ಚಿ. ಹೊಗೆ ಬಂದರೆ ಬಟ್ಟೆಯಿಂದ ಸಂದುಗಳನ್ನು ಮುಚ್ಚಿ.',
+          'ಗುರುತಿಸಿದ ಸ್ಥಳದೊಳಗೆ, ನಡೆದಾರಿಯಿಂದ ದೂರ ಕಾಯಿರಿ. ಹೊಗೆ ಬಂದರೆ ಬಟ್ಟೆಯಿಂದ ಮೂಗು ಮತ್ತು ಬಾಯಿ ಮುಚ್ಚಿ, ಕೆಳಗೆ ಬಾಗಿ ಇರಿ.',
           'ನೀವು ಅಲ್ಲಿದ್ದೀರಿ ಎಂದು ರಕ್ಷಣಾ ತಂಡಕ್ಕೆ ತಿಳಿಸಲು SOS ಒತ್ತಿ. ಸಾಧ್ಯವಾದರೆ 112 ಗೆ ಕರೆ ಮಾಡಿ.',
-          'ದಕ್ಷಿಣ ಕಿಟಕಿಯ ಬಳಿ ಇದ್ದು ರಕ್ಷಕರಿಗೆ ಸಂಕೇತ ನೀಡಿ.',
+          'ರಕ್ಷಕರಿಗೆ ಕಾಣುವಂತೆ ಇದ್ದು ಸಂಕೇತ ನೀಡಿ (ಬಟ್ಟೆ ಅಲ್ಲಾಡಿಸಿ, ಫೋನ್ ಟಾರ್ಚ್ ಬಳಸಿ).',
           'ರಕ್ಷಣಾ ತಂಡ ಬರುವವರೆಗೆ ಕಾಯಿರಿ.'
         ]
       };

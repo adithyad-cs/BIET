@@ -1,6 +1,6 @@
 # 08 — Deployment, Operations and Scaling
 
-**Status:** DRAFT v1.0 — awaiting approval · **Date:** 2026-12-12
+**Status:** v2.0 (dataset 2.0.0, `Adm-2Flr.pdf`) · **Date:** 2026-12-22
 **Depends on:** `01`–`07` · **Implements:** SRS-07, SRS-16, SRS-17, FR-O-01, FR-O-02, FR-P-03, G5, RC-2, RC-4, RC-5, Gates A1, A6, A8, A9, UX-G6
 **Code owners (Step 2):** `package.json`, `package-lock.json`, `.env.example`, `.gitignore`, `.github/workflows/ci.yml`, `render.yaml`, `scripts/smoke.js`, `public/manifest.json`, `public/sw.js`, `public/icons/*`
 
@@ -27,7 +27,7 @@ Hosting providers change limits, names and dashboards faster than a specificatio
 | X13 | Render custom domains: a CNAME to the service's `onrender.com` host name; Render verifies it and issues the TLS certificate automatically. The `onrender.com` host name is derived from the service name and can differ when that name is taken | Render custom-domain documentation | **Confirm at deploy** |
 | X14 | Current major versions: `actions/checkout` v7, `actions/setup-node` v7 | `package.json` of both repositories | Verified |
 | X15 | `node --test tests/` fails on Node 22 (the directory is run as a file); `node --test "tests/*.test.js"` runs every test file | Run on Node 22.23.5 | Verified |
-| X16 | The plaque URLs on `wayfinding.bietdvg.edu` encode as QR versions 6–7 at error-correction level H (worst case `G_MAIN_ENT`, 45 × 45 modules); on `biet-wayfinding.onrender.com` as versions 7–8 (49 × 49). At level Q every custom-domain URL fits version 5 (37 × 37) | `qrcode` 1.4.4 (the CDN build's version) run on all 26 anchor URLs | Verified |
+| X16 | The plaque URLs on `wayfinding.bietdvg.edu` encode as QR versions 6–7 at error-correction level H (versions 6–8 since dataset 2.0.0; worst case `G_EXIT_STAIRS_LIB`, 49 × 49 modules); on `biet-wayfinding.onrender.com` as versions 7–8 (49 × 49). At level Q every custom-domain URL fits version 5 (37 × 37) | `qrcode` 1.4.4 (the CDN build's version) run on all 26 anchor URLs | Verified |
 | X17 | `autocannon` 9 command line: `-c` connections, `-R` overall requests per second, `-d` duration in seconds. Its latency table shows the 2.5 %, 50 %, 97.5 % and 99 % percentiles | `autocannon` 9.0.0 README (npm registry) | Verified |
 | X18 | `ffmpeg` 6.1 accepts the encoding commands of §8.2 as written: H.264 and VP9 output, 1280 × 720, 30 fps, 12.0 s seamless loop, no audio, metadata removed, MP4 index at the front | Run on ffmpeg 6.1.1 with a generated test clip | Verified |
 
@@ -467,7 +467,7 @@ TRUST_PROXY=0
 | Hazard changes, alert status changes | Operator actions only | `04` §5 |
 | New rescue alerts | At most 20 per 10 min per IP, or 200 during an incident | `04` §2.3 |
 
-- **Data volume.** The CSE Block dataset is about 25 KB of compact JSON (Reference Model v1.0). A rescue alert row stays under 2 KB even with a 280-character Kannada message. Ten thousand alerts therefore take less than 20 MB, about 0.4 % of the 5 GiB row-storage quota (X7).
+- **Data volume.** The dataset is about 93 KB of compact JSON, 18.5 KB gzipped (dataset 2.0.0, most of it the 2F CAD geometry). A rescue alert row stays under 2 KB even with a 280-character Kannada message. Ten thousand alerts therefore take less than 20 MB, about 0.4 % of the 5 GiB row-storage quota (X7).
 - **Watching usage.** Read the RU and storage graphs in the TiDB console after the first pilot week, then monthly and before events, and record them in the operations log. If usage approaches the monthly quota, set a monthly spending limit on `bw-prod` (billing applies only beyond the free quota, X7) and find out which operation drives the usage.
 - **At the quota** new connections are refused (X7). The app keeps serving: live state from the last good read (`stale: true`), routing from memory, hazard writes refused with `503 DB_UNAVAILABLE`, and rescue alerts held in the outbox (`02` §5.3). See the runbook (§3.8).
 
@@ -513,7 +513,7 @@ With `DB_AUTO_SEED=false`, apply the `seed.sql` of the deployed commit right aft
 | S1 | `GET /api/health` | `200`; `status: "ok"`; `app_version` and `router_version` present; `db_mode` as expected; in MySQL mode `db.connected` and `db.durable` are `true`; `outbox_pending` is 0 |
 | S2 | `GET /api/config` | `200`; emergency numbers 112, 101 and 108; `campus_security_phone` is `null` or matches §2.2; every `hero_video_sources` entry is same-origin or `https:` |
 | S3 | `GET /api/graph?building_id=<default>` twice, the second time with `If-None-Match` | `200` with `ETag: "<graph_version>"`, then `304`. With `--dataset`, the node, edge and feed counts and the `graph_version` equal the dataset's |
-| S4 | `POST /api/route`, standard profile, from the QR anchor of type `ENTRANCE` whose code sorts first, to the room node (type `CLASSROOM`, `LAB`, `OFFICE`, `HALL` or `LIBRARY`) whose code sorts last on the highest floor. For the CSE Block: `G_MAIN_ENT` → `2F_LIBRARY` | `status: "OK"`. `status`, `route.nodes` and `route.distance_m` equal what `services/router.js` computes from the served graph and the live state of a `GET /api/status` made just before (`createGraph`, `mergeState(live, {})`, `route`; `04` §9). If `state_version` changed in between, the check runs once more |
+| S4 | `POST /api/route`, standard profile, from the QR anchor of type `ENTRANCE` whose code sorts first, to the room node (type `CLASSROOM`, `LAB`, `OFFICE`, `HALL` or `LIBRARY`) whose code sorts last on the highest floor. For dataset 2.0.0: `G_ENTRANCE` → `2F_STORE_A242` | `status: "OK"`. `status`, `route.nodes` and `route.distance_m` equal what `services/router.js` computes from the served graph and the live state of a `GET /api/status` made just before (`createGraph`, `mergeState(live, {})`, `route`; `04` §9). If `state_version` changed in between, the check runs once more |
 | S5 | `POST /api/evacuate`, standard profile, from S4's destination | `status` and path equal the local computation, as in S4 |
 | S6 | `GET /api/status?building_id=<default>` | `200`; `Cache-Control: no-store`; integer `state_version`; `graph_version` equals S3's |
 | S7 | `GET /api/knowledge` | `200`; `schema: "bw-kb/1"` |
@@ -643,7 +643,7 @@ Production stays on its `onrender.com` host, and the plaques encode that host. T
   "id": "/navigator.html",
   "name": "BIET CSE Smart Indoor Wayfinding",
   "short_name": "Wayfinding",
-  "description": "Indoor navigation and safe emergency routes for the BIET Davangere CSE Block.",
+  "description": "Indoor navigation and safe emergency routes for the CSE floor of the BIET Davangere Administrative Block.",
   "lang": "en",
   "dir": "ltr",
   "start_url": "/navigator.html?source=pwa",
@@ -695,7 +695,7 @@ if ('serviceWorker' in navigator && window.isSecureContext) {
 
 ### 5.3 Versioning and updates
 
-- **One version number.** `APP_VERSION` is the `version` of `package.json`. `public/sw.js` declares it on one line, `const APP_VERSION = '1.0.0';`. A unit test fails when the two differ (TC-D-03), and smoke check S10 compares the deployed worker with `/api/health`.
+- **One version number.** `APP_VERSION` is the `version` of `package.json`. `public/sw.js` declares it on one line, `const APP_VERSION = '2.0.0';`. A unit test fails when the two differ (TC-D-03), and smoke check S10 compares the deployed worker with `/api/health`.
 - **Shell list.** `sw.js` holds the app-shell list of `02` §4.4, with the manifest added, as one array: `/`, the three HTML pages, `/manifest.json`, every first-party CSS and JS file, `/lib/router.js`, the two fonts, the four icons and the hero poster. A unit test checks that every entry exists in `public/` (or is `/` or `/lib/router.js`), because one missing file would make installation fail.
 - **Install.** Open the cache `bw-shell-v<APP_VERSION>` and add every shell entry as `new Request(url, { cache: 'reload' })`. `reload` bypasses the browser's HTTP cache: static files carry `max-age=86400`, and a copy from the previous version must never enter the new version's cache. Adding is all-or-nothing; if any request fails, the new worker is discarded and the old one keeps working. When every entry is stored, call `self.skipWaiting()`.
 - **Activate.** Delete every cache whose name starts with `bw-shell-v` and is not the current one. Keep `bw-data` (graph, status and knowledge; each is revalidated by its own strategy). Then call `self.clients.claim()`.
@@ -742,7 +742,7 @@ The maskable variant is full-bleed, with no corner radius, and the glyph scaled 
 
 ### 6.1 Before the full print run
 
-Print the full set of 26 plaques only when all of the following hold. Test prints on staging are always allowed (TC-P-01, TC-P-02).
+Print the full set of plaques (33 for dataset 2.0.0) only when all of the following hold. Test prints on staging are always allowed (TC-P-01, TC-P-02).
 
 1. Production runs on its final origin: Gate A9 is closed (§4), or the HoD has waived it and production stays on its `onrender.com` host for good (§4.3).
 2. Gates A1 (geometry, §7), A2 (room numbers and names), A4 (refuges), A5 (assembly point) and A7 (Kannada strings) are closed or waived in writing (RC-6). A plaque prints titles, room numbers, Kannada text, the refuge line and a mini plan, so each of these gates changes what is printed.
@@ -752,7 +752,7 @@ Print the full set of 26 plaques only when all of the following hold. Test print
 ### 6.2 Printing procedure
 
 1. On a desktop computer, open `https://wayfinding.bietdvg.edu/qr-plaques.html` in current Chrome or Edge. The QR codes encode the origin the page is opened on (FR-P-03), so never print from `localhost`, staging or an old host. Leave the Base URL field at its default.
-2. Select all three floors and switch on "Include installer index". The count reads "26 plaques selected".
+2. Select all floors and switch on "Include installer index". The count (built from `/api/graph`) reads "33 plaques selected" for dataset 2.0.0.
 3. Press **Print plaques**. In the print dialog, under "More settings":
 
    | Setting | Value |
@@ -770,11 +770,11 @@ Print the full set of 26 plaques only when all of the following hold. Test print
 
 Printers cannot print to the paper's edge, so the header band may show a thin white edge. That is expected: all content sits inside the 12 mm safe margin (`05` §7.4.2).
 
-**QR geometry** (X16). The longest anchor code, `G_MAIN_ENT`, gives the largest symbol, and its modules are the smallest:
+**QR geometry** (X16). The longest anchor URLs (for example `G_EXIT_STAIRS_LIB`) give the largest symbol, and its modules are the smallest:
 
 | Plaque host | QR version at level H | Modules across (worst case) | Module size at 80 mm | Module size at 90 mm (refuge) |
 |---|---|---|---|---|
-| `wayfinding.bietdvg.edu` | 6–7 | 45 | 1.78 mm | 2.00 mm |
+| `wayfinding.bietdvg.edu` | 6–8 | 49 | 1.63 mm | 1.84 mm |
 | `biet-wayfinding.onrender.com` | 7–8 | 49 | 1.63 mm | 1.84 mm |
 
 ### 6.3 Materials and mounting
@@ -796,7 +796,7 @@ For every plaque:
 | # | Code | At the `03` §5.7 position (Y/N) | Centre height (cm) | Light and glare OK (Y/N) | Android: opens the navigator with "QR verified" at this node and floor (Y/N) | iPhone: same (Y/N) | Mini plan reads correctly from here (Y/N) | Emergency strip agrees with posted exit signs (Y/N) | Notes |
 |---|---|---|---|---|---|---|---|---|---|
 
-Distance test (TC-P-03, UX-G6) on the mounted `G_MAIN_ENT` plaque, which has the smallest modules:
+Distance test (TC-P-03, UX-G6) on the mounted `G_EXIT_STAIRS_LIB` plaque, which has the smallest modules:
 
 | Phone class (`07` §3) | 0.5 m | 1.0 m | 1.5 m |
 |---|---|---|---|
@@ -824,11 +824,11 @@ The completed log is the RC-5 and UX-G6 evidence (`07` §9–10).
 
 ## 7. Site survey and calibration (Gate A1)
 
-Reference Model v1.0 is schematic (`03` §1.1). The survey replaces its geometry with measured positions. Distances, routes and plaques then describe the real building.
+Dataset 2.0.0 takes 2F from `Adm-2Flr.pdf` and keeps G and 1F as placeholders (`03` §5). The survey confirms the 2F drawing on site and adds the measured G and 1F layouts. Distances, routes and plaques then describe the real building.
 
 ### 7.1 What to measure
 
-Use a laser distance meter and a measuring tape. Measure from one fixed reference point on each floor, the outer north-west corner of the building, along the building's long axis (plan x) and across it (plan y). Plan units are metres divided by `m_per_unit` (0.06): `x = 40 + east_m / 0.06`, `y = 120 + south_m / 0.06` (`03` §1.1).
+Use a laser distance meter and a measuring tape. Measure from one fixed reference point on each floor, the north-west corner of the lift shaft (it stacks on every floor), along the sheet's horizontal (plan x) and vertical (plan y). Plan units are 0.1 m (`m_per_unit` 0.1, `03` §1.1): `x = 420.6 + east_m / 0.1`, `y = 386.1 + south_m / 0.1`, where east and south mean sheet-right and sheet-down.
 
 | Item | Method | Tolerance |
 |---|---|---|
@@ -841,21 +841,21 @@ Use a laser distance meter and a measuring tape. Measure from one fixed referenc
 | Ramps and entrance steps: run and rise | Laser meter and spirit level | ± 0.02 m rise. A ramp must stay ≤ 1:12 (V05) |
 | Room numbers and functions | Door signs, confirmed by the HoD (Gate A2) | Exact |
 | Exits: doors that open from inside without a key, opening direction, signage | Walk with the safety officer | — |
-| Refuge rooms 122 and 222: door, windows, fire rating | The safety officer's inspection (Gate A4) | — |
+| Designated Wait Point (Corr-Ad1, by the Central Staircase): clear space beside the walkway, smoke separation, a sightline for rescuers | The safety officer's inspection (Gate A4) | — |
 | Lift: floors served, door width, in service or not | Observation | — |
 | CCTV zones: which corridor stretches each camera covers | Observation with the camera plan | — |
 | Plaque positions | Mark each wall position; photograph the wall without people | ± 0.25 m |
 | Orientation | The bearing of true north relative to the plan's up direction, from a map's satellite view of the block or a compass app set to true north | ± 5° |
 
-Keep the building's long axis horizontal in the plan, as in v1.0. Record the orientation as `north_deg`: the clockwise angle from the plan's up direction to true north, which is how the north arrow uses it (`05` §8.4).
+Keep the drawing's sheet orientation (plan up = sheet up), as dataset 2.0.0 does. Record the orientation as `north_deg`: the clockwise angle from the plan's up direction to true north, which is how the north arrow uses it (`05` §8.4).
 
 ### 7.2 Survey sheet
 
 One sheet per floor, filled in on site and kept as the Gate A1 evidence (`07` §9):
 
 ```text
-Survey sheet - CSE Block - Floor: ____   Date: ________   Surveyors: ______________________
-Reference corner: outer north-west corner (x = 40 u, y = 120 u)   Instrument: ______________
+Survey sheet - Administrative Block - Floor: ____   Date: ________   Surveyors: ______________________
+Reference point: north-west corner of the lift shaft (x = 420.6 u, y = 386.1 u)   Instrument: ______________
 
 Item / code         East of ref (m)   South of ref (m)   Notes (door width, risers, rise ...)
 ------------------  ----------------  -----------------  -----------------------------------
@@ -875,8 +875,8 @@ Photos taken (numbers): ____________   Checked by (safety officer, for exits and
 2. Keep the stair and lift constants (18.0 m and 30.0 m per storey, `03` §1.3) unless the team times them on site. If it does, it uses the median of at least ten timed trips; the new constants then change `03` §1.3, the dataset's `constants` and rule V06 together.
 3. Recompute the expected values from the calibrated dataset with a calculation that is independent of the product code, as the v1.0 values were (`04` §7.7 lists prototype outputs). Update the worked examples of `04` (§6.9 and §7.7) and the expected results in `07`, for example TC-A-01's 84.9 m and TC-O-02's 54 m. The specification fixes the expected values before the product code is run against them (`07` §8).
 4. Update `data/campus-graph.json`: the measured geometry, `"reference_model": false`, `"dataset_version": "2.0.0"` and new `notes`. Run `npm run build:seed`, `npm run verify:graph` and `npm test`.
-5. Release (§3.5). The database is reseeded automatically. The footer line "Floor plans are a reference model pending site survey." disappears, because `reference_model` is now `false` (`05` §7.1.3).
-6. Reprint all 26 plaques (§6): every mini plan and most emergency strips change.
+5. Release (§3.5). The database is reseeded automatically. The footer line about pending verification disappears, because `reference_model` is now `false` (`05` §7.1.3).
+6. Reprint every plaque (§6): every mini plan and most emergency strips change.
 7. Close Gate A1 in `07` §9 with the survey sheets and the calibrated dataset.
 
 ### 7.4 Zone capacity
@@ -944,7 +944,7 @@ A building is data only (`02` §8, FR-D-01, G6):
 
 1. Survey the building by the method of §7 and choose a building tag, for example `ME` for `MECH_BLOCK`.
 2. Spec first: add the building's manifests (floors, nodes, edges, QR anchors, feeds, presets) to `03` and its expected values to `07`.
-3. Add the building to `buildings[]` in `data/campus-graph.json`. Every node, edge and feed code carries the tag (`ME_G_MAIN_ENT`, `ME_E07`, `ME-CAM-01`; `03` §1.2).
+3. Add the building to `buildings[]` in `data/campus-graph.json`. Every node, edge and feed code carries the tag (`ME_G_ENTRANCE`, `ME_E07`, `ME-CAM-01`; `03` §1.2).
 4. Run `npm run build:seed`, `npm run verify:graph` and `npm test`.
 5. Release (§3.5). On boot, the new building is seeded. Existing buildings keep their `graph_version` and are not touched.
 

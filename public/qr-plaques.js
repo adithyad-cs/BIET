@@ -8,35 +8,44 @@
   if (typeof module === 'object' && module.exports) { module.exports = registry; } else { root.PlaqueRegistry = registry; }
 }(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
-  // Installer registry, docs/03 §5.7 (Reference Model; mounting positions are confirmed on site).
+  // Mounting notes for the QR anchors, docs/03 §5.7 (read from Adm-2Flr.pdf; every position is confirmed on site).
+  // The plaque list, titles, floors and counts come from GET /api/graph (nodes with is_qr_anchor); this keeps only
+  // what the dataset does not hold. tests/client-logic.test.js checks that both list the same anchors.
   return [
-    ['G_MAIN_ENT', 'Main Entrance', 'Foyer wall immediately inside the main doors, right-hand side on entry'],
-    ['G_LOBBY', 'Ground Floor Central Lobby', 'Lobby wall facing the foyer steps, between Stair A and the lift'],
-    ['G_STAIR_A', 'Main Staircase A — Ground', 'Stair A ground landing, wall beside the first riser'],
-    ['G_LIFT', 'Lift — Ground Floor', 'Beside the lift call button (centre 1.20 m for seated users)'],
-    ['G_CORR_1', 'Ground Floor West Corridor', 'Corridor wall between Seminar Hall (G01) and Lab 1 (G21) doors'],
-    ['G_CORR_2', 'Ground Floor East Corridor', 'Corridor wall between HoD Office (G02) and Faculty Room (G23) doors'],
-    ['G_STAIR_W', 'West Staircase — Ground', 'West stair hall, wall facing the corridor fire doors'],
-    ['G_EXIT_W', 'West Fire Exit', 'Inside the west exit door, beside the push bar'],
-    ['G_STAIR_E', 'East Staircase — Ground', 'East stair hall, wall facing the corridor fire doors'],
-    ['G_EXIT_E', 'East Fire Exit', 'Inside the east exit door, beside the push bar'],
-    ['1F_STAIR_W', 'West Staircase — 1F', 'West stair landing, wall facing the corridor'],
-    ['1F_CORR_1', 'First Floor West Corridor', 'Between Classroom 101 and Classroom 121 doors'],
-    ['1F_LOBBY', 'First Floor Central Lobby', 'Lobby wall opposite Stair A arrival'],
-    ['1F_CORR_2', 'First Floor East Corridor', 'Between Lab 2 (102) and Classroom 123 doors'],
-    ['1F_STAIR_E', 'East Staircase — 1F', 'East stair landing, wall facing the corridor'],
-    ['1F_STAIR_A', 'Main Staircase A — 1F', 'Stair A 1F landing'],
-    ['1F_LIFT', 'Lift — First Floor', 'Beside the lift call button (1.20 m)'],
-    ['1F_REFUGE', 'Refuge Area R-1 (Room 122)', 'Inside Room 122 beside the door. SOS-first plaque variant'],
-    ['2F_STAIR_W', 'West Staircase — 2F', 'West stair landing'],
-    ['2F_CORR_1', 'Second Floor West Corridor', 'Between AI & ML Lab (201) and Library (221) doors'],
-    ['2F_LOBBY', 'Second Floor Central Lobby', 'Lobby wall opposite Stair A arrival'],
-    ['2F_CORR_2', 'Second Floor East Corridor', 'Between Project Lab (202) and Classroom 223 doors'],
-    ['2F_STAIR_E', 'East Staircase — 2F', 'East stair landing'],
-    ['2F_STAIR_A', 'Main Staircase A — 2F', 'Stair A 2F landing'],
-    ['2F_LIFT', 'Lift — Second Floor', 'Beside the lift call button (1.20 m)'],
-    ['2F_REFUGE', 'Refuge Area R-2 (Room 222)', 'Inside Room 222 beside the door. SOS-first plaque variant']
-  ].map(function (r, i) { return { n: i + 1, code: r[0], title: r[1], position: r[2] }; });
+    ['2F_CORR_AD2_W', 'West end wall of Corr-Ad2 (the windowed end wall), facing east down the corridor, beside the Ladies Toilet door'],
+    ['2F_CORR_AD4_JN', 'South wall of the corridor at the mouth of Corr-Ad4, between Corr-Ad4 and the Staff A246 door'],
+    ['2F_CORR_AD3_JN', 'North wall of the corridor at the mouth of Corr-Ad3, facing the Class Room A247 & A248 doors'],
+    ['2F_CORR_AD1_LIFT', 'Corr-Ad1 front wall of Staff A238, west of the lift door, facing the lobby'],
+    ['2F_CORR_AD1_STAIR', 'Corr-Ad1, on the stair-core wall east of the Central Staircase opening'],
+    ['2F_CORR_AD1_PASS', 'Corr-Ad1 courtyard wall, west of the foot of the passage steps'],
+    ['2F_CORR_HOD_E', 'Corridor north wall, west of the passage into the east H.O.D suite'],
+    ['2F_CORR_AD4_A241', 'Corr-Ad4 east wall (Staff A246 side), opposite the Class Room A241 D4 door'],
+    ['2F_CORR_AD5_E', 'Corr-Ad5 east end wall between its two W2 windows, facing west'],
+    ['2F_PASSAGE_SW_N', 'North wall of the passage lobby, facing south between the Store A242 and Class Room A243 doors'],
+    ['2F_PASSAGE_N_N', 'West wall of Passage Corr-EXT., beside the Aryabhata Seminar Hall door'],
+    ['2F_CORR_E_WC', 'East wall of the east-wing Staff room, facing the G.TOILET door'],
+    ['2F_CORR_E_END', 'East corridor end, on the wall beside the Drawing Hall D4 door'],
+    ['2F_CORR_EXT2_STAIR', 'Corr-EXT.2, on the toilet screen wall facing the North Staircase opening'],
+    ['2F_LIFT', 'Beside the 2F lift call button (centre 1.20 m)'],
+    ['2F_STAIRS_C', 'Central Staircase 2F landing, wall beside the top riser'],
+    ['2F_STAIRS_A2D', 'Staircase A2d 2F landing, wall beside the top riser of the UP flight'],
+    ['2F_STAIRS_E', 'East Staircase 2F landing, wall beside the top riser'],
+    ['2F_STAIRS_N', 'North Staircase 2F landing, wall beside the top riser'],
+    ['2F_STAIRS_LIB', 'Library Staircase 2F landing inside the Central Library Books Section, wall beside the top riser'],
+    ['2F_WAIT_POINT', 'Corr-Ad1 courtyard wall inside the marked Wait Point zone. SOS-first plaque variant'],
+    ['1F_STAIRS_LIB', 'Library Staircase 1F landing, wall beside the riser (1F CAD pending)'],
+    ['1F_STAIRS_N', 'North Staircase 1F landing, wall beside the riser (1F CAD pending)'],
+    ['1F_STAIRS_C', 'Central Staircase 1F landing, wall beside the riser (1F CAD pending)'],
+    ['1F_STAIRS_A2D', 'Staircase A2d 1F landing, wall beside the riser (1F CAD pending)'],
+    ['1F_STAIRS_E', 'East Staircase 1F landing, wall beside the riser (1F CAD pending)'],
+    ['1F_LIFT', 'Beside the 1F lift call button, centre 1.20 m (1F CAD pending)'],
+    ['G_EXIT_STAIRS_LIB', 'Inside the ground discharge door of the Library Staircase (ground CAD pending)'],
+    ['G_EXIT_STAIRS_N', 'Inside the ground discharge door of the North Staircase (ground CAD pending)'],
+    ['G_EXIT_STAIRS_C', 'Inside the ground discharge of the Central Staircase, beside the lift lobby (ground CAD pending)'],
+    ['G_EXIT_STAIRS_A2D', 'Inside the ground discharge door of Staircase A2d (ground CAD pending)'],
+    ['G_EXIT_STAIRS_E', 'Inside the ground discharge door of the East Staircase (ground CAD pending)'],
+    ['G_ENTRANCE', 'Ground lift lobby, wall facing the lift doors (ground CAD pending)']
+  ].map(function (r, i) { return { n: i + 1, code: r[0], position: r[1] }; });
 }));
 
 (function () {
@@ -48,8 +57,10 @@
   if (!BW || !R || !REG) { return; }
 
   var T = BW.PLAQUE_TEXT;
-  var PLAN_VIEWBOX = '-71 100 1142 320';
-  var PLAN_MM_PER_UNIT = 182 / 1142;
+  // Mini plan: a 182 × 51 mm window at 1:385, 2.6 mm per metre (docs/05 §7.4.2).
+  var PLAN_W_MM = 182;
+  var PLAN_H_MM = 51;
+  var MM_PER_M = 2.6;
   var S = { payload: null, graph: null, config: null, base: null, floors: {}, frames: [], qrTimer: 0, libReady: false };
 
   function $(id) { return document.getElementById(id); }
@@ -80,9 +91,17 @@
     }
     var n = nodeOf(code);
     var refuge = S.payload.nodes.filter(function (x) { return x.floor === n.floor && x.is_refuge; })[0];
-    if (refuge) { lines.push({ en: fill(T.refuge_line_en, { room: refuge.room_no }), kn: fill(T.refuge_line_kn, { room: refuge.room_no }), icon: 'refuge-shield' }); }
+    if (refuge) { lines.push({ en: fill(T.refuge_line_en, { refuge: refugeLabel(refuge, 'en') }), kn: fill(T.refuge_line_kn, { refuge: refugeLabel(refuge, 'kn') }), icon: 'refuge-shield' }); }
     lines.push(callsLine());
     return lines;
+  }
+
+  // "Designated Wait Point": the refuge's own plan label, else its name up to the first dash.
+  function refugeLabel(n, lang) {
+    var plan = floorOf(n.floor).plan;
+    var sp = (plan.spaces || []).filter(function (x) { return x.node === n.code; })[0];
+    if (sp && (lang === 'kn' ? sp.label_kn : sp.label)) { return lang === 'kn' ? sp.label_kn : sp.label; }
+    return String(lang === 'kn' ? n.name_kn : n.name).split(/\s[–—-]\s/)[0];
   }
 
   function callsLine() {
@@ -97,7 +116,7 @@
     var f = floorOf(n.floor);
     var org = variant === 'refuge'
       ? el('div', { class: 'plaque__org' }, [
-        el('p', { class: 'plaque__org-name', text: fill(T.refuge_header_en, { label: (/R-\d+/.exec(n.name) || [''])[0] }) }),
+        el('p', { class: 'plaque__org-name', text: fill(T.refuge_header_en, { label: refugeLabel(n, 'en').toUpperCase() }) }),
         el('p', { class: 'plaque__org-sub', text: T.header_en })
       ])
       : el('div', { class: 'plaque__org' }, [
@@ -147,9 +166,11 @@
     var gap = 6;
     var obstacles = BW.planFixtures(plan).boxes.map(function (b) { return [b.x, b.y, b.w, b.h]; });
     (plan.spaces || []).forEach(function (s) {
-      if (!s.room_no || s.rect[2] < 40) { return; }
+      var r = s.label_rect || s.rect;
+      if (!s.room_no || r[2] < 40) { return; }
       var w = s.room_no.length * fs * 0.62;
-      obstacles.push([s.rect[0] + s.rect[2] / 2 - w / 2, s.rect[1] + s.rect[3] / 2 - fs / 2, w, fs]);
+      var c = s.label_at || [r[0] + r[2] / 2, r[1] + r[3] / 2];
+      obstacles.push([c[0] - w / 2, c[1] - fs / 2, w, fs]);
     });
     var xs = plan.outline.map(function (p) { return p[0]; }); var ys = plan.outline.map(function (p) { return p[1]; });
     var inside = function (b) { return b[0] >= Math.min.apply(null, xs) && b[1] >= Math.min.apply(null, ys) && b[0] + b[2] <= Math.max.apply(null, xs) && b[1] + b[3] <= Math.max.apply(null, ys); };
@@ -167,14 +188,29 @@
     return cands[1];
   }
 
+  // The window of the floor around the anchor, kept inside the outline (docs/05 §7.4.2).
+  function planWindow(n, mmPerUnit) {
+    var outline = floorOf(n.floor).plan.outline;
+    var xs = outline.map(function (p) { return p[0]; }); var ys = outline.map(function (p) { return p[1]; });
+    var w = PLAN_W_MM / mmPerUnit; var h = PLAN_H_MM / mmPerUnit; var m = 12;
+    var x0 = Math.min.apply(null, xs) - m; var x1 = Math.max.apply(null, xs) + m;
+    var y0 = Math.min.apply(null, ys) - m; var y1 = Math.max.apply(null, ys) + m;
+    var x = x1 - x0 <= w ? (x0 + x1 - w) / 2 : Math.max(x0, Math.min(x1 - w, n.x - w / 2));
+    var y = y1 - y0 <= h ? (y0 + y1 - h) / 2 : Math.max(y0, Math.min(y1 - h, n.y - h / 2));
+    return [x, y, w, h].map(function (v) { return Math.round(v * 100) / 100; }).join(' ');
+  }
+
   function miniPlan(n) {
+    var mpu = S.payload.building.m_per_unit || 0.06;
+    var mmPerUnit = MM_PER_M * mpu;
     var svg = BW.buildFloorSVG(S.payload, n.floor, { detail: 'print', suffix: 'p' + n.code, lang: 'en' });
-    svg.setAttribute('viewBox', PLAN_VIEWBOX);
+    svg.setAttribute('viewBox', planWindow(n, mmPerUnit));
     svg.setAttribute('aria-hidden', 'true');
-    var unitsPerPt = 0.3528 / PLAN_MM_PER_UNIT;
+    var unitsPerPt = 0.3528 / mmPerUnit;
     BW.drawStaticLabels(svg, S.payload, n.floor, { size: 7 * unitsPerPt, halo: 3, lang: 'en' });
-    BW.drawSafetyMarkers(svg, S.payload, n.floor, { scale: 1.3 });
-    var r = (5 / 2) / PLAN_MM_PER_UNIT;
+    // Exit chips keep the same paper size at any plan scale (about 8 mm wide).
+    BW.drawSafetyMarkers(svg, S.payload, n.floor, { scale: 0.2072 / mmPerUnit, skip: n.code });
+    var r = (5 / 2) / mmPerUnit;
     var g = BW.svg('g', { 'data-kind': 'you-are-here' });
     g.appendChild(BW.svg('circle', { cx: n.x, cy: n.y, r: r + 2.5, fill: '#FFFFFF' }));
     g.appendChild(BW.svg('circle', { cx: n.x, cy: n.y, r: r, fill: '#1D4ED8', stroke: '#FFFFFF', 'stroke-width': 3 }));
@@ -188,8 +224,7 @@
       BW.svg('path', { d: 'M12 3 L18 20 L12 16 L6 20 Z', fill: '#0F172A' })
     ]);
     var bar = el('span', { class: 'plaque__scale-bar' });
-    var mpu = S.payload.building.m_per_unit || 0.06;
-    bar.style.width = ((5 / mpu) * PLAN_MM_PER_UNIT).toFixed(2) + 'mm';
+    bar.style.width = (5 * MM_PER_M).toFixed(2) + 'mm';
     return el('div', { class: 'plaque__plan' }, [
       svg,
       el('div', { class: 'plaque__legend' }, [
@@ -224,14 +259,13 @@
   }
 
   function refugePlaque(n) {
-    var room = n.room_no;
     var steps = T.refuge_steps_en.map(function (s, i) {
-      var en = fill(s, { room: room });
+      var en = s;
       var cut = en.indexOf('Send SOS');
       var enNode = cut >= 0
         ? el('span', null, [document.createTextNode(en.slice(0, cut)), el('strong', { text: 'Send SOS' }), document.createTextNode(en.slice(cut + 8))])
         : el('span', { text: en });
-      return el('li', null, [enNode, el('span', { class: 'kn', lang: 'kn', text: fill(T.refuge_steps_kn[i], { room: room }) })]);
+      return el('li', null, [enNode, el('span', { class: 'kn', lang: 'kn', text: T.refuge_steps_kn[i] })]);
     });
     var title = el('h2', { class: 'plaque__refuge-title' });
     var parts = T.refuge_title_en.split('stay here');
@@ -257,13 +291,26 @@
     ]);
   }
 
+  // Every QR anchor in the graph, in the installer order of docs/03 §5.7; an anchor without a note goes last.
+  function anchors() {
+    var order = {};
+    REG.forEach(function (r) { order[r.code] = r; });
+    var list = S.payload.nodes.filter(function (x) { return x.is_qr_anchor; });
+    list.sort(function (a, b) {
+      var ra = order[a.code] ? order[a.code].n : 1e6; var rb = order[b.code] ? order[b.code].n : 1e6;
+      return ra - rb || (a.code < b.code ? -1 : a.code > b.code ? 1 : 0);
+    });
+    return list.map(function (x, i) { return { n: i + 1, code: x.code, title: x.name, position: order[x.code] ? order[x.code].position : T.position_unknown_en }; });
+  }
+
   function indexPage() {
-    var rows = REG.filter(function (r) { return !!nodeOf(r.code); });
+    var rows = anchors();
     var cols = T.index_cols_en;
     var date = new Date();
     var dateText = date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-' + String(date.getDate()).padStart(2, '0');
-    return el('section', { class: 'pq-index', 'aria-label': fill(T.index_title_en, { building: S.payload.building.short_name || 'CSE Block' }) }, [
-      el('h2', { text: fill(T.index_title_en, { building: S.payload.building.short_name || 'CSE Block' }) }),
+    var bname = S.payload.building.short_name || S.payload.building.name;
+    return el('section', { class: 'pq-index', 'aria-label': fill(T.index_title_en, { building: bname }) }, [
+      el('h2', { text: fill(T.index_title_en, { building: bname }) }),
       el('p', { class: 'pq-index__meta', id: 'pq-index-meta', text: fill(T.index_printed_en, { date: dateText, base: S.base ? S.base.origin : location.origin }) }),
       el('table', null, [
         el('thead', null, el('tr', null, cols.map(function (c) { return el('th', { scope: 'col', text: c }); }))),
@@ -298,9 +345,8 @@
     var idx = frame(indexPage(), tr('plaques.index'), 'index');
     idx.setAttribute('data-index', 'true');
     grid.appendChild(idx);
-    REG.forEach(function (r) {
+    anchors().forEach(function (r) {
       var n = nodeOf(r.code);
-      if (!n || !n.is_qr_anchor) { return; }
       var plaque = n.is_refuge ? refugePlaque(n) : standardPlaque(n);
       var f = frame(plaque, r.code, n.floor);
       grid.appendChild(f);

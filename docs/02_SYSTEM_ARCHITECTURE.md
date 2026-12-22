@@ -1,6 +1,6 @@
 # 02 — System Architecture
 
-**Status:** DRAFT v1.0 — awaiting approval · **Date:** 2026-12-12
+**Status:** v2.0 (dataset 2.0.0, `Adm-2Flr.pdf`) · **Date:** 2026-12-22
 **Depends on:** `01_PRD.md` · **Feeds:** `03`, `04`, `07`, `08`
 
 ---
@@ -281,7 +281,7 @@ A **building plugin** is purely data:
 | Building record | `buildings` | `building_id` (e.g., `MECH_BLOCK`), name, `m_per_unit`, viewBox, assembly point |
 | Floors | `floors` | `level_index` drives up/down wording and the descent-only emergency rule |
 | Plan geometry | `floors.plan_json` | Outline, spaces, doors, stairs, lifts, ramps (`03` §6) |
-| Nodes & edges | `nodes`, `edges` | Node `code` is **globally unique**. New buildings prefix codes with a short building tag (`ME_G_MAIN_ENT`). CSE Block keeps un-prefixed legacy codes because plaques are already printed |
+| Nodes & edges | `nodes`, `edges` | Node `code` is **globally unique**. New buildings prefix codes with a short building tag (`ME_G_ENTRANCE`). The CSE building keeps un-prefixed codes |
 | Cameras | `cctv_feeds` | Optional |
 
 Engine guarantees that make this work:
@@ -297,7 +297,7 @@ Engine guarantees that make this work:
 | Rule | Implementation |
 |---|---|
 | API calls | Relative: `fetch('/api/route', …)` |
-| Page links | Relative: `href="navigator.html?qr=G_MAIN_ENT"` |
+| Page links | Relative: `href="navigator.html?qr=G_ENTRANCE"` |
 | QR payload | `new URL('/navigator.html?qr=' + encodeURIComponent(code), window.location.origin).href` (plaque page; optional override FR-P-04) |
 | Manifest | `"start_url": "/navigator.html?source=pwa"`, `"scope": "/"` |
 | Server | Binds `process.env.PORT` (Render injects it). No `BASE_URL` needed for routing. `PUBLIC_BASE_URL` (optional) is used only in log lines and the startup banner |
@@ -369,7 +369,7 @@ All configuration comes from environment variables. The full table with defaults
 | `common.js` + `navigator.js` + `voice.js` + `cctv.js` + `router.js` | ≤ 110 KB |
 | `tokens.css` + `navigator.css` | ≤ 22 KB |
 | `landing.js` + `landing.css` | ≤ 30 KB |
-| `GET /api/graph` payload (CSE Block) | ≤ 25 KB |
+| `GET /api/graph` payload (`CSE_BLOCK`, dataset 2.0.0) | ≤ 25 KB |
 | Fonts (Public Sans variable Latin subset + Noto Sans Kannada subset) | ≤ 140 KB, `font-display: swap` |
 | Hero poster (WebP/SVG) | ≤ 180 KB |
 
@@ -393,7 +393,7 @@ All configuration comes from environment variables. The full table with defaults
 ├── services/
 │   └── router.js                  # UMD; also served at /lib/router.js
 ├── data/
-│   ├── campus-graph.json          # canonical dataset (Reference Model v1.0)
+│   ├── campus-graph.json          # canonical dataset 2.0.0 (2F from Adm-2Flr.pdf)
 │   └── knowledge-base.json        # placement & campus facts with provenance
 ├── scripts/
 │   ├── build-seed.js

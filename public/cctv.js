@@ -61,7 +61,7 @@
     staged: null, alerts: [], alertsTimer: 0, sliderTimers: {}, liveTimers: {}, liveLastAt: {}, adminMsg: null
   };
   var cam = {
-    running: false, starting: false, model: null, stream: null, feed: 'CAM-02', s: null, n: 0, rho: 0, lastPubRho: null, lastPubAt: null,
+    running: false, starting: false, model: null, stream: null, feed: 'CAM-01', s: null, n: 0, rho: 0, lastPubRho: null, lastPubAt: null,
     timer: 0, times: [], delay: 200, backend: 'webgl', snapshot: null, hiddenAt: null, hiddenTimer: 0, liveRejected: false,
     lastAria: 0, status: '', error: null, scope: 'simulation'
   };

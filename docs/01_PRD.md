@@ -2,7 +2,7 @@
 
 **Project:** Smart Indoor Wayfinding and Safe Emergency Route Planning
 **Institution:** Bapuji Institute of Engineering and Technology (BIET), Davangere, Karnataka
-**Scope owner:** Department of Computer Science & Engineering (CSE Block: Ground, 1st, 2nd floors)
+**Scope owner:** Department of Computer Science & Engineering (Administrative Block: the CSE second floor from `Adm-2Flr.pdf`; ground and first floors as stair/lift pass-throughs until their CAD arrives)
 **Document status:** DRAFT v1.0 — awaiting approval (Step 1 of the 2-step governance protocol)
 **Date:** 2026-12-12
 **Related specifications:** `02_SYSTEM_ARCHITECTURE.md`, `03_DATABASE_SCHEMA_AND_GRAPH.md`, `04_API_AND_ROUTING_SPEC.md`, `05_UI_UX_DESIGN_SYSTEM.md`, `06_VOICE_AI_AND_CCTV_SPEC.md`, `07_TEST_PLAN_AND_ACCEPTANCE.md`, `08_DEPLOYMENT_AND_SCALING.md`
@@ -13,7 +13,7 @@
 
 ## 1. Problem statement
 
-First-time visitors to the CSE Block (parents at admissions and parent–teacher meetings, guest lecturers, recruiters, exam invigilators, new students) cannot find rooms quickly. Signage is sparse, room numbers do not follow a pattern visitors can guess, and the people they would ask are often in class. Three groups have it worst:
+First-time visitors to the CSE department in the Administrative Block (parents at admissions and parent–teacher meetings, guest lecturers, recruiters, exam invigilators, new students) cannot find rooms quickly. Signage is sparse, room numbers do not follow a pattern visitors can guess, and the people they would ask are often in class. Three groups have it worst:
 
 1. **Elderly parents and visitors.** They walk slowly, read small signage with difficulty, and are uncomfortable asking strangers.
 2. **Wheelchair users and people who cannot use stairs.** They need step-free routes (ramp, lift). Most directions people give assume stairs.
@@ -33,7 +33,7 @@ The product is a web app that needs no installation and runs on any phone or lap
 
 | ID | Goal | Measured by |
 |---|---|---|
-| G1 | A first-time visitor reaches any mapped destination in the CSE Block without asking anyone | Field trial: ≥ 90% task success, median ≤ 3 min from scanning the entrance QR to arrival (TC-UX-01) |
+| G1 | A first-time visitor reaches any mapped destination on the CSE floor without asking anyone | Field trial: ≥ 90% task success, median ≤ 3 min from scanning the entrance QR to arrival (TC-UX-01) |
 | G2 | Wheelchair users get only step-free routes | 0 stairs/steps segments in any accessible-profile route (TC-R-02, TC-R-10) |
 | G3 | During an emergency, every occupant gets a safe exit route or a defined shelter instruction within 2 s | Route returned in ≤ 2 s, online or offline (TC-E-01…TC-E-09, TC-O-02) |
 | G4 | Voice works in English, Kannada and mixed "Kanglish" | ≥ 85% intent accuracy on the 40-utterance corpus in `06` §4.9 (TC-V-01…TC-V-12) |
@@ -53,7 +53,7 @@ The product is a web app that needs no installation and runs on any phone or lap
 | In scope (Phase 1) | Detail |
 |---|---|
 | Building | `CSE_BLOCK`: Ground (`G`), First (`1F`), Second (`2F`) floors |
-| Graph | 42 navigation nodes, 48 physical segments (96 directed arcs), 26 QR anchors, 2 refuge rooms, 3 exits (`03` §5) |
+| Graph | Dataset 2.0.0 from the CAD drawing `Adm-2Flr.pdf` (second floor) plus two placeholder levels: 83 navigation nodes, 86 physical segments (172 directed arcs), 33 QR anchors, 1 refuge (the Designated Wait Point, pending Gate A4), 6 exits (`03` §5) |
 | Pages | `index.html` (landing), `navigator.html` (map + voice + CCTV/hazard drawer), `qr-plaques.html` (A4 plaque generator) |
 | Backend | Node.js + Express REST API, MySQL (TiDB Cloud Starter or local) with automatic JSON fallback |
 | Languages | English (`en-IN`), Kannada (`kn-IN`), mixed Kanglish input |
@@ -62,8 +62,8 @@ The product is a web app that needs no installation and runs on any phone or lap
 ## 4. Personas
 
 ### P1 — Ramesh, first-time visitor / parent (age 48)
-- **Context:** Arrives for a parent–teacher meeting. Has an Android phone with mobile data. Has never been inside the CSE Block.
-- **Goal:** Reach the HoD Chamber (G02) or a named classroom.
+- **Context:** Arrives for a parent–teacher meeting. Has an Android phone with mobile data. Has never been inside the Administrative Block.
+- **Goal:** Reach H.O.D A239 or a named classroom such as A245.
 - **Pain points:** No idea of the floor layout. Hesitant to download apps. Mixes Kannada and English.
 - **Needs:** Scan a QR at the entrance and immediately see a route. Plain-language steps that mention landmarks. Kanglish voice ("HoD room ge route torsi").
 - **Success:** Arrives without asking anyone. Never sees a login screen.
@@ -75,20 +75,20 @@ The product is a web app that needs no installation and runs on any phone or lap
 - **Success:** Uses voice only, without touching small controls.
 
 ### P3 — Imran, wheelchair user (student, age 20)
-- **Context:** Daily user. Needs step-free routes. The ground-floor foyer has 3 steps and a 1:12 ramp.
-- **Goal:** Reach the AI & ML Lab (201) on 2F from the main entrance.
-- **Needs:** An **Accessible profile** that never routes over stairs or steps. Lift routing. A clear statement when no accessible route exists (e.g., lift out of service). In an emergency on an upper floor, direction to a refuge room plus one-tap SOS.
+- **Context:** Daily user. Needs step-free routes. On 2F the passage to the Aryabhata Seminar Hall (3 steps) and the east corridor (4 steps) are not step-free; the ground floor is not drawn yet (CAD pending).
+- **Goal:** Reach Class Room A245 on 2F from the Ground Entrance.
+- **Needs:** An **Accessible profile** that never routes over stairs or steps. Lift routing. A clear statement when no accessible route exists (e.g., lift out of service). In an emergency on an upper floor, direction to the Designated Wait Point plus one-tap SOS.
 - **Success:** 100% of suggested routes are step-free. Emergency guidance never suggests the lift.
 
 ### P4 — Ananya, first-year student (age 18)
-- **Context:** Week 1 of semester. Timetable lists "Room 123", "Lab 2", "Seminar Hall".
-- **Goal:** Find classrooms and labs between back-to-back classes. Avoid crowded staircases at changeover.
-- **Needs:** Fast search. Crowd-aware routing that is on by default. Voice ("Where is classroom 123?"). Placement information on demand ("What is the placement of this college?").
+- **Context:** Week 1 of semester. Timetable lists "A245", "A247 & A248", "Aryabhata Seminar Hall".
+- **Goal:** Find classrooms and halls between back-to-back classes. Avoid crowded corridors and staircases at changeover.
+- **Needs:** Fast search. Crowd-aware routing that is on by default. Voice ("Where is classroom A241?"). Placement information on demand ("What is the placement of this college?").
 - **Success:** Finds a room in under 30 s from opening the app.
 
 ### P5 — Dr. Kavya, faculty member (age 39)
 - **Context:** Guides guest lecturers and invigilators. Prints QR plaques for the department. Demonstrates the system to visitors.
-- **Goal:** Print and install QR plaques, share deep links ("meet me at Seminar Hall"), and run demos.
+- **Goal:** Print and install QR plaques, share deep links ("meet me at the Aryabhata Seminar Hall"), and run demos.
 - **Needs:** A printable A4 plaque generator. Deep links with `?to=` that open a route straight away. A demo mode with webcam AI and hazard toggles that do **not** affect other users.
 - **Success:** Prints the full plaque set in one session. Demos cannot disturb live users.
 
@@ -102,14 +102,14 @@ The product is a web app that needs no installation and runs on any phone or lap
 
 | ID | Journey | Persona | Flow summary | Primary tests |
 |---|---|---|---|---|
-| J1 | QR entry → HoD | P1 | Scans plaque at Main Entrance → `navigator.html?qr=G_MAIN_ENT` → pulsing "You Are Here (QR Verified)" → searches "HoD" → route via foyer steps → arrives at G02 (25.5 m) | TC-Q-01, TC-R-05 |
-| J2 | Step-free to 2F lab | P3 | Accessible profile on → destination 201 → ramp → lift G→2F → corridor → AI & ML Lab | TC-R-02 |
-| J3 | Kanglish voice | P1, P2 | Mic → "CSE lab ellide?" → nearest lab resolved → spoken reply in Kannada if a `kn-IN` voice exists, otherwise English | TC-V-02 |
-| J4 | Crowd reroute | P4 | Route uses Stair A → CAM-02 density rises to 0.8 → automatic reroute via West Staircase, announced by toast + voice | TC-C-02 |
+| J1 | QR entry → HoD | P1 | Scans the plaque at the Ground Entrance → `navigator.html?qr=G_ENTRANCE` → pulsing "You Are Here (QR Verified)" → searches "HoD" → route up the Central Staircase → arrives at H.O.D A239 (63.9 m) | TC-Q-01, TC-R-05 |
+| J2 | Step-free to a 2F classroom | P3 | Accessible profile on → destination A245 → lift G→2F → Corr-Ad1, Corr-Ad2, Corr-Ad4, Corr-Ad5 → Class Room A245 (111 m) | TC-R-02 |
+| J3 | Kanglish voice | P1, P2 | Mic → "Staff room ellide?" → nearest staff room resolved (Staff A238, 64 m) → spoken reply in Kannada if a `kn-IN` voice exists, otherwise English | TC-V-02 |
+| J4 | Crowd reroute | P4 | Route uses the Central Staircase → CAM-01 (Corr-Ad2) density rises to 0.8 → automatic reroute outside to Staircase A2d (+15 m), announced by toast + voice | TC-C-02 |
 | J5 | Fire evacuation | All | EMERGENCY EXIT button → nearest safe exit, lifts excluded, stairs only downward, hazards avoided | TC-E-01…TC-E-04 |
-| J6 | No safe route | P3, any | All exits unreachable or no accessible exit → `NO_SAFE_ROUTE` → route to refuge room on the same floor, or shelter-in-place card → one-tap SOS | TC-E-05…TC-E-08 |
+| J6 | No safe route | P3, any | All exits unreachable or no accessible exit → `NO_SAFE_ROUTE` → route to the Designated Wait Point on the same floor, or shelter-in-place card → one-tap SOS | TC-E-05…TC-E-08 |
 | J7 | Plaque printing | P5 | `qr-plaques.html` → choose floors → print A4 plaques; warning if printed from a localhost origin | TC-P-01, TC-P-02 |
-| J8 | Live incident control | P6 | Enter admin key → toggle "Smoke — Stair A" → all clients poll `/api/status` → evacuation routes update | TC-A-01, TC-A-02 |
+| J8 | Live incident control | P6 | Enter admin key → toggle "Smoke — Central Staircase (by the Lift)" → all clients poll `/api/status` → evacuation routes update | TC-A-01, TC-A-02 |
 
 ## 6. Functional requirements
 
@@ -121,10 +121,10 @@ Priority uses MoSCoW: **M** = Must, **S** = Should, **C** = Could. Every *Must* 
 |---|---|---|
 | FR-L-01 | Slim navy top bar: identity "BIET · CSE Wayfinding", EN/ಕನ್ನಡ switch and one primary "Open map →". No other buttons | M |
 | FR-L-02 | Two-column hero over a muted, autoplaying, looping, `playsinline` background `<video>`, a `poster` and a deep slate-navy scrim (alpha 0.92). Video is skipped with reduced motion or Save-Data; the poster always renders (`05` §7.2) | M |
-| FR-L-03 | Hero search: type a room name, number or alias (EN or KN) and open its route (`navigator.html?to=<code>`); category chips; an "Emergency? Find the nearest exit" button (`?emergency=1`); and a live route preview from the Main Entrance with four sample destinations (`?from=G_MAIN_ENT&to=<code>`) | M |
+| FR-L-03 | Hero search: type a room name, number or alias (EN or KN) and open its route (`navigator.html?to=<code>`); category chips; an "Emergency? Find the nearest exit" button (`?emergency=1`); and a live route preview from the Ground Entrance with four sample 2F destinations (`?from=G_ENTRANCE&to=<code>`) | M |
 | FR-L-04 | Interactive 2.5D floor-stack explorer (G, 1F, 2F) drawn from `/api/graph`, with a floor panel listing each room and its walking distance from the Main Entrance, each opening that route. "Open this floor" → `navigator.html?floor=<code>`. Fully keyboard operable | M |
 | FR-L-05 | Three plain benefit cards: step-free routes, English and ಕನ್ನಡ voice, the safest way out in an emergency. Visitor pages carry no QR counts, demo shortcuts or system data | M |
-| FR-L-06 | Navy footer: institution, emergency numbers 112 / 101 / 108, links (Open map, Emergency exit) and a small staff link to the plaques page | M |
+| FR-L-06 | Navy footer: institution, emergency numbers 112 / 101 / 108, links (Open map, Emergency exit), a small staff link to the plaques page, and the app version (`v2.0.0`) in the bottom line | M |
 
 ### 6.2 Navigator map — `public/navigator.html` (FR-M)
 
@@ -155,7 +155,7 @@ Priority uses MoSCoW: **M** = Must, **S** = Should, **C** = Could. Every *Must* 
 | FR-R-05 | Deterministic results: identical input gives an identical route (tie-break rules `04` §6.7) | M |
 | FR-R-06 | `NO_ROUTE` with a reason (e.g., `NO_ACCESSIBLE_PATH`) instead of an error when no path exists | M |
 | FR-R-07 | Server computes routes. If the API is unreachable or slow (> 4 s), the client computes the same route locally with the same isomorphic router module and the cached graph (`02` §6) | M |
-| FR-R-08 | Reroute notice when a recomputed route changes: toast + optional voice, e.g., "Rerouted: Main Staircase A crowded (80%). Via West Staircase, +9.6 m" | M |
+| FR-R-08 | Reroute notice when a recomputed route changes: toast + optional voice, e.g., "Rerouted: crowd at 2F — 10'0" Wide Corridor Corr-Ad2. Via Staircase A2d, +15 m" | M |
 
 ### 6.4 QR positioning (FR-Q)
 
@@ -202,6 +202,7 @@ Priority uses MoSCoW: **M** = Must, **S** = Should, **C** = Could. Every *Must* 
 | FR-E-05 | One-tap SOS → `POST /api/rescue-alerts` with node, floor, coordinates, needs and message. Reference number shown. Queued offline and retried | M |
 | FR-E-06 | Emergency screen shows 112 / 101 / 108 as `tel:` links and the configured campus security number if set | M |
 | FR-E-07 | Emergency UI: exit-green route, crimson hazards, "Do not use lifts" banner, large-type instructions, auto-advance TTS when audio is enabled | M |
+| FR-E-08 | At the exit: one short status title ("At Safe Exit · Assembly Point A"), the full instruction once inside the card, and a single green "✓ I am safe — exit emergency mode" button | M |
 
 ### 6.8 Safety officer / admin (FR-A)
 
@@ -282,13 +283,13 @@ The left column restates the Phase 1 SRS clauses as given in the project brief. 
 
 Facts that cannot be verified from this repository are **data with provenance**, not truths. Each gate must be signed off before public launch (Release criterion RC-6).
 
-| Gate | Assumption in Reference Model v1.0 | Owner who verifies | Where it lives |
+| Gate | Assumption in dataset 2.0.0 | Owner who verifies | Where it lives |
 |---|---|---|---|
-| A1 | Floor geometry (55.2 m × 16.8 m footprint = 920 × 280 plan units at 0.06 m/unit; core positions; room sizes) is a **schematic reference model**, not a surveyed drawing | BIET Estate / Civil maintenance + CSE project team (site survey, `08` §7) | `data/campus-graph.json` → `floors.plan_json`, node `x,y` |
-| A2 | Room numbering (G01, 101, 123, 223…) and room functions (Seminar Hall, Labs, Library…) | HoD, CSE | `nodes.room_no`, `nodes.name` |
+| A1 | 2F geometry is extracted from `Adm-2Flr.pdf` (one uniform scale, 0.1604 m per PDF point, within ±0.41 % of the two 10'0" widths and four of five printed areas). Open on site: the `G`/`1F` layouts (placeholders hold only the stacked cores; the lift–Central Staircase lobbies on 1F and G are assumed); the outdoor links between ground exits (estimated lengths); the height and direction of the two flights of steps (passage and east corridor; modelled as not step-free); whether the library and the north wing really have no 2F corridor door (the drawing shows none); door swing sides; true north (no north arrow) | BIET Estate / Civil maintenance + CSE project team (site survey, `08` §7) | `data/campus-graph.json` → `floors.plan_json`, node `x,y`, `OUTDOOR` and `STEPS` edges |
+| A2 | Room numbers and names exactly as printed in `Adm-2Flr.pdf` (A238–A248, `Semr-Adm`, Store A 242). The east wing (both H.O.D rooms, the two CLASS ROOMs, STAFF, G.TOILET/L.TOILET, Drawing Hall), IGNOU, the library and the five Staff cubicles have no printed numbers and keep `room_no = NULL` | HoD, CSE | `nodes.room_no`, `nodes.name` |
 | A3 | 2026 placement figures: 639 placed, 54 drives, 180+ recruiters, ₹40 LPA highest, ₹5.54 LPA average, 184 CSE offers (TCS, Cognizant, Infosys, LTIMindtree, HashedIn, IBM, Deloitte, KPMG, Mercedes-Benz), T&P Dean Dr. Nirmala C R. **Supplied by the project owner; marked "pending T&P sign-off" until confirmed** | Training & Placement Cell | `data/knowledge-base.json` (`provenance` block) |
-| A4 | Refuge rooms 122 and 222 are suitable fire-rated rooms with external windows on the south facade | Campus fire/safety officer | `nodes.is_refuge` |
-| A5 | Assembly point "Main drive lawn, south of CSE Block" | Campus safety officer | `buildings.assembly_point` |
+| A4 | The Designated Wait Point in Corr-Ad1 beside the Central Staircase is a suitable area of rescue assistance, and its protocol wording (`04` §7.6) is approved | Campus fire/safety officer | `nodes.is_refuge`, `03` §5.8 |
+| A5 | Assembly Point A (to be designated) | Campus safety officer | `buildings.assembly_point` |
 | A6 | Campus security phone number. **Not invented**: empty by default, configured through `CAMPUS_SECURITY_PHONE` | Campus administration | env var |
 | A7 | Kannada UI and voice strings | Native-speaking faculty reviewer | `I18N` dictionary in `public/common.js`, voice templates in `public/voice.js`, instruction templates in `services/router.js` |
 | A8 | Hero background video source licence (CC0 or equivalent) and availability | Project team | `landing.js` `HERO_VIDEO_SOURCES`, `08` §8 |
@@ -310,7 +311,7 @@ Facts that cannot be verified from this repository are **data with provenance**,
 - **RC-2** `npm test`, `npm run verify:data`, `npm run verify:graph` pass.
 - **RC-3** Lighthouse (mobile): Performance ≥ 85, Accessibility ≥ 95, Best Practices ≥ 95 on landing and navigator.
 - **RC-4** Deployed on Render with TiDB. `/api/health` reports `db_mode: "mysql"`. Fallback verified by revoking DB credentials in staging.
-- **RC-5** 26 plaques printed from the production origin. Every plaque scanned on Android and iOS during the installation walk (`08` §6.4).
+- **RC-5** 33 plaques printed from the production origin. Every plaque scanned on Android and iOS during the installation walk (`08` §6.4).
 - **RC-6** Verification gates A1–A9 signed off, or explicitly waived in writing by the HoD for a pilot.
 
 ## 12. Glossary

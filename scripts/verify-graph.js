@@ -119,7 +119,9 @@ function verifyDataset(dataset) {
     for (const f of b.floors) {
       const onFloor = b.nodes.filter((n) => n.floor === f.floor_code);
       if (!onFloor.some((n) => n.is_qr_anchor)) { err('V12', `${bid}: floor ${f.floor_code} has no QR anchor.`); }
-      if (f.level_index > 0 && !onFloor.some((n) => n.is_refuge)) { err('V12', `${bid}: floor ${f.floor_code} has no refuge.`); }
+      // A placeholder level (plan_json.is_placeholder, docs/03 §6.1) holds only stair and lift cores, so it needs no refuge.
+      const placeholder = !!(f.plan && f.plan.is_placeholder === true);
+      if (f.level_index > 0 && !placeholder && !onFloor.some((n) => n.is_refuge)) { err('V12', `${bid}: floor ${f.floor_code} has no refuge.`); }
     }
     const exits = b.nodes.filter((n) => n.is_exit);
     if (exits.length < 2 || !exits.some((n) => n.is_accessible)) { err('V13', `${bid}: needs at least 2 exits, at least 1 of them accessible.`); }

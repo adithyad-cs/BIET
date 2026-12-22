@@ -1,6 +1,6 @@
 # 05 — UI/UX Design System: Swiss Architectural Wayfinding
 
-**Status:** DRAFT v1.0 — awaiting approval · **Date:** 2026-12-12
+**Status:** v2.0 (dataset 2.0.0, `Adm-2Flr.pdf`) · **Date:** 2026-12-22
 **Depends on:** `01`, `03` · **Implements:** NFR-02, NFR-04, FR-L-*, FR-M-*, FR-P-*
 
 ---
@@ -223,7 +223,7 @@ Kannada: `:lang(kn)` adds 0.15 to line-height and scales size by 1.04, to make r
 
 (The glyphs in this sketch only mark positions. Real icons are SVG symbols, §9.)
 
-- **Bottom sheet** snap points: *peek* 136 px · *half* 50dvh · *full* `calc(100dvh − 72px)`, so the EMERGENCY button stays visible. Drag with pointer events. Fling velocity > 0.5 px/ms moves to the next snap. The header is a `<button>` that cycles the snap points (keyboard and screen-reader alternative to dragging, WCAG 2.5.7). Content scrolls inside the sheet only in the full state.
+- **Bottom sheet** snap points: *peek* 136 px · *half* 50dvh · *full* `calc(100dvh − 72px)`, or 8 px below the lowest banner while banners show, so the EMERGENCY button and the emergency banner stay visible. Drag with pointer events. Fling velocity > 0.5 px/ms moves to the next snap. The header is a `<button>` that cycles the snap points (keyboard and screen-reader alternative to dragging, WCAG 2.5.7). Content scrolls inside the sheet only in the full state.
 - **EMERGENCY EXIT**: crimson fill, white 13 px bold uppercase text "EMERGENCY EXIT" with an exit-run icon. Never hidden, never covered (z 80 group).
 - **Peek content** when idle reads "Where to?" plus 3 quick chips (Washroom · Lift · Department Office). When routing it shows a one-line summary, ETA and **Start**.
 - **CCTV & hazard drawer** opens as a full-height sheet with a "SIMULATION — only you see this" ribbon.
@@ -291,11 +291,11 @@ One job: get a visitor to a room, or to the nearest exit, in as few taps as poss
 ├──────────────────────────────────────────────────────────────────────────────────┤
 │ HERO on navy (poster + optional video + navy scrim + grid)                        │
 │ ┌ copy column, 1.05fr ─────────────────────┐ ┌ live route preview, 0.95fr ──────┐ │
-│ │ Find any room in the CSE Block. (display)│ │ ┌───────────────────────────────┐ │ │
+│ │ Find any room on the CSE floor. (display)│ │ ┌───────────────────────────────┐ │ │
 │ │ Lead, one sentence                       │ │ │ 2.5D stack + computed route   │ │ │
-│ │ ┌ 🔍 Search a room, lab or office ────┐  │ │ └───────────────────────────────┘ │ │
-│ │ └─────────────────────────────────────┘  │ │ 75 m · about 1 min · via Stair A  │ │
-│ │ (Labs) (Classrooms & halls) (Offices…)   │ │ (AI & ML Lab · 201) (HoD · G02) … │ │
+│ │ ┌ 🔍 Search a room, office or hall ───┐  │ │ └───────────────────────────────┘ │ │
+│ │ └─────────────────────────────────────┘  │ │ 91 m · about 1 min · via Central …│ │
+│ │ (Classrooms & halls) (Offices…) (WC)     │ │ (A245) (H.O.D A239) (Aryabhata) … │ │
 │ │ [Emergency? Find the nearest exit]       │ └───────────────────────────────────┘ │
 ├──────────────────────────────────────────────────────────────────────────────────┤
 │ FLOORS on slate — 2.5D floor stack (7 cols) │ floor panel (5 cols)               │
@@ -314,21 +314,21 @@ One job: get a visitor to a room, or to the nearest exit, in as few taps as poss
 
 | Element | EN | KN (pending native review, Gate A7) |
 |---|---|---|
-| Headline (`clamp(2.5rem, 1.4rem + 3vw, 3.75rem)`, 700, −0.035em, `--c-on-dark`) | Find any room in the CSE Block. | ಸಿಎಸ್‌ಇ ಕಟ್ಟಡದಲ್ಲಿ ಯಾವುದೇ ಕೊಠಡಿಯನ್ನು ಹುಡುಕಿ. |
-| Lead (`--fs-body-l`, `--c-on-dark-muted`) | Search a lab, classroom or office and get step-by-step directions — or the safest way out. | ಲ್ಯಾಬ್, ತರಗತಿ ಅಥವಾ ಕಚೇರಿಯನ್ನು ಹುಡುಕಿ, ಹಂತ ಹಂತದ ದಿಕ್ಕುಗಳನ್ನು ಪಡೆಯಿರಿ — ಅಥವಾ ಸುರಕ್ಷಿತ ನಿರ್ಗಮನ ಮಾರ್ಗವನ್ನು. |
+| Headline (`clamp(2.5rem, 1.4rem + 3vw, 3.75rem)`, 700, −0.035em, `--c-on-dark`) | Find any room on the CSE floor. | ಸಿಎಸ್‌ಇ ಮಹಡಿಯಲ್ಲಿ ಯಾವುದೇ ಕೊಠಡಿಯನ್ನು ಹುಡುಕಿ. |
+| Lead (`--fs-body-l`, `--c-on-dark-muted`) | Search a classroom, staff room or hall on the second floor of the Administrative Block and get step-by-step directions — or the safest way out. | ಆಡಳಿತ ಕಟ್ಟಡದ ಎರಡನೇ ಮಹಡಿಯ ತರಗತಿ, ಸಿಬ್ಬಂದಿ ಕೊಠಡಿ ಅಥವಾ ಸಭಾಂಗಣವನ್ನು ಹುಡುಕಿ, ಹಂತ ಹಂತದ ದಿಕ್ಕುಗಳನ್ನು ಪಡೆಯಿರಿ — ಅಥವಾ ಸುರಕ್ಷಿತ ನಿರ್ಗಮನ ಮಾರ್ಗವನ್ನು. |
 
-**Search (the hero's centre).** A white 60 px field (`--r-md`, `--e-4`, magnifier inside, `role="combobox"`) with the placeholder "Try “AI lab”, “HoD” or “201”". It matches rooms (LAB, CLASSROOM, OFFICE, HALL, LIBRARY, AMENITY, REFUGE) whose name in either language, room number or aliases contain the typed text, case-insensitively, and lists at most 6 in a white listbox under the field: name, then "201 · Second floor". ↑/↓ move, Enter opens, Esc closes. Choosing a room goes to `navigator.html?to=<code>`; the navigator then asks where the visitor is and never assumes a start (§7.3.2). With no match the list shows "No room matches that. Try a room number." Under the field, category chips (48 px, on-navy chips): Labs · Classrooms & halls · Offices & library · Washrooms; each fills the list with that kind. Then a crimson-outlined button "Emergency? Find the nearest exit" → `navigator.html?emergency=1`.
+**Search (the hero's centre).** A white 60 px field (`--r-md`, `--e-4`, magnifier inside, `role="combobox"`) with the placeholder "Try “A245”, “HoD” or “Aryabhata”". It matches rooms (LAB, CLASSROOM, OFFICE, HALL, LIBRARY, AMENITY, REFUGE) whose name in either language, room number or aliases contain the typed text, case-insensitively, and lists at most 6 in a white listbox under the field: name, then "A245 · Second floor". ↑/↓ move, Enter opens, Esc closes. Choosing a room goes to `navigator.html?to=<code>`; the navigator then asks where the visitor is and never assumes a start (§7.3.2). With no match the list shows "No room matches that. Try a room number." Under the field, category chips (48 px, on-navy chips): Classrooms & halls · Offices & library · Washrooms; each fills the list with that kind. (The drawing has no laboratories, so there is no Labs chip.) Then a crimson-outlined button "Emergency? Find the nearest exit" → `navigator.html?emergency=1`.
 
-**Live route preview** (white card, `--r-lg`, `--e-4`, padding 20 px): the three floor plates (§7.1.1 projection, compact) with the route from `G_MAIN_ENT` to the chosen destination computed on the device (`/lib/router.js`, standard profile, empty live state), drawn in the §8.7 ribbon style with a dashed riser between floors, the start dot and the destination pin; `role="img"` with a spoken summary. Below: "{d} m · about {min} min · via {connector}" and four destination chips (AI & ML Lab · 201, HoD Chamber · G02, Seminar Hall · G01, Library · 221) linking to `navigator.html?from=G_MAIN_ENT&to=<code>`; hover or focus previews that route. The start is a manual `from`, never `qr`. If the graph cannot be loaded the picture is replaced by "Live preview unavailable. The navigator still works offline once opened."
+**Live route preview** (white card, `--r-lg`, `--e-4`, padding 20 px): the three floor plates (§7.1.1 projection, compact) with the route from `G_ENTRANCE` (the accessible ground entrance at the lift lobby) to the chosen 2F destination computed on the device (`/lib/router.js`, standard profile, empty live state), drawn in the §8.7 ribbon style with a dashed riser between floors, the start dot and the destination pin; `role="img"` with a spoken summary. Below: "{d} m · about {min} min · via {connector}" and four destination chips (Class Room · A245, H.O.D · A239, Aryabhata Seminar Hall · Semr-Adm, Drawing Hall) linking to `navigator.html?from=G_ENTRANCE&to=<code>`; hover or focus previews that route. The start is a manual `from`, never `qr`. If the graph cannot be loaded the picture is replaced by "Live preview unavailable. The navigator still works offline once opened."
 
 #### 7.1.1 Floor-stack explorer (2.5D)
 
-Section title "Explore the CSE Block", lead "Three floors, one connected map. Select a floor to see what is on it.", on `--c-slate-canvas` with its faint grid.
+Section title "Explore the Administrative Block", lead "The second floor is drawn from the official CAD plan (Adm-2Flr). The ground and first floors show only the staircases and the lift until their CAD arrives.", on `--c-slate-canvas` with its faint grid.
 
-- **Projection.** Each plate is the floor's `plan_json` under `matrix(0.9781 -0.1081 0.2079 0.5086 tx ty)`, stacked at a 150 px pitch (G lowest), with a 14 px slab on its south (`--zone-slab`) and west (`--zone-stair`) faces. viewBox `-70 0 1170 720`. A floor badge ("G", "1F", "2F", 12 px counter-scaled) floats at each plate's west end; ink when selected.
-- **Plate content.** Walls at 1 px; rooms in their §3.5 zone tints; refuges with a `--c-refuge` stroke and an upright shield; exits with `--c-exit` bars; the ramp outlined `--c-access`; the lift shaft with an X; stair treads.
+- **Projection.** Each plate is the floor's `plan_json` under `matrix(0.9781 -0.1081 0.2079 0.5086 tx ty)` scaled by 0.62 (the Adm-2Flr frame is 1029 × 886 units), stacked at a 170 px pitch (G lowest), with a 12 px slab on its south and west faces. viewBox `-40 -20 1060 760`. A floor badge floats at each plate's west end: "2F · Adm-2Flr" on the second floor, "1F · CAD pending" and "G · CAD pending" on the placeholder floors; ink when selected. Where the full badge would not fit beside its plate (narrow screens), it shows the floor code alone ("2F", "1F", "G") and the floor panel names the CAD status.
+- **Plate content.** 2F: the CAD wall mass, rooms in their §3.5 zone tints, the Wait Point with a `--c-refuge` stroke and an upright shield, stair treads, the lift shaft with an X. Placeholder floors: the 2F footprint as a dashed ghost and the stacked stair and lift cores; G adds its exit bars in `--c-exit`. 2F is the selected plate when the page opens.
 - **Selection.** A real `role="tablist"` (Ground floor · First floor · Second floor, roving tabindex, ←/→/Home/End) drives the plates, which are `aria-hidden` but clickable. The selected plate rises 16 px (220 ms, `--ease-press`) with a 2 px cobalt edge; others drop to 0.45 opacity, and plates above move up a further 40 px. Fine-pointer hover previews the lift. Reduced motion: instant.
-- **Floor panel** (`role="tabpanel"`, white card): the floor name (h3); the mini-plan (§8, `detail="mini"`); "Rooms on this floor": one row per LAB/CLASSROOM/OFFICE/HALL/LIBRARY/REFUGE node (room-number badge, name, walking distance from the Main Entrance computed with the shared router, chevron), each linking to `navigator.html?from=G_MAIN_ENT&to=<code>`; then the full-width primary "Open this floor →" (`navigator.html?floor=<code>`).
+- **Floor panel** (`role="tabpanel"`, white card): the floor name (h3) and, on a placeholder floor, its caption ("First Floor — Stair/Lift Pass-Through (Full CAD Pending)"); the mini-plan (§8, `detail="mini"`); "Rooms on this floor": one row per LAB/CLASSROOM/OFFICE/HALL/LIBRARY/REFUGE node (room-number badge, name, walking distance from the Ground Entrance computed with the shared router, chevron), each linking to `navigator.html?from=G_ENTRANCE&to=<code>`; on a placeholder floor the list reads "No rooms are mapped on this floor yet — only the staircases and the lift."; then the full-width primary "Open this floor →" (`navigator.html?floor=<code>`).
 - Below 900 px: tabs, then the stack (max 320 px tall), then the panel.
 
 #### 7.1.2 Made for every visitor
@@ -337,8 +337,8 @@ Three white cards on the slate canvas (3 columns at ≥ 900 px, stacked below): 
 
 | Title (EN) | Body (EN) | Icon | Accent |
 |---|---|---|---|
-| Step-free when you need it | Switch to step-free and the route uses the lift and the foyer ramp, never a stair. | `wheelchair` | `--c-access` |
-| Ask in English or ಕನ್ನಡ | Say "Where is the AI lab?" or "CSE lab ellide?" and hear the way spoken back. | `mic` | `--c-route` |
+| Step-free when you need it | Switch to step-free and the route uses the lift, never a stair or a step — and it tells you which rooms sit behind steps. | `wheelchair` | `--c-access` |
+| Ask in English or ಕನ್ನಡ | Say "Where is A245?" or "Staff room ellide?" and hear the way spoken back. | `mic` | `--c-route` |
 | The safest way out | In an emergency the map leads you down and out, around smoke and blocked corridors — even offline. | `exit-run` | `--c-exit` |
 
 #### 7.1.3 Footer
@@ -349,7 +349,7 @@ Deep slate-navy (`.surface-dark`), 48 px padding, three columns (stacked on mobi
 2. **In an emergency.** `tel:` links 112 · 101 · 108 (icons `#F87171`), plus campus security when `/api/config` provides it.
 3. **Links.** Open map · Emergency exit, then a small muted "Staff: print location plaques" (`qr-plaques.html`).
 
-A bottom line in `--fs-caption`: "Floor plans are a reference model pending site survey." (only while `reference_model` is `true`) and "In a real emergency, follow staff instructions and posted signage." No system status, data mode or version numbers: those are for operators (`/api/health`, §8 of `08`).
+A bottom line in `--fs-caption`: "Second floor from the CAD drawing Adm-2Flr.pdf; ground and first floor CAD, east-wing room numbers and safety sign-offs pending verification." (only while `reference_model` is `true`), "In a real emergency, follow staff instructions and posted signage." and the app version, "v2.0.0" (`app_version` from `/api/config`, so installed copies can be checked against the release). No system status or data mode: those are for operators (`/api/health`, §8 of `08`).
 
 ### 7.2 Hero background video
 
@@ -369,7 +369,7 @@ HERO_VIDEO_SOURCES = (await api('/api/config')).hero_video_sources   // ordered,
 | Scrim | `.hero::after` is the navy wash at a flat alpha of 0.92 over both media layers, `linear-gradient(145deg, rgba(15,23,42,.92) 0%, rgba(30,41,59,.92) 60%, rgba(23,37,84,.92) 100%)`, with the 48 px grid of `rgba(255,255,255,0.05)` lines on top. Its stops pass the §2 gradient rule (value ≤ 0.33). Text and the cards sit above it. No blur |
 | Framing | `object-fit: cover; object-position: 50% 40%`. The poster uses the same framing so the swap is seamless |
 | Content brief (for `08` §8) | Slow, steady architectural motion: a dolly along a bright corridor or a campus facade in daylight. No identifiable faces in close-up, no text or logos, no audio track. 10–15 s seamless loop, 1280 × 720, H.264 MP4 ≤ 3.5 MB (CRF 28) and an optional VP9 WebM ≤ 2.5 MB. Licence CC0 or equivalent, recorded under Gate A8 |
-| Poster | `hero-poster.svg`, authored in Step 2 (≤ 180 KB). A Swiss line drawing of the three-storey block in the same plan-oblique projection as §7.1.1, with `--c-wall` lines at 1 px on a `#E2E8F0` ground plane, no colour fills and no text. It reads as a faint architectural texture under the 92 % navy scrim |
+| Poster | `hero-poster.svg` (≤ 180 KB), generated from the Adm-2Flr outline: a Swiss line drawing of the three-storey block (the 2F footprint at 0, 3.60, 7.20 and 10.80 m, corner verticals, and the second floor's CAD room outlines on the top plane) in the same plan-oblique projection as §7.1.1, with `--c-wall` lines at 1 px on a `#E2E8F0` ground plane, no colour fills and no text. It reads as a faint architectural texture under the 92 % navy scrim |
 
 ### 7.3 Navigator — `navigator.html`
 
@@ -381,26 +381,26 @@ The layouts are in §6.2 (mobile) and §6.3 (desktop). Components:
 
 - Implements the ARIA 1.2 combobox pattern: `<input role="combobox" aria-autocomplete="list" aria-expanded aria-controls="search-results" aria-activedescendant>` plus `<ul role="listbox" id="search-results">`. Option ids are generated (`opt-0`…`opt-7`); codes are kept in `data-code`.
 - Searching is local and instant, using the graph in memory and the same ranking as `GET /api/nodes` (`06` §4.5). Transit-only corridor and stair nodes are excluded unless the query names them. At most 8 results.
-- Option layout (min 56 px tall): type icon (24 px) · name in the active language (600) · secondary line "Room 123 · First floor · 31 m away" in muted `--fs-small`. Distance is the straight walking distance from the current start when a start exists.
-- Keyboard: ↓/↑ moves through options, Enter selects, Esc closes and then clears, Tab leaves. Typing "123" finds Classroom 123. Kannada script and Latin "Kanglish" are both matched.
-- **Quick chips** (peek state and empty results): **Washroom** (`to_any` = the codes of every `AMENITY` node in the building), **Lift** (`to_any` = every `LIFT` node), **Department Office** (`to: G_HOD`), and **Nearest exit** (calls `POST /api/evacuate` as a preview and draws the route in exit-green; it does not enter emergency mode).
-- Empty state: "No match for "{q}". Try a room number like 123, or a name like Seminar Hall."
+- Option layout (min 56 px tall): type icon (24 px) · name in the active language (600) · secondary line "A245 · Second floor · 31 m away" in muted `--fs-small`. Distance is the straight walking distance from the current start when a start exists.
+- Keyboard: ↓/↑ moves through options, Enter selects, Esc closes and then clears, Tab leaves. Typing "245" finds Class Room A245; "247" and "248" both find Class Room A247 & A248. Kannada script and Latin "Kanglish" are both matched.
+- **Quick chips** (peek state and empty results): **Washroom** (`to_any` = the codes of every `AMENITY` node in the building), **Lift** (`to_any` = every `LIFT` node), **Department Office** (`to: 2F_HOD_A239`, H.O.D A239), and **Nearest exit** (calls `POST /api/evacuate` as a preview and draws the route in exit-green; it does not enter emergency mode).
+- Empty state: "No match for "{q}". Try a room number like A245, or a name like Aryabhata."
 
 #### 7.3.2 Start location
 
 - **Start row** at the top of the sheet or sidebar. Verified: a cobalt location icon, "You Are Here (QR Verified)", the node name, and a muted line "Scanned just now". After 10 minutes this ages to "Scanned 12 min ago · Scan again to update" and the map marker switches to a dashed ring (`04` §8.2).
 - Manual: a muted location icon, "Start: {name}", and the chip "Manually selected".
 - No start: "Where are you?" with three 48 px actions: **Scan QR** (§7.3.6), **Choose on map** (the next map tap on a space or node sets the start; banner "Tap your location on the map" with Cancel), and **Pick from list** (QR anchors grouped by floor).
-- **Refuge arrival.** When a QR-verified start node has `type = REFUGE`, the sheet opens at *half* with the Refuge card first. It shows the shield icon and "You are in Refuge Area R-1", the text "If you cannot use the stairs, stay here. Send SOS so the rescue team knows where you are.", a full-width **Send SOS** danger button (§7.3.10, `source: "REFUGE"`), and then the normal "Where to?" field. This is the in-app half of the SOS-first plaque variant (§7.4.3).
+- **Refuge arrival.** When a QR-verified start node has `type = REFUGE`, the sheet opens at *half* with the Refuge card first. It shows the shield icon and "You are at the Designated Wait Point", the text "If you cannot use the stairs, stay here. Send SOS so the rescue team knows where you are.", a full-width **Send SOS** danger button (§7.3.10, `source: "REFUGE"`), and then the normal "Where to?" field. This is the in-app half of the SOS-first plaque variant (§7.4.3).
 
 #### 7.3.3 Route summary and turn-by-turn
 
-- **Summary card.** Title "To {destination name}". Meta line in tabular numerals: "{distance} m · {minutes} min · via {via}". `minutes = max(1, round(eta_s / 60))`. Distance is shown as an integer, `Math.round(distance_m)`. `via` names the first vertical connector, e.g. "Main Staircase A" or "Lift". Status chips: "Step-free" (teal) in the accessible profile; "Avoiding crowd at {zone}" (`--c-amber-ink`) when `warnings` include a crowd detour; "Crowded on route" (amber-ink) when the route passes a MODERATE or HEAVY zone with no alternative; "Computed on device" (muted) when `routeSource = local` (offline, timeout, `429` or `5xx`; `02` §6).
+- **Summary card.** Title "To {destination name}". Meta line in tabular numerals: "{distance} m · {minutes} min · via {via}". `minutes = max(1, round(eta_s / 60))`. Distance is shown as an integer, `Math.round(distance_m)`. `via` names the first vertical connector, e.g. "Central Staircase" or "Lift". Status chips: "Step-free" (teal) in the accessible profile; "Avoiding crowd at {zone}" (`--c-amber-ink`) when `warnings` include a crowd detour; "Crowded on route" (amber-ink) when the route passes a MODERATE or HEAVY zone with no alternative; "Computed on device" (muted) when `routeSource = local` (offline, timeout, `429` or `5xx`; `02` §6).
 - Actions: **Start** (primary; begins step mode at step 1 and follows the steps), **Steps** (opens the list) and an **Audio** switch.
 - **Step list** `<ol class="steps">`. Each item has a 24 px icon chosen by the instruction `type`, the instruction text at `--fs-instr` and a distance at the right in tabular numerals. The current step has a 4 px left bar in the route colour, `aria-current="step"` and weight 600. Completed steps are muted. Tapping or pressing Enter on a step pans the map to that step's segment, switching floor if needed.
 - **Floating Turn-by-Turn & Audio card** (desktop; on mobile, the sheet's *peek* header). It shows "Step {n} of {N} · {distance}", the current instruction at `--fs-step`, the next step preview in muted text ("Then: {text}"), and controls: Previous, Next, Speak (replay TTS), and an Audio on/off switch. The card is `aria-live="polite"`. Step changes are also mirrored to a visually hidden live region so screen readers announce them once.
 - **Floor changes.** When the active step's segment is on another floor, the map switches floor with a 200 ms crossfade (instant with reduced motion) and shows the toast "Now on First floor". Each floor-change point on the map carries a route-coloured chip "↑ 1F" or "↓ G" (§8.7) that can be tapped to switch floor.
-- **Reroute.** When a recomputation adopts a new path under the hysteresis rule (`06` §7.3), the toast reads "Rerouted: {reason}. Via {via}, {±Δd} m" (FR-R-08), e.g. "Rerouted: crowd at Main Staircase A Core. Via West Staircase, +10 m". The previous path fades out (160 ms) as the new one draws in. When audio is on, the toast text is spoken.
+- **Reroute.** When a recomputation adopts a new path under the hysteresis rule (`06` §7.3), the toast reads "Rerouted: {reason}. Via {via}, {±Δd} m" (FR-R-08), e.g. "Rerouted: crowd at 2F — 10'0" Wide Corridor Corr-Ad2. Via Staircase A2d, +15 m". The previous path fades out (160 ms) as the new one draws in. When audio is on, the toast text is spoken.
 
 #### 7.3.4 Hazard edit mode (CCTV & Hazards drawer)
 
@@ -412,12 +412,12 @@ The layouts are in §6.2 (mobile) and §6.3 (desktop). Components:
   | Corridor, doorway, steps or ramp edge | `<path data-kind="edge" data-code="E03">` along the edge polyline | 22-unit transparent stroke (`pointer-events: stroke`) |
   | STAIRS edge | The stair core rectangle on both connected floors | Rect fill. A tap opens a 2-option chooser ("G ↔ 1F", "1F ↔ 2F") when the core serves two flights on this floor |
   | LIFT edges | Lift shaft rect | Rect. A tap toggles both `LIFT` edges touching this floor |
-  | EXIT / ENTRANCE node | `<circle data-kind="node" data-code="G_EXIT_W">` | r = 18 units |
+  | EXIT / ENTRANCE node | `<circle data-kind="node" data-code="G_EXIT_STAIRS_E">` | r = 18 units |
 
 - A tap toggles the target's blocked state. A blocked target renders immediately in the hazard style (§8.8). An Undo toast stays for 5 s: "Blocked {target name} · Undo".
 - **Hazard type** for new blocks comes from a segmented control in the strip: Smoke · Fire · Blocked (default Blocked). Lift targets always use `OUT_OF_SERVICE`.
 - **Simulation scope.** Changes apply at once to this browser's `sim` state.
-- **Live scope.** Changes are *staged*. A bar shows "{n} unpublished changes", **Discard** and **Publish to everyone** (danger). Publishing opens a confirmation dialog: "Publish {n} hazard changes? Every user of the CSE Block navigator will be rerouted, and smoke or fire hazards will show an evacuation banner." On confirm it sends `PUT /api/hazards` with the full resulting set. Success toast: "Published · state version {v}". If the server answers `503 DB_UNAVAILABLE`, a danger toast reads "Not saved — database unavailable. Hazards were NOT published." and the changes stay staged.
+- **Live scope.** Changes are *staged*. A bar shows "{n} unpublished changes", **Discard** and **Publish to everyone** (danger). Publishing opens a confirmation dialog: "Publish {n} hazard changes? Every user of the navigator will be rerouted, and smoke or fire hazards will show an evacuation banner." On confirm it sends `PUT /api/hazards` with the full resulting set. Success toast: "Published · state version {v}". If the server answers `503 DB_UNAVAILABLE`, a danger toast reads "Not saved — database unavailable. Hazards were NOT published." and the changes stay staged.
 - **Keyboard and screen-reader alternative.** The drawer's "Blocked elements" list groups every blockable target by floor as checkboxes, with a filter field. It is equivalent to map tapping.
 - Leaving edit mode (switch off, Esc, or closing the drawer) never discards staged live changes silently. With unpublished changes, the dialog offers "Publish", "Discard" or "Keep editing".
 
@@ -427,7 +427,7 @@ The layouts are in §6.2 (mobile) and §6.3 (desktop). Components:
 - Map controls (desktop: zoom in, zoom out, fit floor; all sizes: recentre on You Are Here) are 48 px white circular buttons with a hairline border and `--e-2`.
 - Fit (first load, floor switch, `0` and the fit button) frames the building outline plus 44 units inside the unobstructed canvas. Desktop insets are 24 px at the top, bottom and left and 96 px at the right, so the floor switcher and map controls never cover a room. Mobile insets clear the search bar and any banners at the top, 72 px at the right and the peek sheet plus 76 px at the bottom, so the compass and scale bar never touch a room.
 - Gestures: one-finger drag pans, pinch zooms, double-tap zooms 2× about the tap point, and the mouse wheel zooms about the cursor. Zoom is clamped to [fit, 6× fit]. Pan is clamped so at least 25% of the building stays in view.
-- Keyboard, when the map region has focus (`tabindex="0"`, `role="region"`, `aria-label="Floor plan, {floor name}"`): arrows pan 10% of the view, `+`/`−` zoom, `0` fits. The SVG itself is `role="img"` with an `aria-labelledby` summary that is kept current, e.g. "Ground floor plan. You are at Main Entrance. Route to HoD Chamber, 26 metres." Every map interaction also has a list-based equivalent (search, location picker, step list, hazard list), so nothing depends on pointing.
+- Keyboard, when the map region has focus (`tabindex="0"`, `role="region"`, `aria-label="Floor plan, {floor name}"`): arrows pan 10% of the view, `+`/`−` zoom, `0` fits. The SVG itself is `role="img"` with an `aria-labelledby` summary that is kept current, e.g. "Second floor plan. You are at Corridor Corr-Ad1 – Lift lobby. Route to H.O.D A239, 13 metres." Every map interaction also has a list-based equivalent (search, location picker, step list, hazard list), so nothing depends on pointing.
 
 #### 7.3.6 QR scanner
 
@@ -435,14 +435,14 @@ The layouts are in §6.2 (mobile) and §6.3 (desktop). Components:
 - Viewfinder: the camera feed fills the dialog with a dark scrim, `rgba(15,23,42,0.55)`, outside a 240 × 240 window marked by four white 3 px corner brackets. The instruction "Point your camera at the QR plaque" sits above the window. Below are a torch switch (only when the track reports torch capability), **Enter code instead**, and **Cancel**.
 - Success: `navigator.vibrate(30)` where supported, a 300 ms exit-green check animation (or an instant check with reduced motion), then the dialog closes and the verified start is applied in place (`04` §8.3).
 - Rejected payload: an inline error under the window, "Not a BIET wayfinding QR code", and scanning continues.
-- Camera denied or unavailable: the panel reads "Camera access is off. You can type the code printed under the QR (for example G_MAIN_ENT) or pick your location from the list." It offers the manual code field (combobox over QR-anchor codes and names) and Pick from list.
+- Camera denied or unavailable: the panel reads "Camera access is off. You can type the code printed under the QR (for example G_ENTRANCE) or pick your location from the list." It offers the manual code field (combobox over QR-anchor codes and names) and Pick from list.
 
 #### 7.3.7 Voice panel
 
 - Openers: the mic FAB (mobile, 56 × 56, cobalt fill, white icon) and the mic button inside the search field (desktop and mobile). The panel is a sheet on mobile and a 400 px popover anchored to the search field on desktop.
 - States, defined fully in `06` §3: **idle** (examples plus language toggle), **listening** (a pulsing ring around the mic and the live interim transcript in muted italic-free text; reduced motion shows a static ring and the word "Listening…"), **thinking** (≤ 300 ms, spinner text "Understanding…"), **answer** (an answer card with text in the active language plus action buttons such as "Show route" and "Speak again"), **error** (a message plus "Type instead").
 - **Type instead** is a text input that always works and feeds the same intent engine.
-- Example chips (tap to run): "Where is classroom 123?" · "CSE lab ellide?" · "HoD room ge route torsi" · "Wheelchair way beku" · "Emergency exit yavdu?" · "What is the placement of this college?"
+- Example chips (tap to run): "Where is classroom A241?" · "Staff room ellide?" · "HoD room ge route torsi" · "Wheelchair way beku" · "Emergency exit yavdu?" · "What is the placement of this college?"
 - Knowledge answers (for example placements) render as a compact fact table with a provenance line in `--fs-caption` muted, e.g. "Source: BIET Training & Placement cell, 2026 batch (figures pending T&P sign-off)" (`06` §5).
 - The first time the mic is used, a one-line disclosure appears: "Your browser's speech service may process audio online. Nothing is stored by this app." (`06` §3.4).
 
@@ -453,15 +453,15 @@ The layouts are in §6.2 (mobile) and §6.3 (desktop). Components:
 | Entry | The **EMERGENCY EXIT** button (one tap, no confirmation), `?emergency=1`, the voice intent "emergency exit", or "Evacuate now" on the incident banner |
 | Banner | A persistent crimson banner with white 700 text: "EMERGENCY — Do not use lifts · Follow the green route". It cannot be dismissed |
 | Map | Labels for ordinary rooms are hidden. Exits, refuges, stairs, You Are Here and hazards stay visible. The evacuation route is exit-green 7 px over a white 11 px casing with chevrons. Blocked elements are crimson. The lift is drawn with a crimson ✕ |
-| Sheet/sidebar | Opens at *half* (mobile). Shows the target ("To West Fire Exit · 54 m · about 1 min"), the step list at 20 px, and an action block: **SOS** (danger, full width, 56 px), then `tel:` buttons "Call 112", "Fire 101", "Ambulance 108" (secondary, 3 columns, each a 56 px tile with the phone icon above its label so the longest label fits a third of the card), plus "Campus Security" when configured |
+| Sheet/sidebar | Opens at *half* (mobile). Shows the target ("To Central Staircase (ground exit) · 55 m · about 1 min"), the step list at 20 px, and an action block: **SOS** (danger, full width, 56 px), then `tel:` buttons "Call 112", "Fire 101", "Ambulance 108" (secondary, 3 columns, each a 56 px tile with the phone icon above its label so the longest label fits a third of the card), plus "Campus Security" when configured |
 | Speech and progress | With audio on, the current step is spoken on entry and again whenever the step changes. There is no indoor GPS, so progress is user-driven: a 56 px **Next** button sits in the thumb zone, and scanning any plaque on the way jumps to the matching step (or recomputes from there). "Auto-advance" (FR-E-07) means the next instruction is spoken automatically as soon as the step advances, without pressing Speak |
 | `NO_SAFE_ROUTE` | A full-screen shelter card (§7.3.9) replaces the route summary |
-| After arrival | "You are out. Go to Assembly Point A — main drive lawn, south of CSE Block (verify on site)." Then **I am safe** (exit-green) |
-| Exit | "I am safe — exit emergency mode" opens a dialog: "Leave emergency mode? Only do this when you are safe." Buttons: **Stay in emergency mode** (default focus) and **I am safe, exit** (`04` §7.8) |
+| After arrival | The sheet header shows one short status title, "At Safe Exit · Assembly Point A" (KN "ಸುರಕ್ಷಿತ ನಿರ್ಗಮನದಲ್ಲಿ · ಒಟ್ಟುಗೂಡುವ ಸ್ಥಳ A"); the full instruction ("You are out. Go to {assembly_point}.") appears once, inside the card, never again in the header. One full-width exit-green button, "✓ I am safe — exit emergency mode" (check drawn as an SVG icon), replaces the separate **I am safe** and exit buttons of v1 |
+| Exit | That single button opens a dialog: "Leave emergency mode? Only do this when you are safe." Buttons: **Stay in emergency mode** (default focus) and **I am safe, exit** (`04` §7.8) |
 
 #### 7.3.9 Shelter card (`NO_SAFE_ROUTE`)
 
-- **REFUGE variant.** A white card with an 8 px `--c-refuge` top bar. Title "Go to Refuge Area R-1 (Room 122)" with the shield icon. A reason line: "No step-free exit is reachable from here" (`NO_ACCESSIBLE_EXIT`) or "All exits are blocked" (`ALL_EXITS_BLOCKED`). The route to the refuge is drawn in `--c-refuge` on the map. Protocol steps come from `04` §7.6 (numbered, `--fs-body-l`). The SOS block (§7.3.10) is prefilled with `source: "NO_SAFE_ROUTE"`.
+- **REFUGE variant.** A white card with an 8 px `--c-refuge` top bar. Title "Go to Designated Wait Point – Corr-Ad1 (pending Gate A4 sign-off)" with the shield icon. A reason line: "No step-free exit is reachable from here" (`NO_ACCESSIBLE_EXIT`) or "All exits are blocked" (`ALL_EXITS_BLOCKED`). The route to the refuge is drawn in `--c-refuge` on the map. Protocol steps come from `04` §7.6 (numbered, `--fs-body-l`). The SOS block (§7.3.10) is prefilled with `source: "NO_SAFE_ROUTE"`.
 - **IN_PLACE variant.** An 8 px crimson top bar. Title "Shelter in place". The protocol is a checklist (close the door, seal gaps, signal from the window, stay low, call 112), and the SOS block comes first.
 - Both variants read their content aloud when audio is on and keep the emergency call buttons visible.
 
@@ -477,7 +477,7 @@ The layouts are in §6.2 (mobile) and §6.3 (desktop). Components:
 | Priority | Kind | Style | Text (EN) |
 |---|---|---|---|
 | 1 | Emergency mode | Crimson fill, white text | EMERGENCY — Do not use lifts · Follow the green route |
-| 2 | Live incident (`incident.active`) | Crimson-50 fill, crimson 2 px left bar, ink text, **Evacuate now** exit button | Fire alert: Smoke — Main Staircase A. Evacuate now. |
+| 2 | Live incident (`incident.active`) | Crimson-50 fill, crimson 2 px left bar, ink text, **Evacuate now** exit button | Fire alert: Smoke — Central Staircase (by the Lift). Evacuate now. |
 | 3 | Offline | Amber-50 fill, amber-ink border and text | Offline — showing last known hazards |
 | 4 | Stale server state (`stale: true`) | Amber-50, amber-ink | Live updates delayed — showing last known conditions |
 | 5 | QR age (> 10 min) | White, cobalt left bar | Your position was scanned {n} min ago. Scan a nearby plaque to update. |
@@ -503,7 +503,7 @@ The drawer is 420 px on the right on desktop and a full-height sheet on mobile. 
   - floor checkboxes (G, 1F, 2F) and Select all / none;
   - a "Base URL" field (defaults to `window.location.origin`, FR-P-04), validated as an `https:` origin (or `http:` for localhost with the warning below);
   - an "Include installer index" switch;
-  - a count ("26 plaques selected");
+  - a count ("33 plaques selected");
   - **Print plaques** (primary).
 - **Local-origin warning** (FR-P-03): when the base URL host is `localhost`, `127.0.0.1`, ends in `.local`, or is a private IPv4 range (`10/8`, `172.16/12`, `192.168/16`), a crimson-50 banner shows "These QR codes point to {host}, which phones on campus cannot reach. Set the Base URL to the public site before printing." The Print button then opens a confirmation dialog first.
 - Preview: plaques rendered at 40% scale in a responsive grid. Each preview is labelled with its code.
@@ -515,11 +515,11 @@ The drawer is 420 px on the right on desktop and a full-height sheet on mobile. 
 ```text
 ┌──────────────────────────────────────────────┐ ← 0
 │██ BIET DAVANGERE · DEPT. OF CSE       ┌────┐ │ header band 24 mm, ink #0F172A, white 11 pt 700 tracking .08em
-│██ Smart Indoor Wayfinding             │ 1F │ │ floor badge 20 × 20 mm, white fill, ink 26 pt 700
+│██ Smart Indoor Wayfinding             │ 2F │ │ floor badge 20 × 20 mm, white fill, ink 26 pt 700
 ├──────────────────────────────────────────────┤
 │ YOU ARE HERE                                 │ 10 pt 700 uppercase, cobalt
-│ First Floor West Corridor                    │ 30 pt 700 ink (max 2 lines; 26 pt if longer)
-│ ಮೊದಲ ಮಹಡಿ ಪಶ್ಚಿಮ ಕಾರಿಡಾರ್                       │ 18 pt 600 ink (Noto Sans Kannada)
+│ Corridor Corr-Ad1 – Lift lobby               │ 30 pt 700 ink (max 2 lines; 26 pt if longer)
+│ ಕಾರಿಡಾರ್ Corr-Ad1 – ಲಿಫ್ಟ್ ಲಾಬಿ                    │ 18 pt 600 ink (Noto Sans Kannada)
 │                                              │
 │               ┌──────────────┐               │
 │               │   QR 80 mm   │               │ ECL H, quiet zone 4 modules (white)
@@ -530,38 +530,38 @@ The drawer is 420 px on the right on desktop and a full-height sheet on mobile. 
 │   ಫೋನ್ ಕ್ಯಾಮೆರಾದಿಂದ ಸ್ಕ್ಯಾನ್ ಮಾಡಿ — ನೀವು ಎಲ್ಲಿದ್ದೀರಿ   │ 12 pt (KN)
 │   ಎಂದು ನೋಡಿ, ದಾರಿ ಪಡೆಯಿರಿ.                       │
 │ ┌──────────────────────────────────────────┐ │
-│ │ mini plan of this floor, 186 × 58 mm      │ │ walls 0.5 pt, YAH marker + label,
+│ │ mini plan window, 182 × 51 mm at 1:385    │ │ walls 0.5 pt, YAH marker + label,
 │ │ ● YOU ARE HERE      N↑  0──5 m           │ │ exits, refuge, stairs, lift
 │ └──────────────────────────────────────────┘ │
 │ ▌IN AN EMERGENCY                              │ crimson 3 mm left bar
-│ ▌Nearest exit: West Fire Exit via West        │ 12 pt, exit icon in --c-exit
-│ ▌Staircase · about 32 m                       │
+│ ▌Nearest exit: Central Staircase (ground exit)│ 12 pt, exit icon in --c-exit
+│ ▌via Central Staircase · about 7 m + 2 floors │
 │ ▌Do not use the lift · Call 112 · Fire 101    │
 │ ▌· Ambulance 108 [· Campus Security …]        │
-│ 1F_CORR_1 · wayfinding.bietdvg.edu · Install: │ 6.5 pt muted monospace, −0.02em tracking: one line on paper (the sketch wraps); "Install: centre 1.30 m above floor" never breaks
-│ centre 1.30 m above floor                     │
+│ 2F_CORR_AD1_LIFT · wayfinding.bietdvg.edu ·   │ 6.5 pt muted monospace, −0.02em tracking: one line on paper (the sketch wraps); "Install: centre 1.30 m above floor" never breaks
+│ Install: centre 1.30 m above floor            │
 └──────────────────────────────────────────────┘ ← 297 mm
 ```
 
 - **QR.** `QRCode.toString(payload, { type: 'svg', errorCorrectionLevel: 'H', margin: 4, color: { dark: '#0F172AFF', light: '#FFFFFFFF' } })`. The payload is `${baseUrl}/navigator.html?qr=${encodeURIComponent(code)}`. The SVG is injected as markup created by the library, sized to 80 mm plus the quiet zone. Below the QR, `--fs-caption` text prints the short URL without the scheme, so the plaque still works without a camera.
-- **Emergency strip.** Computed at print time with the router (`evacuate`, standard profile, no hazards) from the plaque's node. It names the target exit, the first vertical connector and the rounded distance. On floors with a refuge it adds "Refuge: Room 122 (for those who cannot use stairs)".
-- **Mini plan.** Rendered with the §8 renderer at `detail="print"`: walls 0.5 pt and 0.35 pt, no fills except refuge tint and exits, room numbers at 7 pt, a YAH marker (5 mm cobalt dot with white ring and "YOU ARE HERE" label, placed beside the dot where it touches no door swing, fixture or room number: right, above, left, then below), and a north arrow plus 5 m scale bar. Orientation is plan-north-up. The installation walk (`08` §6.4) checks that it reads correctly from the mounting position.
+- **Emergency strip.** Computed at print time with the router (`evacuate`, standard profile, no hazards) from the plaque's node. It names the target exit, the first vertical connector and the rounded distance. On floors with a refuge it adds "Refuge: Designated Wait Point (for those who cannot use stairs)".
+- **Mini plan.** A 182 × 51 mm window of the plaque's floor at 1:385 (2.6 mm per metre, so 5 m = 13 mm), centred on the plaque's anchor and kept inside the floor outline (the Adm-2Flr floor is too deep to show whole at a readable scale; the emergency strip names the exit). Rendered with the §8 renderer at `detail="print"`: walls 0.5 pt and 0.35 pt, no fills except refuge tint and exits, room numbers at 7 pt, a YAH marker (5 mm cobalt dot with white ring and "YOU ARE HERE" label, placed beside the dot where it touches no door swing, fixture or room number: right, above, left, then below), and a north arrow plus 5 m scale bar. An exit at the plaque's own position gets no EXIT chip under the YAH marker (its strip line reads "This is an exit"). Orientation is plan-north-up. The installation walk (`08` §6.4) checks that it reads correctly from the mounting position.
 - Colour: apart from the white header text on its band, all text and every QR module are ink on white, so the plaque prints correctly in greyscale. Cobalt, exit-green, refuge-brown and crimson are accents only.
 - Print colour: `.plaque { print-color-adjust: exact; -webkit-print-color-adjust: exact }`. Without it, a browser with "Background graphics" switched off drops the header band and floor badge fills, and the white header text disappears. The print procedure still switches that option on (`08` §6.2).
 
-#### 7.4.3 SOS-first refuge variant (`1F_REFUGE`, `2F_REFUGE`)
+#### 7.4.3 SOS-first refuge variant (`2F_WAIT_POINT`)
 
-Same grid and the same QR payload (`?qr=1F_REFUGE`; the app then opens the Refuge card, §7.3.2). The changes:
+Same grid and the same QR payload (`?qr=2F_WAIT_POINT`; the app then opens the Refuge card, §7.3.2). Every node with `is_refuge = 1` gets this variant. The changes:
 
-- The header band is `--c-refuge` (white text 5.02:1) and reads "REFUGE AREA R-1 · AREA OF RESCUE ASSISTANCE".
+- The header band is `--c-refuge` (white text 5.02:1) and reads "DESIGNATED WAIT POINT · AREA OF RESCUE ASSISTANCE".
 - The title block is replaced by: "If you cannot use the stairs during an emergency, **stay here**." (26 pt), then "Scan to send an SOS with your exact location." (18 pt) and the Kannada equivalents.
 - The QR is 90 mm and sits directly under the title, above everything else.
-- A protocol box (12 pt, numbered): 1 Close the door. 2 Scan the code and press **Send SOS**. 3 Call 112 and say "CSE Block, Room 122, refuge". 4 Wave from the south window if you can.
+- A protocol box (12 pt, numbered): 1 Wait inside the marked zone, clear of the walkway. 2 Scan the code and press **Send SOS**. 3 Call 112 and say "Administrative Block, second floor, Wait Point by the Central Staircase". 4 Stay where rescuers can see you and signal to them.
 - The mini plan is omitted. The emergency strip lists 112 · 101 · 108 and campus security if configured.
 
 #### 7.4.4 Installer index page (optional, first printed page)
 
-Title "QR Plaque Installation Checklist — CSE Block", the print date and the base URL, then a table: done box (an empty 5 mm square drawn with a CSS border) · # · Code · Plaque title · Floor · Mounting position (`03` §5.7) · Height (1.30 m, or 1.20 m for lift plaques) · Installed by / date (blank lines). Printed in 10 pt, repeating the header row on each page (`thead { display: table-header-group }`).
+Title "QR Plaque Installation Checklist — {building short name}", the print date and the base URL, then a table: done box (an empty 5 mm square drawn with a CSS border) · # · Code · Plaque title · Floor · Mounting position (`03` §5.7) · Height (1.30 m, or 1.20 m for lift plaques) · Installed by / date (blank lines). Printed in 10 pt, repeating the header row on each page (`thead { display: table-header-group }`).
 
 ## 8. SVG architectural floor-plan rules
 
@@ -593,9 +593,9 @@ One renderer (`common.js → BW.buildFloorSVG`, loaded by all three pages, `02` 
 |---|---|---|---|
 | 0 | `ground` | Drafting grid, exit thresholds, slab extrusion and its shadow | Grid (`detail="full"` only): minor lines every 50 units in `#B6C2D1`, major every 250 units in `#94A3B8`, 1 px non-scaling, over a 3000 × 2520-unit field around the plan, on the blueprint-slate `--zone-canvas`. Exit thresholds (`full`, `mini`): a `--zone-exit` pad outside each exit door, twice the door width by 14 units, with a 1 px `#10B981` edge. Slab (`full`, `mini`): the outline's side faces offset (8, 8) units (`mini`: (10, 10)) towards the screen's south-east, filled `--zone-slab` with a 0.75 px `#64748B` edge, the east face darkened by 8 % ink; beneath it a three-step drop shadow (ink at 6 %, 5 % and 3 %, offsets growing to (17, 20) units). In portrait the offsets turn with the plan so the extrusion still falls to the screen's south-east. Nothing in print |
 | 1 | `spaces` | Building outline fill, then one `<rect>` per space, then the inner edges | Screen: outline `#FFFFFF`, each space its zone tint (§3.5), SERVICE adds `url(#hatch-45)`, and each tinted room gets its 1.5 px inner edge inset 3 units. Print: rooms `#FFFFFF`, FOYER `#F8FAFC`, REFUGE `--c-refuge-50`, SERVICE hatch. The selected destination space gets `--zone-selected` (§8.10) |
-| 2 | `circulation` | Corridor rect, then the centreline flow ticks on the corridor axis | Fill `--zone-corridor` (print `--c-corridor`). Ticks `--c-guide`, 1.25 px, `stroke-dasharray: 3 9`, round caps, non-scaling. Hidden at `detail="print"` |
+| 2 | `circulation` | `bw-plan/1`: corridor rect and centreline ticks. `bw-plan/2`: nothing is filled here (the slab under every room is already the corridor tint, §8.3.1); the layer only carries the corridor-id labels' anchors | Fill `--zone-corridor` (print `--c-corridor`). Ticks `--c-guide`, 1.25 px, `stroke-dasharray: 3 9`, round caps, non-scaling. Hidden at `detail="print"` |
 | 3 | `crowd` | Density bands per feed (§8.8) | — |
-| 4 | `walls` | Outline polygon, then every space rect as strokes only | `--c-wall`, outline **3 px**, partitions **1.5 px**, `fill: none`, `stroke-linejoin: miter`, `vector-effect: non-scaling-stroke` |
+| 4 | `walls` | `bw-plan/1`: outline polygon and every space rect as strokes. `bw-plan/2`: the CAD wall mass `walls_d` as one filled path, the structural columns on top, the window glazing over the walls | `bw-plan/1`: `--c-wall`, outline **3 px**, partitions **1.5 px**, non-scaling. `bw-plan/2`: §8.3.1 |
 | 5 | `openings` | Door cuts, door leaves, swing arcs, exit bars | §8.3 |
 | 6 | `fixtures` | Stair treads and arrows, lift shaft, ramp, foyer steps, WC symbol (geometry only; their text labels live in layer 10) | §8.4 |
 | 7 | `hazards` | Blocked edges and nodes, incident markers | §8.8 |
@@ -617,8 +617,8 @@ All `<defs>` ids are prefixed `bw-` (`bw-hatch-45`) so two plans on one page (la
 ### 8.2 Element identity: `data-code`, never `id`
 
 - Every element that represents a graph entity carries `data-code` and `data-kind`. Node codes appear on markers and hit circles. Edge codes appear on hazard and hit paths and on route segments. Space ids appear as `data-space`, and as `data-code` too when the space links to a node.
-- Node codes can begin with a digit (`1F_CR_123`), which is invalid as a CSS `#id` selector without escaping and risks collisions across floors and building prefixes. Selection therefore always uses `plan.querySelector('[data-code="' + CSS.escape(code) + '"]')`.
-- Floors are `<g data-floor="1F">`. Building prefixes stay inside the code (`ME_G_MAIN_ENT`), so selectors never need a building qualifier.
+- Node codes can begin with a digit (`2F_CLASSROOM_A241`), which is invalid as a CSS `#id` selector without escaping and risks collisions across floors and building prefixes. Selection therefore always uses `plan.querySelector('[data-code="' + CSS.escape(code) + '"]')`.
+- Floors are `<g data-floor="1F">`. Building prefixes stay inside the code (`ME_G_ENTRANCE`), so selectors never need a building qualifier.
 - HTML `id`s are used only for fixed page furniture (`#plan-root`, `#search-results`, `#plan-desc`) and generated ARIA option ids.
 
 ### 8.3 Walls, line weights and door openings
@@ -639,6 +639,26 @@ All `<defs>` ids are prefixed `bw-` (`bw-hatch-45`) so two plans on one page (la
 4. Swing arc: a quarter circle with radius equal to the leaf length, from the leaf tip to the far end of the opening. 0.75 px `--c-detail`, `fill: none`.
 5. Exits (`exits[]`): a 4 px `--c-exit` bar along the opening on the outside face, plus an exit chip in `markers` (§8.9). The foyer opening (`swing` none, `w` 120) has no leaf and no arc.
 
+#### 8.3.1 CAD plans (`bw-plan/2`)
+
+A `bw-plan/2` floor is drawn from the geometry extracted from the CAD drawing (`03` §6.1), so nothing is stroked from room rectangles:
+
+| Element | Drawing |
+|---|---|
+| Slab | The concave `outline` filled `--zone-corridor`: every interior area that is not a room reads as circulation. The courtyard is outside the outline and shows the canvas |
+| Rooms | Each space as its polygon (`pts`) or rect in its §3.5 zone tint, then the same shape stroked 1.5 px (non-scaling) in the zone's edge colour, so a coloured rim shows inside the wall. `SERVICE` spaces (UPS, Electrical Room) add `bw-hatch-45`. The UPS bay open to the library keeps a 1 px dashed `--c-detail` line on its open side. The Wait Point zone (`zone: 1`) is `--zone-refuge` with a 1.5 px dashed `--c-refuge` rim and no walls |
+| Walls | `walls_d` filled `--c-wall` with `fill-rule: evenodd`; door openings are the gaps the CAD leaves. Print: ink |
+| Columns | Every `columns[]` rect filled `--c-ink` (print ink), so the structural grid reads like the red columns of the CAD, including the free-standing grid in the library |
+| Windows | Each `windows[]` run: a 1.6 px white line along the wall centre with a 0.6 px `--c-detail` glazing line over it (non-scaling) |
+| Doors | Leaf (1 px `--c-wall`) and quarter swing arc (0.75 px `--c-detail`) drawn into the room on the `into` side, hinged at the opening's start (west end for `h`, north end for `v`); openings of 1.8 m (18 u) and more get two half-leaves. The CAD gives no swing direction, so this is a drawing convention |
+| Stairs | The core rect and, for curved landings, the area inside `landing_d` filled `--zone-stair`; the CAD treads at 0.75 px `--c-detail`; the flight divider filled `--c-wall`. Staircase A2d adds its printed "UP" label at `up_at` and the caption "staircase A2d · 18.98 m²" |
+| Steps | The drawn lines at 1 px ink over a `--zone-stair` band, with the fixture label "STEPS" (level change unverified, Gate A1) |
+| Lift | Shaft filled `--zone-lift` (indigo-50), 1.5 px ink outline, both diagonals at 0.75 px |
+| Fixtures | `fixtures.lines` (duct rungs, WC cross marks) at 0.75 px `--c-detail`; the 16 px `wc` icon in a toilet space when it fits |
+| Title | The CAD title "Computer Science Department · Second Floor" at its CAD position in `--c-muted`, 12 px screen size, `detail="full"` only |
+
+**Placeholder floors** (`is_placeholder: true`): the 2F `outline` drawn as a ghost (fill `--zone-canvas` at 60 %, 1.5 px dashed `--c-detail` edge, no slab shadow), the stacked `cores` filled `--zone-stair` / `--zone-lift` with 1 px ink edges, and on G the `exits[]` markers. A caption chip at the top of the map, inside the unobstructed canvas, shows `caption` (`caption_kn` in Kannada): "Ground Level — Stair/Lift Exits (Full CAD Pending)" or "First Floor — Stair/Lift Pass-Through (Full CAD Pending)". The 2F caption chip reads "Second Floor — Computer Science Department (Adm-2Flr.pdf)".
+
 ### 8.4 Fixture symbols
 
 | Fixture | Drawing |
@@ -647,32 +667,33 @@ All `<defs>` ids are prefixed `bw-` (`bw-hatch-45`) so two plans on one page (la
 | Lift (`lifts[]`) | The lift space is lobby (`--zone-corridor`). Shaft rect filled `--zone-lift`, 1.5 px ink outline, both diagonals (X) at 0.75 px. A 2 px door line on the lobby side. When out of service, a crimson ✕ marker (§8.8) sits over the shaft |
 | Ramp (`ramps[]`) | 1.5 px `--c-access` outline. Chevrons every 16 units pointing up-slope (`dir`). The fixture label "RAMP 1:12" (teal) runs beside it, rotated along the run |
 | Steps (`steps[]`) | `risers` lines across the rect (1 px ink), with the fixture label "3 STEPS" beside it |
-| WC (`AMENITY` washroom spaces) | The 16 px `wc` icon centred in the space, with the accessible-WC badge on `G_WC` |
-| North arrow | HTML overlay outside the SVG (§6.3): a 48 px white compass rose (hairline border, `--e-2`) with four cardinal ticks, an "N" and a two-tone needle (north half ink, south half `--c-detail`) rotated by `north_deg` plus the portrait rotation |
-| Scale bar | HTML overlay: an architectural bar of four alternating ink and white segments with end ticks and the labels "0" and "5 m" (tabular), on a white plate with a hairline border; recomputed on zoom: `width_px = 5 / m_per_unit × px_per_unit`, so 5 m = 83.3 plan units. It switches to 10 m when 5 m would be narrower than 48 px |
+| WC (`AMENITY` washroom spaces) | The 16 px `wc` icon centred in the space when it fits. No toilet in `Adm-2Flr.pdf` is marked accessible, so no accessible-WC badge is drawn |
+| North arrow | HTML overlay outside the SVG (§6.3): a 48 px white compass rose (hairline border, `--e-2`) with four cardinal ticks, an "N" and a two-tone needle (north half ink, south half `--c-detail`) rotated by `north_deg` plus the portrait rotation. `Adm-2Flr.pdf` has no north arrow, so "N" is sheet-up; its title reads "Plan north (sheet up) — site orientation pending" (Gate A1) |
+| Scale bar | HTML overlay: an architectural bar of four alternating ink and white segments with end ticks and the labels "0" and "5 m" (tabular), on a white plate with a hairline border; recomputed on zoom: `width_px = 5 / m_per_unit × px_per_unit`, so 5 m = 50 plan units at `m_per_unit = 0.1`. It switches to 10 m when 5 m would be narrower than 48 px |
 
 ### 8.5 Labels and counter-scaling
 
 | Label | Screen size | Weight | Colour | Shown when |
 |---|---|---|---|---|
-| Room number | 12 px (min 11) | 700, tabular | Ink | Always, if it fits |
+| Room number | 12 px (min 11) | 700, tabular | Ink | Always, if it fits (at 11 px when 12 px does not) |
 | Room name | 13 px (min 11) | 600 | Ink | If it fits, on up to three lines (below); otherwise only the number shows |
 | Service label | 11 px uppercase, 0.06em | 600 | Muted | Zoom ≥ 1.6× fit |
-| Stair / lift name | 11 px | 700 | Ink | If it fits: the full name, else the plan's short stair label ("Stair A") |
+| Stair / lift name | 11 px | 700 | Ink | CAD plans: from zoom ≥ 1.6× fit, the short name ("Central Staircase"), or the printed caption where the drawing has one ("staircase A2d · 18.98 m²") |
 | Fixture label (UP, RAMP 1:12, 3 STEPS) | 11 px uppercase | 700 | Ink (ramp: teal) | If it collides with nothing (below) |
 | Marker chips (§8.9) | 12–13 px | 700 | Per chip | Always |
 
 - Labels are rendered in their own layer as `<text>` with `paint-order: stroke` and a 3 px white halo (`stroke: #FFFFFF; stroke-linejoin: round`), so they stay legible over hatches and routes.
 - **Counter-scaling.** On every zoom change (inside `requestAnimationFrame`): `fontSizeUnits = targetPx / pxPerUnit`, where `pxPerUnit = svg.getScreenCTM().a` (in portrait, `hypot(a, b)`). The rendered size therefore stays at the target and never drops below 11 px.
-- **Fit and cull.** A label is drawn only if its measured width (cached per string and size) plus 8 px padding fits inside its space's visible on-screen width. Names wrap onto up to three lines, set as `<tspan>`s of one `<text>` with the room number as its own first line: first the whole name; then two lines, preferring a break right after "&", "and" or a comma; then the most balanced two-line break; then, in English, the same with the abbreviations Department → Dept., Laboratory → Lab and Machine Learning → ML; then three balanced lines. Example: G02 reads "G02 / HoD Chamber & / CSE Department Office", or "… / CSE Dept. Office" where space is short.
+- **Fit and cull.** A label is drawn only if its measured width (cached per string and size) plus 8 px padding fits inside its space's visible on-screen width. Names wrap onto up to three lines, set as `<tspan>`s of one `<text>` with the room number as its own first line: first the whole name; then two lines, preferring a break right after "&", "and" or a comma; then the most balanced two-line break; then, in English, the same with the abbreviations Department → Dept., Laboratory → Lab and Machine Learning → ML; then three balanced lines. Example: A247 & A248 reads "A247 & A248 / Class Room" at the fit view and adds "118.78 m²" when zoomed in.
 - **Placement and collisions.** Each label is placed inside the visible part of its space: the space rect clipped to the unobstructed viewport (§7.3.5). It tries the centre, then the top and bottom bands, and, for spaces wider than tall on screen, the left and right halves. A position is rejected if it overlaps a marker or its chip (§8.9), a floor-change chip (§8.7), a fixture symbol (stair flight, lift shaft, ramp, steps, WC icon) or a label already placed; when every position is rejected the label is dropped. Order: chips first, then room labels (route rooms before others), stair and lift names, fixture labels, service labels. Labels and chips follow every pan and zoom (one `requestAnimationFrame` per change).
+- **CAD plans: level of detail.** On `bw-plan/2` the label anchor is the CAD label centre (`label_at`), and the fit box is `label_rect` (non-rectangular rooms) or the space rect. Lines in order: room number, name, printed area ("37.17 m²"); a name that already contains the room number drops it on the name line ("Class Room A241" → "A241 / Class Room"). The area line is added only when the three lines fit, which on a phone usually means zooming in; at the fit view a room shows number and name, or the number only. Minor labels — corridor ids with their printed areas ("Corr-Ad1 · 102.20 m²"), service names, door and window types, the A2d stair caption and "STEPS" — appear from zoom ≥ 1.6× fit, like service labels. Everything still passes the fit, cull and collision rules above, so no label overlaps another or is clipped at any zoom.
 - **Language.** `lang = kn` uses `label_kn` and `font-family: "Noto Sans Kannada", …`, and sets `xml:lang="kn"` on the `<text>`. Room numbers stay in Western digits in both languages.
 - Labels never rotate with the plan (§8.6).
 
 ### 8.6 Portrait rotation
 
-- **Trigger.** Below 900 px width, when `matchMedia('(orientation: portrait)')` matches. It is re-evaluated on `resize` and `orientationchange`, debounced 150 ms.
-- **Transform.** The building's long axis becomes vertical with a clockwise 90° rotation: `#plan-root` gets `transform="translate(520 0) rotate(90)"` and the SVG viewBox becomes `0 0 520 1000`. A plan point (x, y) maps to screen (520 − y, x). Plan west (x = 40) is at the top, east (x = 960) at the bottom, and the north rooms (01–19) are on the right. Room numbers therefore increase downward, matching reading order. The main entrance (south) is on the left edge.
+- **Trigger.** Below 900 px width, when `matchMedia('(orientation: portrait)')` matches **and** the rotated plan would fit at least 10 % larger than the upright one in the unobstructed canvas (§7.3.5). It is re-evaluated on `resize` and `orientationchange`, debounced 150 ms. For the Adm-2Flr frame (1029 × 886 u) on a 390 × 844 phone the rotated fit is about 16 % larger, so the plan turns.
+- **Transform.** A clockwise 90° rotation about the frame: `#plan-root` gets `transform="translate(H 0) rotate(90)"` and the SVG viewBox becomes `0 0 H W`, where `[0, 0, W, H]` is `buildings.viewbox` (Adm-2Flr: `translate(886 0)`, viewBox `0 0 886 1029`). A plan point (x, y) maps to screen (H − y, x): plan west is at the top, east at the bottom, and plan north is on the right.
 - **Upright labels.** In portrait, every label and marker chip is wrapped as `<g transform="translate(cx cy) rotate(-90)">` around its anchor, so text reads horizontally. Hit targets are not counter-rotated, because they are geometry.
 - **North arrow.** The needle angle is `north_deg + 90°`, so plan north points right on screen.
 - **Instructions.** Spoken and written directions do not change, because they are relative to the walker ("turn left"), not to the screen.
@@ -687,7 +708,7 @@ All `<defs>` ids are prefixed `bw-` (`bw-hatch-45`) so two plans on one page (la
 | Core | 5.5 px over the casing in the mode colour: standard `--c-route`, accessible `--c-access`, evacuation `--c-exit`, refuge `--c-refuge` |
 | Chevrons | White chevrons (1.75 px stroke, 5 px tall, inside the ribbon) every 48 screen px along the line, placed on a resampled copy of the route and pointing in the direction of travel. With motion allowed, they drift along the line: the resampling phase advances 48 px every 1.6 s (linear, infinite, about 30 frames per second), paused when the tab is hidden. With reduced motion they are static |
 | Completed portion | In step mode, the casing and core of the part before the current step are drawn at 35 % opacity |
-| Floor-change chips | At each STAIRS or LIFT node where the route leaves the floor: a route-coloured pill with a 1.5 px white outline, a drawn arrow (↗ up, ↘ down; an SVG path, not a glyph) and white text "2F via Stair A". It is a button (in the `hit` layer) that switches to the target floor; its accessible name is "Up to 2F via Stair A" or "Down to G via Stair A". It is clamped into the unobstructed viewport like the marker chips (§8.9) |
+| Floor-change chips | At each STAIRS or LIFT node where the route leaves the floor: a route-coloured pill with a 1.5 px white outline, a drawn arrow (↗ up, ↘ down; an SVG path, not a glyph) and white text "2F via Central Staircase" (the connector's short name, §8.3.1 captions such as "staircase A2d · 18.98 m²" are never used here). It is a button (in the `hit` layer) that switches to the target floor; its accessible name is "Up to 2F via Stair A" or "Down to G via Stair A". It is clamped into the unobstructed viewport like the marker chips (§8.9) |
 | Inactive floors | When the route continues on another floor, its entry point on this floor carries the chip "Continues on 1F" |
 | Draw-in | On a new route, the line animates from start to end with `stroke-dashoffset` over 400 ms. Instant with reduced motion |
 | Crowded section | Route parts inside a MODERATE or HEAVY zone get an outer dashed edge (2 px, amber-ink or crimson, `stroke-dasharray: 4 3`) over the casing. A colour-plus-pattern cue |
@@ -703,7 +724,7 @@ All `<defs>` ids are prefixed `bw-` (`bw-hatch-45`) so two plans on one page (la
 | Blocked node (exit) | The exit bar turns crimson and the exit chip changes to "EXIT BLOCKED" (white on crimson) with a ✕ | — |
 | Lift out of service | Crimson ✕ marker on the shaft | "LIFT OUT OF SERVICE" |
 
-Hazard markers carry `<title>` text for assistive technology, e.g. "Smoke: Main Staircase A, ground to first floor".
+Hazard markers carry `<title>` text for assistive technology, e.g. "Smoke: Central Staircase, second to first floor".
 
 ### 8.9 Markers
 
@@ -711,8 +732,8 @@ Hazard markers carry `<title>` text for assistive technology, e.g. "Smoke: Main 
 |---|---|
 | **You Are Here (QR Verified)** | A 14 px cobalt dot with a 3 px white ring, a 1 px cobalt outer ring at 24 px, and a radar pulse: a ring expanding r 7 → 28 px with opacity 0.35 → 0 over 2 s, `infinite`. With reduced motion the static double ring is shown instead. Chip above: "You Are Here (QR Verified)", white text on cobalt, 12 px 700. Manual start: the same dot with no pulse and the chip "Start", ink on white with a 1 px border. Aged verification (> 10 min): dashed outer ring and the chip "Scanned 12 min ago". The chip stays inside the unobstructed viewport: it slides sideways (its tail stays on the dot) and flips below the dot near the top edge |
 | Destination | An elevated pin: an ink teardrop (head 20 px across, 2 px white outline, 7 px white centre dot) whose tip stands 3 px above a ground-shadow ellipse (14 × 5 px, ink at 18 %). Chip above the head: name plus room number, ink text on white, 1 px border, pointer tail; clamped like the You Are Here chip |
-| Exit | Exit-green chip with the white running-figure icon and "EXIT" (12 px 700), placed outside the outline at each exit |
-| Refuge | `--c-refuge` shield icon (20 px) plus the chip "REFUGE R-1" (white on `--c-refuge`) |
+| Exit | Exit-green chip with the white running-figure icon and "EXIT" (12 px 700), placed outside the outline at each exit; on a placeholder ground level, whose exits are points, just above the point. An exit where the You Are Here marker stands gets no separate chip outside emergency mode (the You Are Here chip covers it) |
+| Refuge | `--c-refuge` shield icon (20 px) plus the chip "WAIT POINT" (KN "ಕಾಯುವ ಸ್ಥಳ"; white on `--c-refuge`) |
 | Camera | Visible only with the drawer open: a 20 px camera glyph plus the level chip (§8.8) |
 | Floor-change | §8.7 |
 

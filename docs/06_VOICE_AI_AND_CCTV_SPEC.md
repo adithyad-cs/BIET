@@ -1,6 +1,6 @@
 # 06 — Voice AI, Knowledge Base and CCTV Crowd Intelligence
 
-**Status:** DRAFT v1.0 — awaiting approval · **Date:** 2026-12-12
+**Status:** v2.0 (dataset 2.0.0, `Adm-2Flr.pdf`) · **Date:** 2026-12-22
 **Depends on:** `01`, `03`, `04`, `05` · **Implements:** FR-V-*, FR-C-*, SRS-12, SRS-13, SRS-14
 **Code owners (Step 2):** `public/voice.js` (intent engine + speech controller), `data/knowledge-base.json`, `public/cctv.js` (webcam counter, sliders, hazards)
 
@@ -181,13 +181,13 @@ All rules in this section were validated with a reference prototype against the 
 | # | Step | Example |
 |---|---|---|
 | 1 | Unicode NFC, then lower case | "Where's Room 123" → "where's room 123" |
-| 2 | `&` → " and "; delete `'` and `’` | "what's" → "whats"; "AI & ML" → "ai and ml" |
-| 3 | Transliterate Kannada script and Kannada digits (§4.3) | "ಲ್ಯಾಬ್ ೨" → "lab 2" |
+| 2 | `&` → " and "; delete `'` and `’` | "what's" → "whats"; "A247 & A248" → "a247 and a248" |
+| 3 | Transliterate Kannada script and Kannada digits (§4.3) | "ಕೊಠಡಿ ೨೪೫" → "kotadi 245" |
 | 4 | Every character outside `[a-z0-9]` and whitespace becomes a space | "step-free" → "step free" |
 | 5 | Split on whitespace, drop empty tokens | |
 | 6 | Phonetic key per token (§4.4.1) | "wheelchair" → `vilcair` |
 | 7 | Number words → digits (§4.6) | "nooru ippattu mooru" → `123` |
-| 8 | Room prefix join: a token `g` or `ji` followed by a two-digit token becomes one token | "G 21" → `g21`; "ji zero two" → `g02` |
+| 8 | Room prefix join: a token `g` or `ji` followed by a two-digit token, or a token `a`, `e` or `ey` (the letter A as spoken in English and Kannada) followed by a three-digit token, becomes one token | "G 21" → `g21`; "A 241" → `a241`; "ಎ ಎರಡು ನಾಲ್ಕು ಒಂದು" → `a241` |
 
 `normalize(text)` exposes steps 1–2, `transliterate(text)` step 3 and `phoneticKey(token)` step 6. Keys are compared as strings. A *key* of a phrase or name is its token list joined with single spaces.
 
@@ -332,7 +332,7 @@ Why some phrases look odd: "exit yavdu" and "horage hogbeku" are emergency phras
 | 3 | third, third floor, 3rd, 3rd floor, muurane mahadi, ಮೂರನೇ, ಮೂರನೇ ಮಹಡಿ |
 | 4 | fourth, fourth floor, 4th, 4th floor, naalkane mahadi, ನಾಲ್ಕನೇ, ನಾಲ್ಕನೇ ಮಹಡಿ |
 
-Levels 3 and 4 do not exist in the CSE Block. They are listed for other buildings (`08` §9). `findFloor` returns the floor of the longest floor phrase found as whole tokens in the utterance.
+Levels 3 and 4 do not exist in the Administrative Block dataset. They are listed for other buildings (`08` §9). `findFloor` returns the floor of the longest floor phrase found as whole tokens in the utterance.
 
 **Placement facets** (used only when the intent is `PLACEMENT_INFO`). A facet is found when one of its words occurs as whole tokens. When several match, precedence is CONTACT > HIGHEST > AVERAGE > CSE > RECRUITERS. With no match the facet is `OVERVIEW`.
 
@@ -382,7 +382,7 @@ After the rules: `target` is set only for `NAVIGATE` and `WHERE_IS` with a menti
 
 #### 4.5.1 Index
 
-`buildIndex(graph, kb)` makes one entry per (node, form) for these forms: `name`, `name_kn` and every alias (`03` §5.4). Each form is stored under its key (`tokenize(form).join(' ')`). Nodes with a `room_no` also get a room key: lower case, with spaces and hyphens removed (`G21` → `g21`, `123` → `123`). Category words and floor words are compiled at the same time.
+`buildIndex(graph, kb)` makes one entry per (node, form) for these forms: `name`, `name_kn` and every alias (`03` §5.4). Each form is stored under its key (`tokenize(form).join(' ')`). Nodes with a `room_no` also get room keys: the whole number in lower case with spaces and hyphens removed (`A241` → `a241`, `Semr-Adm` → `semradm`); each letter-and-digits number inside it (`A247 & A248` → `a247` and `a248`); and the digits of each such number alone (`241`; `247` and `248` both name Class Room A247 & A248). A digits-only key is dropped if two rooms would share it. Category words and floor words are compiled at the same time.
 
 #### 4.5.2 `rankPlaces(q, index)`
 
@@ -405,7 +405,7 @@ Results are sorted by score, then floor `level_index`, then code. The same funct
 | `GET /api/nodes` (`04` §4.5) | `q` | Same as the search box. The server loads the same UMD file (`require('./public/voice.js')` returns `VoiceIntent`) |
 | Voice place finder (§4.5.3) | Spans of the utterance | Acceptance rules below |
 
-Examples (verified): "lab" → the four labs, exact (the alias ಲ್ಯಾಬ್ is keyed `lab`); "sem" → `G_SEMINAR`, prefix; "comp lab" → the four labs, token prefix; "libary" → `2F_LIBRARY`, fuzzy 0.64; "123" → `1F_CR_123`, room.
+Examples (verified on dataset 2.0.0): "toilet" → the six toilets, exact; "dra" → `2F_DRAWING_HALL`, prefix; "cent lib" → `2F_CENTRAL_LIBRARY`, token prefix; "libary" → `2F_CENTRAL_LIBRARY`, fuzzy 0.6445; "semnar hall" → `2F_ARYABHATA_HALL`, fuzzy 0.6847; "245" → `2F_CLASSROOM_A245`, room; "247" → `2F_CLASSROOM_A247_A248`, room.
 
 #### 4.5.3 Voice place finder
 
@@ -421,9 +421,9 @@ Examples (verified): "lab" → the four labs, exact (the alias ಲ್ಯಾಬ�
 6. Keep the best candidate: higher score first, then the longer span, then the leftmost.
 7. After finishing all spans of one length, stop if the best score is at least 0.85.
 
-The mention becomes `target = { codes, match: level, category, span: [start, length] }`. `category` is the category whose word list contains the accepted variant's key, or `null`. "nearest washroom" therefore gives `codes` = the three washrooms (exact alias) and `category` = `WASHROOM`.
+The mention becomes `target = { codes, match: level, category, span: [start, length] }`. `category` is the category whose word list contains the accepted variant's key, or `null`. "nearest washroom" therefore gives `codes` = the six toilets (exact alias) and `category` = `WASHROOM`.
 
-Longer spans win only at equal scores. A specific multi-word name must therefore exist as a name or alias, or a shorter exact match wins. For example, without the alias ಎಐ ಲ್ಯಾಬ್, "ಎಐ ಲ್ಯಾಬ್" would resolve to all four labs through `lab`. The data gate V20 (`03` §7) and set S (§4.9.2) cover this.
+Longer spans win only at equal scores. A specific multi-word name must therefore exist as a name or alias, or a shorter exact match wins. For example, without the alias "ladies toilet" on the three ladies' toilets, "Ladies toilet ellide?" would resolve to all six toilets through `toilet`. The data gate V20 (`03` §7) and set S (§4.9.2) cover this.
 
 #### 4.5.4 From codes to one place
 
@@ -434,7 +434,7 @@ Longer spans win only at equal scores. A specific multi-word name must therefore
 | Several codes, no start | `WHERE_IS` answers `voice.where.need_start`, listing up to 4 candidates by floor level and then x, each as a chip. `NAVIGATE` keeps the set as the pending destination (`to_any` once a start exists) |
 | No candidate reachable | `voice.where.none_reachable` or `voice.nav.no_route.*` |
 
-**Landmark** for `voice.where.one`: the node on the same floor, other than the target itself, of type `STAIRS`, `LIFT`, `LOBBY` or `ENTRANCE` with the smallest straight-line plan distance to the target. Ties go to the lower code. Its short form (`04` §6.11) is used. Examples: `1F_CR_123` → East Staircase; `G_HOD` → East Staircase; `G_SEMINAR` → Main Staircase A; `2F_LIBRARY` → West Staircase; `G_WC` → Lift; `1F_REFUGE` → First Floor Central Lobby.
+**Landmark** for `voice.where.one`: the node on the same floor, other than the target itself, of type `STAIRS`, `LIFT`, `LOBBY` or `ENTRANCE` with the smallest straight-line plan distance to the target. Ties go to the lower code. Its short form (`04` §6.11) is used. Examples: `2F_CLASSROOM_A241` → Staircase A2d; `2F_HOD_A239` → Lift; `2F_ARYABHATA_HALL` → North Staircase; `2F_CENTRAL_LIBRARY` → Library Staircase; `2F_DRAWING_HALL` → East Staircase; `2F_CLASSROOM_A247_A248` → Lift.
 
 ### 4.6 Numbers
 
@@ -462,7 +462,7 @@ Room numbers are spoken in many ways: "one two three", "one twenty-three", "hund
 4. A unit followed by a tens word, a teen word or a two-digit number, with no hundreds word in the run → the unit counts hundreds: "one twenty three" → 123, "1 23" → 123.
 5. Otherwise accumulate: "hundred" multiplies the pending value (1 if none) by 100 and adds it to the total. A hundreds word adds its value, or, when a value is pending, multiplies the pending value by 100 ("eradu nooru eradu" → 202). Every other value adds to the pending value. Result = total + pending: "hundred and twenty three" → 123, "nooru ippattu mooru" → 123, "two hundred two" → 202.
 
-Then the room prefix join of §4.2 runs: "G 21" → `g21`, "g zero two" → `g02` (`G_HOD`).
+Then the room prefix join of §4.2 runs: "G 21" → `g21`, "A 241" → `a241` (`2F_CLASSROOM_A241`), "two forty seven" → `247` (`2F_CLASSROOM_A247_A248`, through its digits-only room key, §4.5.1).
 
 ### 4.7 Context and follow-ups
 
@@ -489,7 +489,7 @@ The templates live in `public/voice.js` (`VOICE_TEXT`, Gate A7). The answer card
 
 | Placeholder | Value |
 |---|---|
-| `{place}` | Name of the place (EN `name`, KN `name_kn`) with one trailing parenthetical removed, plus ` ({room_no})` when the result does not already contain the room number. "Faculty Room (Ground Floor)" → "Faculty Room (G23)"; "Classroom 223 (Smart Classroom)" → "Classroom 223"; "Refuge Area R-1 (Room 122)" → "Refuge Area R-1 (122)"; "Computer Lab 1 - Programming Lab" → "Computer Lab 1 - Programming Lab (G21)" |
+| `{place}` | Name of the place (EN `name`, KN `name_kn`) with one trailing parenthetical removed, plus ` ({room_no})` when the result does not already contain the room number. "Aryabhata Seminar Hall" → "Aryabhata Seminar Hall (Semr-Adm)"; "Central Staircase (by the Lift)" → "Central Staircase"; "Staff A240" stays "Staff A240"; "Class Room A247 & A248" stays "Class Room A247 & A248"; a room printed without a number keeps its name ("H.O.D – east suite, west room") |
 | `{floor}` / `{floor_lc}` | `floors.name` / `name_kn`; `{floor_lc}` is the English name in lower case |
 | `{landmark}` | Short form (`04` §6.11) of the landmark node (§4.5.4) |
 | `{d}` | `Math.round(distance_m)` of the route from the start with the effective profile |
@@ -535,39 +535,39 @@ The templates live in `public/voice.js` (`VOICE_TEXT`, Gate A7). The answer card
 | `voice.step.first` | This is the first step. | ಇದು ಮೊದಲ ಹಂತ. |
 | `voice.step.last` | This is the last step. | ಇದು ಕೊನೆಯ ಹಂತ. |
 | `voice.step.none` | No route is active. Ask me for a place first. | ಯಾವುದೇ ಮಾರ್ಗ ಚಾಲನೆಯಲ್ಲಿಲ್ಲ. ಮೊದಲು ಸ್ಥಳವನ್ನು ಕೇಳಿ. |
-| `voice.help` | You can ask: "Where is classroom 123?", "Take me to the HoD office", "Wheelchair way beku", "Emergency exit yavdu?" or "What is the placement of this college?" | ಹೀಗೆ ಕೇಳಬಹುದು: "ಕ್ಲಾಸ್‌ರೂಮ್ 123 ಎಲ್ಲಿದೆ?", "ಎಚ್‌ಒಡಿ ಕಚೇರಿಗೆ ದಾರಿ ತೋರಿಸಿ", "ವೀಲ್‌ಚೇರ್ ದಾರಿ ಬೇಕು", "ತುರ್ತು ನಿರ್ಗಮನ ಎಲ್ಲಿದೆ?" ಅಥವಾ "ಪ್ಲೇಸ್‌ಮೆಂಟ್ ಎಷ್ಟು ಆಗಿದೆ?" |
+| `voice.help` | You can ask: "Where is classroom A241?", "Take me to the HoD office", "Wheelchair way beku", "Emergency exit yavdu?" or "What is the placement of this college?" | ಹೀಗೆ ಕೇಳಬಹುದು: "ಕ್ಲಾಸ್‌ರೂಮ್ A241 ಎಲ್ಲಿದೆ?", "ಎಚ್‌ಒಡಿ ಕಚೇರಿಗೆ ದಾರಿ ತೋರಿಸಿ", "ವೀಲ್‌ಚೇರ್ ದಾರಿ ಬೇಕು", "ತುರ್ತು ನಿರ್ಗಮನ ಎಲ್ಲಿದೆ?" ಅಥವಾ "ಪ್ಲೇಸ್‌ಮೆಂಟ್ ಎಷ್ಟು ಆಗಿದೆ?" |
 | `voice.unknown` | Sorry, I didn't understand that. Try one of these, or type your question. | ಕ್ಷಮಿಸಿ, ಅರ್ಥವಾಗಲಿಲ್ಲ. ಇವುಗಳಲ್ಲಿ ಒಂದನ್ನು ಪ್ರಯತ್ನಿಸಿ, ಅಥವಾ ಟೈಪ್ ಮಾಡಿ. |
 | `voice.kb.missing` | I don't have verified information about that yet. | ಅದರ ಬಗ್ಗೆ ಪರಿಶೀಲಿತ ಮಾಹಿತಿ ಇನ್ನೂ ನನ್ನ ಬಳಿ ಇಲ್ಲ. |
 
 The microphone error messages (§3.1), the voice notices (§3.4) and the missing-Kannada-voice note (§3.3) are in the same table.
 
-**Worked answers** (start `G_MAIN_ENT`, standard profile, no crowd; distances from `04` §6):
+**Worked answers** (start `G_ENTRANCE`, standard profile, no crowd; distances from `04` §6):
 
 | Utterance | Answer (EN) | Answer (KN) |
 |---|---|---|
-| Where is classroom 123? | Classroom 123 is on the first floor, near the East Staircase, 57 m from you. | ತರಗತಿ ಕೊಠಡಿ 123 — ಮೊದಲ ಮಹಡಿ, ಪೂರ್ವ ಮೆಟ್ಟಿಲು ಹತ್ತಿರ, ನಿಮ್ಮಿಂದ 57 ಮೀಟರ್. |
-| Where is the nearest washroom? | The nearest is Accessible Washroom, on the ground floor, 15 m from you. | ಹತ್ತಿರದದು ಸುಗಮ್ಯ ಶೌಚಾಲಯ — ನೆಲ ಮಹಡಿ, ನಿಮ್ಮಿಂದ 15 ಮೀಟರ್. |
-| CSE lab ellide? | The nearest is Computer Lab 1 - Programming Lab (G21), on the ground floor, 26 m from you. | ಹತ್ತಿರದದು ಕಂಪ್ಯೂಟರ್ ಲ್ಯಾಬ್ 1 – ಪ್ರೋಗ್ರಾಮಿಂಗ್ ಲ್ಯಾಬ್ (G21) — ನೆಲ ಮಹಡಿ, ನಿಮ್ಮಿಂದ 26 ಮೀಟರ್. |
-| Take me to the HoD office | Route to HoD Chamber & CSE Department Office (G02): 26 m, about 1 min. Start at Main Entrance. Go up the 3 steps into Ground Floor Central Lobby. | ವಿಭಾಗ ಮುಖ್ಯಸ್ಥರ ಕೊಠಡಿ ಮತ್ತು ಸಿಎಸ್‌ಇ ವಿಭಾಗ ಕಚೇರಿ (G02) ಕಡೆಗೆ ಮಾರ್ಗ: 26 ಮೀಟರ್, ಸುಮಾರು 1 ನಿಮಿಷ. ಪ್ರಾರಂಭ: ಮುಖ್ಯ ದ್ವಾರ. 3 ಮೆಟ್ಟಿಲು ಹತ್ತಿ — ನೆಲ ಮಹಡಿ ಕೇಂದ್ರ ಲಾಬಿ ಕಡೆಗೆ. |
-| What's on the second floor? | On the second floor: AI & Machine Learning Lab (201), Department Library & Reading Room (221), Refuge Area R-2 (222), Washroom, Project & Research Lab (202) and Classroom 223. | ಎರಡನೇ ಮಹಡಿ: ಎಐ ಮತ್ತು ಮಷೀನ್ ಲರ್ನಿಂಗ್ ಲ್ಯಾಬ್ (201), ವಿಭಾಗ ಗ್ರಂಥಾಲಯ ಮತ್ತು ವಾಚನಾಲಯ (221), ಆಶ್ರಯ ಪ್ರದೇಶ R-2 (222), ಶೌಚಾಲಯ, ಪ್ರಾಜೆಕ್ಟ್ ಮತ್ತು ಸಂಶೋಧನಾ ಲ್ಯಾಬ್ (202) ಮತ್ತು ತರಗತಿ ಕೊಠಡಿ 223. |
-| Where is the library? (no start) | Department Library & Reading Room (221) is on the second floor, near the West Staircase. | ವಿಭಾಗ ಗ್ರಂಥಾಲಯ ಮತ್ತು ವಾಚನಾಲಯ (221) — ಎರಡನೇ ಮಹಡಿ, ಪಶ್ಚಿಮ ಮೆಟ್ಟಿಲು ಹತ್ತಿರ. |
+| Where is classroom A241? | Class Room A241 is on the second floor, near the Staircase A2d, 81 m from you. | ತರಗತಿ ಕೊಠಡಿ A241 — ಎರಡನೇ ಮಹಡಿ, ಮೆಟ್ಟಿಲು A2d ಹತ್ತಿರ, ನಿಮ್ಮಿಂದ 81 ಮೀಟರ್. |
+| Where is the nearest washroom? | The nearest is Gents Toilet – Corr-Ad2, on the second floor, 73 m from you. | ಹತ್ತಿರದದು ಪುರುಷರ ಶೌಚಾಲಯ – Corr-Ad2 — ಎರಡನೇ ಮಹಡಿ, ನಿಮ್ಮಿಂದ 73 ಮೀಟರ್. |
+| Staff room ellide? | The nearest is Staff A238, on the second floor, 64 m from you. | ಹತ್ತಿರದದು ಸಿಬ್ಬಂದಿ ಕೊಠಡಿ A238 — ಎರಡನೇ ಮಹಡಿ, ನಿಮ್ಮಿಂದ 64 ಮೀಟರ್. |
+| Take me to the HoD office | Route to H.O.D A239: 64 m, about 1 min. Start at Ground Entrance – Lift Lobby. Turn left and walk 4 m toward Central Staircase. | ವಿಭಾಗ ಮುಖ್ಯಸ್ಥರ ಕೊಠಡಿ A239 ಕಡೆಗೆ ಮಾರ್ಗ: 64 ಮೀಟರ್, ಸುಮಾರು 1 ನಿಮಿಷ. ಪ್ರಾರಂಭ: ನೆಲ ಮಹಡಿ ಪ್ರವೇಶ – ಲಿಫ್ಟ್ ಲಾಬಿ. ಎಡಕ್ಕೆ ತಿರುಗಿ, ಕೇಂದ್ರ ಮೆಟ್ಟಿಲು ಕಡೆಗೆ 4 ಮೀಟರ್ ನಡೆಯಿರಿ. |
+| What's on the second floor? | On the second floor: Central Library Books Section, Store A242, Class Room A243, Class Room A244, Class Room A241, Ladies Toilet, Gents Toilet, Class Room A245, Staff A246, Staff A240, H.O.D A239, IGNOU, and 19 more. | ಎರಡನೇ ಮಹಡಿ: ಕೇಂದ್ರ ಗ್ರಂಥಾಲಯ, ಉಗ್ರಾಣ A242, ತರಗತಿ ಕೊಠಡಿ A243, ತರಗತಿ ಕೊಠಡಿ A244, ತರಗತಿ ಕೊಠಡಿ A241, ಮಹಿಳೆಯರ ಶೌಚಾಲಯ, ಪುರುಷರ ಶೌಚಾಲಯ, ತರಗತಿ ಕೊಠಡಿ A245, ಸಿಬ್ಬಂದಿ ಕೊಠಡಿ A246, ಸಿಬ್ಬಂದಿ ಕೊಠಡಿ A240, ವಿಭಾಗ ಮುಖ್ಯಸ್ಥರ ಕೊಠಡಿ A239, ಇಗ್ನೋ, ಮತ್ತು ಇನ್ನೂ 19. |
+| Where is the library? (no start) | Central Library Books Section is on the second floor, near the Library Staircase. | ಕೇಂದ್ರ ಗ್ರಂಥಾಲಯ – ಪುಸ್ತಕ ವಿಭಾಗ — ಎರಡನೇ ಮಹಡಿ, ಗ್ರಂಥಾಲಯ ಮೆಟ್ಟಿಲು ಹತ್ತಿರ. |
 
 ### 4.9 Acceptance corpus
 
 #### 4.9.1 The 40-utterance corpus (TC-V-01)
 
-Run with `ctx.start = G_MAIN_ENT`. A row passes when the intent matches and, where given, the target codes (as a set), profile, facet and floor match. Acceptance: at least 34 of 40 (85 %, PRD goal G4). Release target: 40 of 40, which the reference prototype achieves. Tokens are listed so that an implementation can be debugged step by step.
+Run with `ctx.start = G_ENTRANCE`. A row passes when the intent matches and, where given, the target codes (as a set), profile, facet and floor match. Acceptance: at least 34 of 40 (85 %, PRD goal G4). Release target: 40 of 40, which the reference prototype achieves. Tokens are listed so that an implementation can be debugged step by step.
 
 | # | Utterance | Form | Tokens after §4.2–§4.6 | Intent | Target / modifier | Conf. |
 |---|---|---|---|---|---|---|
-| 1 | Where is classroom 123? | EN | `vere is klasrum 123` | `WHERE_IS` | 1F_CR_123 (exact) | 1.00 |
-| 2 | Take me to the HoD office | EN | `take me to te hod ofise` | `NAVIGATE` | G_HOD (exact) | 1.00 |
-| 3 | How do I get to the seminar hall | EN | `hov do i get to te seminar hal` | `NAVIGATE` | G_SEMINAR (exact) | 1.00 |
-| 4 | Navigate to room 223 | EN | `navigate to rum 223` | `NAVIGATE` | 2F_CR_223 (exact) | 1.00 |
-| 5 | Where is the nearest washroom? | EN | `vere is te nearest vasrum` | `WHERE_IS` | G_WC, 1F_WC, 2F_WC (exact) | 1.00 |
-| 6 | Find the library | EN | `find te library` | `WHERE_IS` | 2F_LIBRARY (exact) | 1.00 |
-| 7 | Show me the way to the AI lab | EN | `sov me te vay to te ai lab` | `NAVIGATE` | 2F_LAB_AI (exact) | 1.00 |
-| 8 | I use a wheelchair, route to lab 2 | EN | `i use a vilcair route to lab 2` | `NAVIGATE` | 1F_LAB_2 (exact); profile accessible | 1.00 |
+| 1 | Where is classroom A241? | EN | `vere is klasrum a241` | `WHERE_IS` | 2F_CLASSROOM_A241 (exact) | 1.00 |
+| 2 | Take me to the HoD office | EN | `take me to te hod ofise` | `NAVIGATE` | 2F_HOD_A239 (exact) | 1.00 |
+| 3 | How do I get to the seminar hall | EN | `hov do i get to te seminar hal` | `NAVIGATE` | 2F_ARYABHATA_HALL (exact) | 1.00 |
+| 4 | Navigate to room 245 | EN | `navigate to rum 245` | `NAVIGATE` | 2F_CLASSROOM_A245 (exact) | 1.00 |
+| 5 | Where is the nearest washroom? | EN | `vere is te nearest vasrum` | `WHERE_IS` | 2F_WC_E_GENTS, 2F_WC_E_LADIES, 2F_WC_GENTS, 2F_WC_LADIES, 2F_WC_N_GENTS, 2F_WC_N_LADIES (exact) | 1.00 |
+| 6 | Find the library | EN | `find te library` | `WHERE_IS` | 2F_CENTRAL_LIBRARY (exact) | 1.00 |
+| 7 | Show me the way to the Aryabhata hall | EN | `sov me te vay to te aryabata hal` | `NAVIGATE` | 2F_ARYABHATA_HALL (exact) | 1.00 |
+| 8 | I use a wheelchair, route to room 247 | EN | `i use a vilcair route to rum 247` | `NAVIGATE` | 2F_CLASSROOM_A247_A248 (exact); profile accessible | 1.00 |
 | 9 | Emergency! Where is the exit? | EN | `emergensy vere is te eksit` | `EMERGENCY_EXIT` | — | 1.00 |
 | 10 | There is smoke, get me out | EN | `tere is smoke get me out` | `EMERGENCY_EXIT` | — | 1.00 |
 | 11 | What is the placement of this college? | EN | `vat is te plasement of tis kolege` | `PLACEMENT_INFO` | facet OVERVIEW | 1.00 |
@@ -580,24 +580,24 @@ Run with `ctx.start = G_MAIN_ENT`. A row passes when the intent matches and, whe
 | 18 | Send SOS | EN | `send sos` | `SOS` | — | 1.00 |
 | 19 | Step-free route please | EN | `step fri route please` | `ACCESSIBLE_ON` | profile accessible | 0.90 |
 | 20 | Speak in Kannada | EN | `speak in kanada` | `LANGUAGE_KN` | — | 0.90 |
-| 21 | CSE lab ellide? | Kanglish | `kse lab elide` | `WHERE_IS` | G_LAB_1, 1F_LAB_2, 2F_LAB_AI, 2F_LAB_PROJ (exact) | 1.00 |
-| 22 | HoD room ge route torsi | Kanglish | `hod rum ge route torsi` | `NAVIGATE` | G_HOD (exact) | 1.00 |
+| 21 | A238 ellide? | Kanglish | `a238 elide` | `WHERE_IS` | 2F_STAFF_A238 (room) | 1.00 |
+| 22 | HoD room ge route torsi | Kanglish | `hod rum ge route torsi` | `NAVIGATE` | 2F_HOD_A239 (exact) | 1.00 |
 | 23 | Wheelchair way beku | Kanglish | `vilcair vay beku` | `ACCESSIBLE_ON` | profile accessible | 0.90 |
 | 24 | Emergency exit yavdu? | Kanglish | `emergensy eksit yavdu` | `EMERGENCY_EXIT` | — | 1.00 |
-| 25 | Classroom 123 ge hogbeku | Kanglish | `klasrum 123 ge hogbeku` | `NAVIGATE` | 1F_CR_123 (exact) | 1.00 |
-| 26 | Library elli ide? | Kanglish | `library eli ide` | `WHERE_IS` | 2F_LIBRARY (exact) | 1.00 |
-| 27 | Toilet ellide? | Kanglish | `toilet elide` | `WHERE_IS` | G_WC, 1F_WC, 2F_WC (exact) | 1.00 |
-| 28 | Lift hattira kardukondu hogi | Kanglish | `lift hatira kardukondu hogi` | `NAVIGATE` | G_LIFT, 1F_LIFT, 2F_LIFT (exact) | 1.00 |
+| 25 | Store A 242 ge hogbeku | Kanglish | `store a242 ge hogbeku` | `NAVIGATE` | 2F_STORE_A242 (exact) | 1.00 |
+| 26 | IGNOU elli ide? | Kanglish | `ignou eli ide` | `WHERE_IS` | 2F_IGNOU (exact) | 1.00 |
+| 27 | Ladies toilet ellide? | Kanglish | `ladies toilet elide` | `WHERE_IS` | 2F_WC_E_LADIES, 2F_WC_LADIES, 2F_WC_N_LADIES (exact) | 1.00 |
+| 28 | Lift hattira kardukondu hogi | Kanglish | `lift hatira kardukondu hogi` | `NAVIGATE` | 1F_LIFT, 2F_LIFT, G_LIFT (exact) | 1.00 |
 | 29 | Placement details helu | Kanglish | `plasement details helu` | `PLACEMENT_INFO` | facet OVERVIEW | 1.00 |
 | 30 | Highest package eshtu? | Kanglish | `higest pakage estu` | `PLACEMENT_INFO` | facet HIGHEST | 0.80 |
-| 31 | Modala mahadi alli enide? | Kanglish | `modala mahadi ali enide` | `FLOOR_INFO` | floor 1F | 0.70 |
+| 31 | Eradane mahadi alli enide? | Kanglish | `eradane mahadi ali enide` | `FLOOR_INFO` | floor 2F | 0.70 |
 | 32 | Mettilu beda, lift alli hogona | Kanglish | `metilu beda lift ali hogona` | `ACCESSIBLE_ON` | profile accessible | 1.00 |
 | 33 | Benki ide, horage hogbeku | Kanglish | `benki ide horage hogbeku` | `EMERGENCY_EXIT` | — | 1.00 |
 | 34 | Matte helu | Kanglish | `mate helu` | `REPEAT` | — | 0.90 |
-| 35 | Room number nooru ippattu mooru ellide | Kanglish | `rum number 123 elide` | `WHERE_IS` | 1F_CR_123 (room) | 1.00 |
-| 36 | ಕ್ಲಾಸ್‌ರೂಮ್ ೧೨೩ ಎಲ್ಲಿದೆ? | Kannada | `klasrum 123 elide` | `WHERE_IS` | 1F_CR_123 (exact) | 1.00 |
-| 37 | ಎಚ್‌ಒಡಿ ಕಚೇರಿಗೆ ದಾರಿ ತೋರಿಸಿ | Kannada | `ecodi kacerige dari torisi` | `NAVIGATE` | G_HOD (exact) | 1.00 |
-| 38 | ಹತ್ತಿರದ ಶೌಚಾಲಯ ಎಲ್ಲಿದೆ? | Kannada | `hatirada saucalaya elide` | `WHERE_IS` | G_WC, 1F_WC, 2F_WC (exact) | 1.00 |
+| 35 | Room number innooru nalavattaidu ellide | Kanglish | `rum number 245 elide` | `WHERE_IS` | 2F_CLASSROOM_A245 (room) | 1.00 |
+| 36 | ಕ್ಲಾಸ್‌ರೂಮ್ ೨೪೧ ಎಲ್ಲಿದೆ? | Kannada | `klasrum 241 elide` | `WHERE_IS` | 2F_CLASSROOM_A241 (room) | 1.00 |
+| 37 | ಎಚ್‌ಒಡಿ ಕಚೇರಿಗೆ ದಾರಿ ತೋರಿಸಿ | Kannada | `ecodi kacerige dari torisi` | `NAVIGATE` | 2F_HOD_A239 (exact) | 1.00 |
+| 38 | ಹತ್ತಿರದ ಶೌಚಾಲಯ ಎಲ್ಲಿದೆ? | Kannada | `hatirada saucalaya elide` | `WHERE_IS` | 2F_WC_E_GENTS, 2F_WC_E_LADIES, 2F_WC_GENTS, 2F_WC_LADIES, 2F_WC_N_GENTS, 2F_WC_N_LADIES (exact) | 1.00 |
 | 39 | ತುರ್ತು ನಿರ್ಗಮನ ಎಲ್ಲಿದೆ? | Kannada | `turtu nirgamana elide` | `EMERGENCY_EXIT` | — | 1.00 |
 | 40 | ಪ್ಲೇಸ್‌ಮೆಂಟ್ ಎಷ್ಟು ಆಗಿದೆ? | Kannada | `plesment estu agide` | `PLACEMENT_INFO` | facet OVERVIEW | 1.00 |
 
@@ -607,42 +607,42 @@ These cases protect the rules that the corpus alone does not exercise: R1 with a
 
 | # | Input | Context | Expected |
 |---|---|---|---|
-| S1 | Where is the west exit? | — | `WHERE_IS` `G_EXIT_W` (no emergency word, so not R1) |
+| S1 | Where is the east exit? | — | `WHERE_IS` `G_EXIT_STAIRS_E` (no emergency word, so not R1) |
 | S2 | Where is the fire exit? | — | `EMERGENCY_EXIT` (R1) |
 | S3 | wheelchair, there is a fire | — | `EMERGENCY_EXIT`, profile accessible (R1 + R5) |
 | S4 | Where is the first floor? | — | `WHERE_IS`, floor 1F, no target (floor phrase is not a place) |
-| S5 | take the lift to the library | — | `NAVIGATE` `2F_LIBRARY`, profile accessible |
-| S6 | Library ge lift alli hogona | — | `NAVIGATE` `2F_LIBRARY`, profile accessible (R6) |
-| S7 | G 21 | start `G_MAIN_ENT` | `NAVIGATE` `G_LAB_1` (room) |
-| S8 | one twenty three | start `G_MAIN_ENT` | `NAVIGATE` `1F_CR_123` (room) |
-| S9 | lab | — | `WHERE_IS`, the four labs (R4, no start) |
-| S10 | lab | start `G_MAIN_ENT` | `NAVIGATE`, the four labs (R4, start known) |
-| S11 | ಇನ್ನೂರ ಇಪ್ಪತ್ಮೂರು ಎಲ್ಲಿದೆ | — | `WHERE_IS` `2F_CR_223` (oblique hundreds + sandhi) |
-| S12 | east staircase ellide | — | `WHERE_IS` `G_STAIR_E`, `1F_STAIR_E`, `2F_STAIR_E` |
+| S5 | take the lift to the seminar hall | — | `NAVIGATE` `2F_ARYABHATA_HALL`, profile accessible |
+| S6 | Library ge lift alli hogona | — | `NAVIGATE` `2F_CENTRAL_LIBRARY`, profile accessible (R6) |
+| S7 | A 241 | start `G_ENTRANCE` | `NAVIGATE` `2F_CLASSROOM_A241` (room; prefix join "A 241") |
+| S8 | two forty seven | start `G_ENTRANCE` | `NAVIGATE` `2F_CLASSROOM_A247_A248` (room; digits-only key 247) |
+| S9 | staff room | — | `WHERE_IS`, the four staff rooms (R4, no start) |
+| S10 | staff room | start `G_ENTRANCE` | `NAVIGATE`, the four staff rooms (R4, start known) |
+| S11 | ಇನ್ನೂರ ನಲವತ್ತೆಂಟು ಎಲ್ಲಿದೆ | — | `WHERE_IS` `2F_CLASSROOM_A247_A248` (oblique hundreds + sandhi → 248) |
+| S12 | central staircase ellide | — | `WHERE_IS` `2F_STAIRS_C` |
 | S13 | who is the dean | — | `PLACEMENT_INFO`, facet CONTACT |
 | S14 | What is the average package | — | `PLACEMENT_INFO`, facet AVERAGE |
-| S15 | HoD yelliddare | — | `WHERE_IS` `G_HOD` ("ye" rule + ಎಲ್ಲಿದ್ದಾರೆ) |
-| S16 | ಲೈಬ್ರರಿ ಎಲ್ಲಿದೆ | — | `WHERE_IS` `2F_LIBRARY` (loanword alias) |
-| S17 | ಎಐ ಲ್ಯಾಬ್ ಎಲ್ಲಿದೆ | — | `WHERE_IS` `2F_LAB_AI` (not all four labs) |
-| S18 | ಸಿಎಸ್‌ಇ ಆಫೀಸ್ ಎಲ್ಲಿದೆ | — | `WHERE_IS` `G_HOD` |
-| S19 | ಫ್ಯಾಕಲ್ಟಿ ರೂಮ್ ಎಲ್ಲಿದೆ | — | `WHERE_IS` `G_FACULTY` |
-| S20 | ಸಿಎಸ್‌ಇ ಲ್ಯಾಬ್ ಎಲ್ಲಿದೆ | — | `WHERE_IS`, the four labs (kn-IN form of corpus 21) |
-| S21 | ಎಚ್‌ಒಡಿ ರೂಮ್ ಗೆ ರೂಟ್ ತೋರಿಸಿ | — | `NAVIGATE` `G_HOD` (kn-IN form of corpus 22) |
+| S15 | HoD yelliddare | — | `WHERE_IS` `2F_HOD_A239` ("ye" rule + ಎಲ್ಲಿದ್ದಾರೆ) |
+| S16 | ಲೈಬ್ರರಿ ಎಲ್ಲಿದೆ | — | `WHERE_IS` `2F_CENTRAL_LIBRARY` (loanword alias) |
+| S17 | ಆರ್ಯಭಟ ಹಾಲ್ ಎಲ್ಲಿದೆ | — | `WHERE_IS` `2F_ARYABHATA_HALL` (Kannada-script alias) |
+| S18 | ಸಿಎಸ್‌ಇ ಆಫೀಸ್ ಎಲ್ಲಿದೆ | — | `WHERE_IS` `2F_HOD_A239` |
+| S19 | ಸ್ಟಾಫ್ ರೂಮ್ ಎಲ್ಲಿದೆ | — | `WHERE_IS`, the four staff rooms (loanword alias) |
+| S20 | ಡ್ರಾಯಿಂಗ್ ಹಾಲ್ ಎಲ್ಲಿದೆ | — | `WHERE_IS` `2F_DRAWING_HALL` |
+| S21 | ಎಚ್‌ಒಡಿ ರೂಮ್ ಗೆ ರೂಟ್ ತೋರಿಸಿ | — | `NAVIGATE` `2F_HOD_A239` (kn-IN form of corpus 22) |
 | S22 | ವೀಲ್‌ಚೇರ್ ದಾರಿ ಬೇಕು | — | `ACCESSIBLE_ON` (the `voice.help` example) |
 | S23 | ಎಮರ್ಜೆನ್ಸಿ ಎಕ್ಸಿಟ್ ಯಾವುದು | — | `EMERGENCY_EXIT` (kn-IN form of corpus 24) |
 | S24 | ಹೈಯೆಸ್ಟ್ ಪ್ಯಾಕೇಜ್ ಎಷ್ಟು | — | `PLACEMENT_INFO`, facet HIGHEST |
 | S25 | ಮುಂದಿನ ಹಂತ | — | `NEXT_STEP` |
 | S26 | ರಿಪೀಟ್ | — | `REPEAT` |
 | S27 | blah blah | — | `UNKNOWN` |
-| S28 | take me there | start `G_MAIN_ENT`, last target `2F_LIBRARY` 30 s ago | `NAVIGATE` `2F_LIBRARY`, match `context`, anaphora true |
+| S28 | take me there | start `G_ENTRANCE`, last target `2F_CENTRAL_LIBRARY` 30 s ago | `NAVIGATE` `2F_CENTRAL_LIBRARY`, match `context`, anaphora true |
 | S29 | take me there | same, 130 s ago | `NAVIGATE`, no target (answers `voice.nav.no_target`) |
-| S30 | alternatives ["where is the lap", "where is the lab"] | start `G_MAIN_ENT` | alternative 2: `WHERE_IS`, the four labs (R8) |
+| S30 | alternatives ["where is the lap top", "where is the library"] | start `G_ENTRANCE` | alternative 2: `WHERE_IS` `2F_CENTRAL_LIBRARY` (R8) |
 | S31 | alternatives ["where is the first floor", "where is the fire floor"] | — | alternative 1: `WHERE_IS`, floor 1F (R8; not an emergency) |
 | S32 | ಸಹಾಯ | — | `HELP` (in emergency mode the controller treats it as `SOS`, §4.1) |
 | S33 | Kannada | — | `LANGUAGE_KN` |
 | S34 | ಸಹಾಯ ಮಾಡಿ | — | `SOS` (the two-token phrase is matched before the one-token `HELP` phrase) |
 
-**Performance (TC-V-11).** In 2,000 timed parses of the corpus on the development container (Node 22, 262 index entries), the prototype took a median of 0.81 ms, a 95th percentile of 2.5 ms and a maximum of 5.0 ms per utterance. The budget on a mid-range phone is 50 ms per utterance, including place resolution.
+**Performance (TC-V-11).** In 2,000 timed parses of the corpus on the development container (Node 22, dataset 2.0.0 with 436 index entries), the parser took a median of 2.2 ms, a 95th percentile of 7.1 ms and a maximum of 11.8 ms per utterance. The budget on a mid-range phone is 50 ms per utterance, including place resolution.
 
 ## 5. Knowledge base (`data/knowledge-base.json`)
 
@@ -662,7 +662,7 @@ These cases protect the rules that the corpus alone does not exercise: R1 with a
 | Field | Type | Rule |
 |---|---|---|
 | `schema` | `"bw-kb/1"` | Required. Any other value: the loader rejects the file and the assistant answers `voice.kb.missing` for every knowledge intent |
-| `version` | string | Content version, e.g. `"2026.12.12-1"`, shown in the "About voice" dialog |
+| `version` | string | Content version, e.g. `"2026.12.22-1"`, shown in the "About voice" dialog |
 | `building_id` | string | `CSE_BLOCK`. Future buildings have their own entries (`08` §9) |
 | `provenance` | map id → Source | At least one source |
 | `entries` | Entry[] | At least one entry. `id` values are unique |
@@ -719,7 +719,7 @@ The card shows the title, the answer, the fact table and the provenance line. Be
 ```json
 {
   "schema": "bw-kb/1",
-  "version": "2026.12.12-1",
+  "version": "2026.12.22-1",
   "building_id": "CSE_BLOCK",
   "provenance": {
     "TP2026": {
@@ -757,10 +757,10 @@ The card shows the title, the answer, the fact table and the provenance line. Be
       "intent": "CAMPUS_INFO",
       "facet": null,
       "source": "PROJECT_DOCS",
-      "title_en": "About the CSE Block",
-      "title_kn": "ಸಿಎಸ್‌ಇ ಬ್ಲಾಕ್ ಬಗ್ಗೆ",
-      "answer_en": "CSE Block, Bapuji Institute of Engineering and Technology (BIET), Davangere. It houses the Department of Computer Science and Engineering.",
-      "answer_kn": "ಸಿಎಸ್‌ಇ ಬ್ಲಾಕ್, ಬಾಪೂಜಿ ಇಂಜಿನಿಯರಿಂಗ್ ಮತ್ತು ತಂತ್ರಜ್ಞಾನ ಸಂಸ್ಥೆ (ಬಿಐಇಟಿ), ದಾವಣಗೆರೆ. ಇಲ್ಲಿ ಕಂಪ್ಯೂಟರ್ ಸೈನ್ಸ್ ಮತ್ತು ಎಂಜಿನಿಯರಿಂಗ್ ವಿಭಾಗವಿದೆ.",
+      "title_en": "About the CSE department",
+      "title_kn": "ಸಿಎಸ್‌ಇ ವಿಭಾಗದ ಬಗ್ಗೆ",
+      "answer_en": "Department of Computer Science and Engineering, Bapuji Institute of Engineering and Technology (BIET), Davangere. It is on the second floor of the Administrative Block.",
+      "answer_kn": "ಕಂಪ್ಯೂಟರ್ ಸೈನ್ಸ್ ಮತ್ತು ಎಂಜಿನಿಯರಿಂಗ್ ವಿಭಾಗ, ಬಾಪೂಜಿ ಇಂಜಿನಿಯರಿಂಗ್ ಮತ್ತು ತಂತ್ರಜ್ಞಾನ ಸಂಸ್ಥೆ (ಬಿಐಇಟಿ), ದಾವಣಗೆರೆ. ಇದು ಆಡಳಿತ ಕಟ್ಟಡದ ಎರಡನೇ ಮಹಡಿಯಲ್ಲಿದೆ.",
       "append_floor_lists": true
     },
     {
@@ -949,7 +949,7 @@ The saturation count replaces `capacity_persons` for the webcam, because a lapto
 
 ### 6.6 Publishing the density (what leaves the device)
 
-The zone `<select>` chooses the feed (default `CAM-02`). While the counter runs, that feed's slider is disabled and its source chip reads "Webcam AI".
+The zone `<select>` chooses the feed (default `CAM-01`). While the counter runs, that feed's slider is disabled and its source chip reads "Webcam AI".
 
 | Scope | Where ρ goes | Rule |
 |---|---|---|
@@ -965,7 +965,7 @@ Frames, images, boxes and counts per frame never leave the browser (V6, FR-C-06)
 | Event | Behaviour |
 |---|---|
 | Start | Snapshot the feed's value before the webcam: the `sim` value (or "none") in simulation scope, or `{ crowd_density, source }` from the last status in live scope |
-| Drawer closed | The counter keeps running. A chip stays on the map, "Webcam AI on · CAM-02 · 60%" (KN: "ವೆಬ್‌ಕ್ಯಾಮ್ AI ಚಾಲನೆಯಲ್ಲಿದೆ · CAM-02 · 60%"), with a **Stop** button (`05` §7.3.12) |
+| Drawer closed | The counter keeps running. A chip stays on the map, "Webcam AI on · CAM-01 · 60%" (KN: "ವೆಬ್‌ಕ್ಯಾಮ್ AI ಚಾಲನೆಯಲ್ಲಿದೆ · CAM-01 · 60%"), with a **Stop** button (`05` §7.3.12) |
 | Zone changed while running | Restore the old feed, then snapshot the new one |
 | Scope changed while running | Stop, then the user starts again in the new scope |
 | Stop (button, chip, 30 s hidden, track ended) | Release the camera and restore the snapshot. Simulation: put back the old `sim` value, or delete it. Live: `PUT` the old `crowd_density` with its old `source`, but only if the feed's latest source is still `WEBCAM_AI`, so a change made meanwhile by someone else is not overwritten |
@@ -1000,17 +1000,17 @@ Frames, images, boxes and counts per frame never leave the browser (V6, FR-C-06)
 
 Each feed covers fixed edges (`03` §5.9). An edge covered by a feed with density ρ costs `d × (1 + 1.5ρ)` (`04` §6.3). The verified examples in `04` §6.9 are the reference:
 
-| Situation (`G_MAIN_ENT → 2F_LAB_AI`, standard) | Chosen path | distance_m | cost |
+| Situation (`G_ENTRANCE → 2F_CLASSROOM_A245`, standard) | Chosen path | distance_m | cost |
 |---|---|---|---|
-| All feeds 0 | Main Staircase A | 75.3 | 75.3 |
-| CAM-02 = 0.8 | West Staircase | 84.9 | 84.9 |
-| CAM-02 = 0.8, CAM-03 = 0.8 | Lift | 95.7 | 95.7 |
+| All feeds 0 | Central Staircase | 91 | 91 |
+| CAM-01 = 0.8 | Staircase A2d (outdoor link) | 106.3 | 106.3 |
+| CAM-01 = 0.8, CAM-04 = 0.8 | Staircase A2d (outdoor link) | 106.3 | 128.38 |
 
-When no alternative is cheaper, the route stays and warns. `1F_CR_101 → 1F_CR_123` crosses the 1F central corridor (CAM-04) whatever the density: 36.0 m, cost 36.0 at ρ = 0, 69.12 at ρ = 0.8 and 77.4 at ρ = 1.0. The response carries `CROWD_HEAVY_ON_ROUTE`, and the summary card shows the chip "Crowded on route" (`05` §7.3.3).
+When no alternative is cheaper, the route stays and warns. `2F_DRAWING_HALL → 2F_CLASSROOM_A244` crosses Corr-Ad2 (CAM-01) whatever the density: 108.2 m, cost 108.2 at ρ = 0, 131.72 at ρ = 0.8 and 137.6 at ρ = 1.0. The response carries `CROWD_HEAVY_ON_ROUTE`, and the summary card shows the chip "Crowded on route" (`05` §7.3.3).
 
 ### 7.3 Reroute hysteresis
 
-Without hysteresis, a density near a crossover (ρ ≈ 0.178 for CAM-02, `04` §6.9) would flip the route back and forth with every small change from the webcam or a slider. So an active route changes only when the change is clearly worth it.
+Without hysteresis, a density near a crossover (ρ ≈ 0.520 for CAM-01, `04` §6.9) would flip the route back and forth with every small change from the webcam or a slider. So an active route changes only when the change is clearly worth it.
 
 **When the rule applies.** Recomputations caused by a state change: a poll with a new `state_version`, a slider, the webcam, a hazard toggle. A new destination, a new start (QR scan), a profile change, or entering emergency mode always takes the new optimal path.
 
@@ -1037,26 +1037,26 @@ Reason CROWD applies when any feed on `P_cur` has ρ > 0, and names the feed wit
 
 A status change shows no reroute toast: the shelter card and the route card simply replace each other (`05` §7.3.9).
 
-`{element}` is the short name of the blocked node, or of the blocked edge's nearer endpoint. `{zone}` is the feed's `name` (`name_kn` in Kannada when present) without a trailing parenthetical, e.g. "Main Staircase A Core".
+`{element}` is the short name of the blocked node, or of the blocked edge's nearer endpoint. `{zone}` is the feed's `name` (`name_kn` in Kannada when present) without a trailing parenthetical, e.g. "2F — 10'0" Wide Corridor Corr-Ad2".
 
-**Effect on the reference case** (`G_MAIN_ENT → 2F_LAB_AI`; Stair A path cost `75.3 + 54ρ`, West path cost 84.9):
+**Effect on the reference case** (`G_ENTRANCE → 2F_CLASSROOM_A245`; Central Staircase path cost `91 + 29.4ρ`, Staircase A2d path cost 106.3):
 
-| CAM-02 slider | Stair A cost | On Stair A | On West |
+| CAM-01 slider | Central cost | On Central Staircase | On Staircase A2d |
 |---|---|---|---|
-| 0 % | 75.3 | stay | switch to Stair A (FASTER, −10 m) |
-| 10 % | 80.7 | stay | switch to Stair A |
-| 15 % | 83.4 | stay | stay |
-| 20 % | 86.1 | stay | stay |
-| 25 % | 88.8 | switch to West (CROWD, +10 m) | stay |
-| 80 % | 118.5 | switch to West | stay |
+| 0 % | 91 | stay | switch to Central (FASTER, −15 m) |
+| 40 % | 102.76 | stay | switch to Central |
+| 45 % | 104.23 | stay | stay |
+| 60 % | 108.64 | stay | stay |
+| 65 % | 110.11 | switch to A2d (CROWD, +15 m) | stay |
+| 80 % | 114.52 | switch to A2d | stay |
 
-The exact band is 0.131 < ρ < 0.226: inside it, the route that is already shown stays. TC-C-02 (CAM-02 = 0.8) is unaffected: 84.9 ≤ 118.5 − 3.56.
+The exact band is 0.412 < ρ < 0.632: inside it, the route that is already shown stays. TC-C-02 (CAM-01 = 0.8) is unaffected: 106.3 ≤ 114.52 − 3.44.
 
 ### 7.4 Hazards
 
 | Rule | Behaviour |
 |---|---|
-| Presets | The 12 presets of `03` §9 as toggle chips. A preset sets or clears all of its edges and nodes |
+| Presets | The 11 presets of `03` §9 as toggle chips. A preset sets or clears all of its edges and nodes |
 | Map editing | `05` §7.3.4 |
 | Simulation scope | Changes go to `sim.blocked_edges` / `sim.blocked_nodes` at once and affect only this browser. The live incident banner does not appear for simulated hazards; a presenter starts the evacuation with **EMERGENCY EXIT** |
 | Live scope | Staged, then published with `PUT /api/hazards` after confirmation (`05` §7.3.4). A `FIRE` or `SMOKE` hazard sets `incident.active`, and every client shows the incident banner with **Evacuate now** (`04` §4.9) |
@@ -1077,19 +1077,19 @@ A CCTV analytics system (for example an NVR people-counting module) can drive th
 
 These scripts use only verified numbers (`04` §6.9, §7.7). Each one is a scripted acceptance check in `07`: D1 → TC-C-02, D2 → TC-C-03, D3 → TC-C-04, D4 → TC-E-03, D5 → TC-E-05, D6 → TC-E-06, D7 → TC-V-03.
 
-**D1 — Crowd reroute (J4).** Open `navigator.html?qr=G_MAIN_ENT`. Choose "AI & Machine Learning Lab (201)": the route goes via Main Staircase A, 75 m. Open **CCTV & Hazards** and set CAM-02 to 80 %: the toast reads "Rerouted: crowd at Main Staircase A Core. Via West Staircase, +10 m", and the route is 85 m. Set CAM-03 to 80 %: the toast names the G West Corridor, and the route goes via the Lift, 96 m. **Reset simulation** brings back the 75 m route.
+**D1 — Crowd reroute (J4).** Open `navigator.html?qr=G_ENTRANCE`. Choose "Class Room A245": the route goes up the Central Staircase, 91 m. Open **CCTV & Hazards** and set CAM-01 to 80 %: the toast reads "Rerouted: crowd at 2F — 10'0" Wide Corridor Corr-Ad2", +15 m, and the route now walks outside to Staircase A2d and up it, 106 m. **Reset simulation** restores the Central Staircase route.
 
-**D2 — No flip-flop.** From D1's start, move CAM-02 to 20 %: the route stays on Main Staircase A. At 25 % it switches to the West Staircase. Back at 15 % it stays on the West Staircase. At 10 % it returns to Main Staircase A ("a faster route is clear", −10 m).
+**D2 — No flip-flop.** From D1's start, move CAM-01 to 60 %: the route stays on the Central Staircase. At 65 % it switches to Staircase A2d. Back at 45 % it stays on Staircase A2d. At 40 % it returns to the Central Staircase ("a faster route is clear", −15 m).
 
-**D3 — Webcam.** Start webcam AI with zone CAM-02 and saturation 5. With four people in view, the smoothed count settles near 4, ρ near 80 %, and the route of D1 changes as with the slider. **Stop** restores CAM-02 to its earlier value, and the route returns.
+**D3 — Webcam.** Start webcam AI with zone CAM-01 and saturation 5. With four people in view, the smoothed count settles near 4, ρ near 80 %, and the route of D1 changes as with the slider. **Stop** restores CAM-01 to its earlier value, and the route returns.
 
-**D4 — Fire drill.** Open `navigator.html?from=2F_LAB_AI` (a room, not a QR anchor, so the start is set with `from`) and press **EMERGENCY EXIT**: West Fire Exit, 54 m. Toggle **Smoke — West Staircase**: the evacuation changes at once to the Main Entrance via Main Staircase A, 75 m. Set CAM-02 to 100 %: it changes to the East Fire Exit, 82 m.
+**D4 — Fire drill.** Open `navigator.html?from=2F_CLASSROOM_A247_A248` (a room, not a QR anchor, so the start is set with `from`) and press **EMERGENCY EXIT**: Central Staircase (ground exit), 55 m. Toggle **Smoke — Central Staircase (by the Lift)**: the evacuation changes at once to Staircase A2d (ground exit), 82 m. Also toggle **Smoke — Staircase A2d (south-west)**: it changes to the East Staircase (ground exit), 92 m, crossing the four steps east of the H.O.D suite.
 
-**D5 — No safe route.** From `2F_LAB_AI`, toggle **Drill: all stairs 2F→1F blocked** and press **EMERGENCY EXIT**: the shelter card shows "Go to Refuge Area R-2 (Room 222)", 22 m. Press **Send SOS**: the result shows a reference `SOS-YYMMDD-XXXX`. In live scope the alert appears in the rescue queue.
+**D5 — No safe route.** From `2F_CLASSROOM_A247_A248`, toggle **Drill — All 2F Stairs Blocked** and press **EMERGENCY EXIT**: the shelter card shows "Go to Designated Wait Point – Corr-Ad1 (pending Gate A4 sign-off)", 19 m. Press **Send SOS**: the result shows a reference `SOS-YYMMDD-XXXX`. In live scope the alert appears in the rescue queue.
 
-**D6 — Step-free evacuation.** Open `navigator.html?from=1F_CR_123&profile=accessible` and press **EMERGENCY EXIT**: `NO_SAFE_ROUTE` with reason "No step-free exit is reachable from here", and the route to Refuge Area R-1 (Room 122), 22 m.
+**D6 — Step-free evacuation.** Open `navigator.html?from=2F_CLASSROOM_A245&profile=accessible` and press **EMERGENCY EXIT**: `NO_SAFE_ROUTE` with reason "No step-free exit is reachable from here", and the route to the Designated Wait Point, 50 m.
 
-**D7 — Voice in two languages.** With the start at `G_MAIN_ENT`, ask "HoD room ge route torsi": the route to the HoD Chamber, 26 m. Switch the UI to Kannada and ask "ಲೈಬ್ರರಿ ಎಲ್ಲಿದೆ?": the card reads "ವಿಭಾಗ ಗ್ರಂಥಾಲಯ ಮತ್ತು ವಾಚನಾಲಯ (221) — ಎರಡನೇ ಮಹಡಿ, ಪಶ್ಚಿಮ ಮೆಟ್ಟಿಲು ಹತ್ತಿರ, ನಿಮ್ಮಿಂದ 75 ಮೀಟರ್." Finally ask "Emergency exit yavdu?": emergency mode starts and speaks its first step.
+**D7 — Voice in two languages.** With the start at `G_ENTRANCE`, ask "HoD room ge route torsi": the route to H.O.D A239, 64 m. Switch the UI to Kannada and ask "ಲೈಬ್ರರಿ ಎಲ್ಲಿದೆ?": the card reads "ಕೇಂದ್ರ ಗ್ರಂಥಾಲಯ – ಪುಸ್ತಕ ವಿಭಾಗ — ಎರಡನೇ ಮಹಡಿ, ಗ್ರಂಥಾಲಯ ಮೆಟ್ಟಿಲು ಹತ್ತಿರ, ನಿಮ್ಮಿಂದ 103 ಮೀಟರ್.".
 
 ## 8. Test hooks and diagnostics
 

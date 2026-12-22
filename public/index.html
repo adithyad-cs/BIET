@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>BIET CSE Smart Indoor Wayfinding</title>
-  <meta name="description" content="Indoor navigation and safe emergency routes for the BIET Davangere CSE Block: QR-verified positioning, step-free routes and bilingual voice guidance.">
+  <meta name="description" content="Indoor navigation and safe emergency routes for the CSE floor of the BIET Davangere Administrative Block: QR-verified positioning, step-free routes and bilingual voice guidance.">
   <link rel="manifest" href="/manifest.json">
   <meta name="theme-color" content="#0F172A">
   <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
@@ -45,22 +45,21 @@
       </div>
       <div class="hero__inner">
         <div class="hero__copy">
-          <h1 id="hero-title" class="hero__title" data-i18n="land.title">Find any room in the CSE Block.</h1>
-          <p class="hero__lead" data-i18n="land.lead">Search a lab, classroom or office and get step-by-step directions — or the safest way out.</p>
+          <h1 id="hero-title" class="hero__title" data-i18n="land.title">Find any room on the CSE floor.</h1>
+          <p class="hero__lead" data-i18n="land.lead">Search a classroom, staff room or hall on the second floor of the Administrative Block and get step-by-step directions — or the safest way out.</p>
 
           <form class="find" id="find" role="search" action="/navigator.html" method="get" autocomplete="off">
-            <label class="visually-hidden" for="find-input" data-i18n="land.search_label">Search a room, lab or office</label>
+            <label class="visually-hidden" for="find-input" data-i18n="land.search_label">Search a room, office or hall</label>
             <div class="find__field">
               <svg class="icon find__icon" aria-hidden="true"><use href="#i-search"/></svg>
               <input id="find-input" class="find__input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="find-list"
-                     enterkeyhint="search" spellcheck="false" data-i18n-attr="placeholder:land.search_placeholder" placeholder="Try “AI lab”, “HoD” or “201”">
+                     enterkeyhint="search" spellcheck="false" data-i18n-attr="placeholder:land.search_placeholder" placeholder="Try “A245”, “HoD” or “Aryabhata”">
             </div>
             <ul class="find__list" id="find-list" role="listbox" hidden data-i18n-attr="aria-label:land.results" aria-label="Matching rooms"></ul>
             <p class="find__empty" id="find-empty" hidden data-i18n="land.no_match">No room matches that. Try a room number.</p>
           </form>
 
           <div class="cats surface-dark" role="group" aria-labelledby="hero-title">
-            <button type="button" class="chip" data-cat="LAB"><span data-i18n="legend.labs">Labs</span></button>
             <button type="button" class="chip" data-cat="CLASSROOM HALL"><span data-i18n="legend.classrooms">Classrooms &amp; halls</span></button>
             <button type="button" class="chip" data-cat="OFFICE LIBRARY"><span data-i18n="legend.offices">Offices &amp; library</span></button>
             <button type="button" class="chip" data-cat="AMENITY"><span data-i18n="legend.washrooms">Washrooms</span></button>
@@ -71,7 +70,7 @@
         <section class="preview" aria-labelledby="preview-title">
           <header class="preview__head">
             <p class="overline" data-i18n="preview.overline">LIVE PREVIEW</p>
-            <h2 id="preview-title" class="preview__title" data-i18n="preview.title">Routes from the Main Entrance</h2>
+            <h2 id="preview-title" class="preview__title" data-i18n="preview.title">Routes from the Ground Entrance</h2>
           </header>
           <div class="preview__stage" id="preview-stage"></div>
           <p class="preview__route tabular" id="preview-route"></p>
@@ -86,8 +85,8 @@
     <section class="explore" id="floors" aria-labelledby="explore-title">
       <div class="section-inner">
         <header class="section-head">
-          <h2 id="explore-title" data-i18n="explore.title">Explore the CSE Block</h2>
-          <p class="section-lead" data-i18n="explore.lead">Three floors, one connected map. Select a floor to see what is on it.</p>
+          <h2 id="explore-title" data-i18n="explore.title">Explore the Administrative Block</h2>
+          <p class="section-lead" data-i18n="explore.lead">The second floor is drawn from the official CAD plan (Adm-2Flr). The ground and first floors show only the staircases and the lift until their CAD arrives.</p>
         </header>
         <div class="explore__grid">
           <div class="explore__stack" id="stack" aria-hidden="true"></div>
@@ -110,12 +109,12 @@
           <li class="bento__card" data-accent="access">
             <span class="bento__icon" aria-hidden="true"><svg class="icon"><use href="#i-wheelchair"/></svg></span>
             <h3 data-i18n="land.f1.title">Step-free when you need it</h3>
-            <p data-i18n="land.f1.body">Switch to step-free and the route uses the lift and the foyer ramp, never a stair.</p>
+            <p data-i18n="land.f1.body">Switch to step-free and the route uses the lift, never a stair or a step — and it tells you which rooms sit behind steps.</p>
           </li>
           <li class="bento__card" data-accent="route">
             <span class="bento__icon" aria-hidden="true"><svg class="icon"><use href="#i-mic"/></svg></span>
             <h3 data-i18n="land.f2.title">Ask in English or ಕನ್ನಡ</h3>
-            <p data-i18n="land.f2.body">Say “Where is the AI lab?” or “CSE lab ellide?” and hear the way spoken back.</p>
+            <p data-i18n="land.f2.body">Say “Where is A245?” or “Staff room ellide?” and hear the way spoken back.</p>
           </li>
           <li class="bento__card" data-accent="exit">
             <span class="bento__icon" aria-hidden="true"><svg class="icon"><use href="#i-exit-run"/></svg></span>
@@ -151,8 +150,9 @@
       </nav>
     </div>
     <div class="section-inner footer__bottom caption muted">
-      <p id="footer-reference" hidden data-i18n="footer.reference">Floor plans are a reference model pending site survey.</p>
+      <p id="footer-reference" hidden data-i18n="footer.reference">Second floor from the CAD drawing Adm-2Flr.pdf; ground and first floor CAD, east-wing room numbers and safety sign-offs pending verification.</p>
       <p data-i18n="footer.staff">In a real emergency, follow staff instructions and posted signage.</p>
+      <p id="footer-version" class="tabular">v2.0.0</p>
     </div>
   </footer>
 

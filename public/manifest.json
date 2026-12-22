@@ -2,7 +2,7 @@
   "id": "/navigator.html",
   "name": "BIET CSE Smart Indoor Wayfinding",
   "short_name": "Wayfinding",
-  "description": "Indoor navigation and safe emergency routes for the BIET Davangere CSE Block.",
+  "description": "Indoor navigation and safe emergency routes for the CSE floor of the BIET Davangere Administrative Block.",
   "lang": "en",
   "dir": "ltr",
   "start_url": "/navigator.html?source=pwa",

@@ -1,14 +1,14 @@
 # Smart Indoor Wayfinding and Safe Emergency Route Planning
 
-BIET Davangere · Department of Computer Science & Engineering · CSE Block (ground, first and second floors).
+BIET Davangere · Department of Computer Science & Engineering · Administrative Block, second floor (from the CAD drawing `Adm-2Flr.pdf`; the ground and first floors are stair/lift pass-throughs until their CAD arrives).
 
-A web app for finding your way inside the CSE Block and for leaving it safely in an emergency:
+A web app for finding your way on the CSE floor of the Administrative Block and for leaving it safely in an emergency:
 
-- **QR-verified positioning.** 26 printed plaques; scanning one opens the navigator at that spot.
+- **QR-verified positioning.** 33 printed plaques; scanning one opens the navigator at that spot.
 - **Step-free and crowd-aware routes.** Crowd density changes route costs as `d × (1 + 1.5ρ)`.
 - **Bilingual guidance.** Turn-by-turn steps and a voice assistant in English and ಕನ್ನಡ.
 - **Live hazards and webcam crowd counting.** The webcam count runs in the browser; video never leaves the device.
-- **Emergency mode.** Exits, refuge areas, shelter-in-place guidance and SOS alerts, which are queued while offline.
+- **Emergency mode.** Exits, a designated wait point, shelter-in-place guidance and SOS alerts, which are queued while offline.
 
 The approved specification lives in [`docs/`](docs/) (`01_PRD.md` … `08_DEPLOYMENT_AND_SCALING.md`). Code follows those documents. Any change to behaviour is made in the documents first, then in the code.
 
@@ -56,13 +56,13 @@ Start the server with an admin key (above) to use live scope. Every demo also wo
 
 | Demo | Steps | Expected |
 |---|---|---|
-| D1 Crowd reroute | Open `/navigator.html?qr=G_MAIN_ENT`, search "201" and choose AI & Machine Learning Lab. Open **CCTV & Hazards**, set CAM-02 to 80 %, then set CAM-03 to 80 %. Finally press **Reset simulation** | 75 m via Main Staircase A. Then "Rerouted: crowd at Main Staircase A Core. Via West Staircase, +10 m" (85 m). Then via the Lift (96 m). Reset returns the 75 m route |
-| D2 No flip-flop | Same start. Set CAM-02 to 20 %, then 25 %, 15 % and 10 % | Stays at 20 %; switches to the West Staircase at 25 %; stays at 15 %; returns at 10 % ("a faster route is clear", −10 m) |
-| D3 Webcam | In **CCTV & Hazards**, choose **Start webcam AI** (zone CAM-02, saturation 5) with four people in view; then **Stop** | ρ settles near 80 % and the D1 reroute happens. **Stop** restores CAM-02. Needs a laptop camera and access to the pinned CDNs |
-| D4 Fire drill | Open `/navigator.html?from=2F_LAB_AI` and press **EMERGENCY EXIT**. Toggle **Smoke — West Staircase**. Set CAM-02 to 100 % | West Fire Exit, 54 m. After the smoke: Main Entrance via Main Staircase A, 75 m. After CAM-02 at 100 %: East Fire Exit, 82 m |
-| D5 No safe route | From `2F_LAB_AI`, toggle **Drill: all stairs 2F→1F blocked**, press **EMERGENCY EXIT**, then **Send SOS** | "Go to Refuge Area R-2 (Room 222)", 22 m. A reference such as `SOS-261212-K7QX`. In live scope the alert appears in the rescue queue |
-| D6 Step-free evacuation | Open `/navigator.html?from=1F_CR_123&profile=accessible` and press **EMERGENCY EXIT** | "No step-free exit is reachable from here". Route to Refuge Area R-1 (Room 122), 22 m |
-| D7 Voice in two languages | With the start at `G_MAIN_ENT`, open the voice assistant and ask "HoD room ge route torsi". Switch to ಕನ್ನಡ and ask "ಲೈಬ್ರರಿ ಎಲ್ಲಿದೆ?". Then ask "Emergency exit yavdu?" | A route of 26 m to the HoD Chamber. "ವಿಭಾಗ ಗ್ರಂಥಾಲಯ ಮತ್ತು ವಾಚನಾಲಯ (221) — ಎರಡನೇ ಮಹಡಿ, ಪಶ್ಚಿಮ ಮೆಟ್ಟಿಲು ಹತ್ತಿರ, ನಿಮ್ಮಿಂದ 75 ಮೀಟರ್.". Emergency mode starts |
+| D1 Crowd reroute | Open `/navigator.html?qr=G_ENTRANCE` and choose "Class Room A245". Open **CCTV & Hazards** and set CAM-01 to 80 %. Then press **Reset simulation** | Up the Central Staircase, 91 m. After CAM-01 at 80 %: "Rerouted: crowd at 2F — 10'0" Wide Corridor Corr-Ad2", +15 m, outside to Staircase A2d and up it, 106 m. Reset restores the 91 m route |
+| D2 No flip-flop | Same start. Set CAM-01 to 60 %, then 65 %, 45 % and 40 % | Stays on the Central Staircase at 60 %; switches to Staircase A2d at 65 %; stays at 45 %; returns at 40 % ("a faster route is clear", −15 m) |
+| D3 Webcam | In **CCTV & Hazards**, choose **Start webcam AI** (zone CAM-01, saturation 5) with four people in view; then **Stop** | ρ settles near 80 % and the D1 reroute happens. **Stop** restores CAM-01. Needs a laptop camera and access to the pinned CDNs |
+| D4 Fire drill | Open `/navigator.html?from=2F_CLASSROOM_A247_A248` and press **EMERGENCY EXIT**. Toggle **Smoke — Central Staircase (by the Lift)**, then also **Smoke — Staircase A2d (south-west)** | Central Staircase (ground exit), 55 m. After the first smoke: Staircase A2d (ground exit), 82 m. After both: East Staircase (ground exit), 92 m, over the four steps east of the H.O.D suite |
+| D5 No safe route | From `2F_CLASSROOM_A247_A248`, toggle **Drill — All 2F Stairs Blocked**, press **EMERGENCY EXIT**, then **Send SOS** | "Go to Designated Wait Point – Corr-Ad1 (pending Gate A4 sign-off)", 19 m. A reference such as `SOS-261222-K7QX`. In live scope the alert appears in the rescue queue |
+| D6 Step-free evacuation | Open `/navigator.html?from=2F_CLASSROOM_A245&profile=accessible` and press **EMERGENCY EXIT** | "No step-free exit is reachable from here". Route to the Designated Wait Point, 50 m |
+| D7 Voice in two languages | With the start at `G_ENTRANCE`, open the voice assistant and ask "HoD room ge route torsi". Switch to ಕನ್ನಡ and ask "ಲೈಬ್ರರಿ ಎಲ್ಲಿದೆ?". Then ask "Emergency exit yavdu?" | A route of 64 m to H.O.D A239. "ಕೇಂದ್ರ ಗ್ರಂಥಾಲಯ – ಪುಸ್ತಕ ವಿಭಾಗ — ಎರಡನೇ ಮಹಡಿ, ಗ್ರಂಥಾಲಯ ಮೆಟ್ಟಿಲು ಹತ್ತಿರ, ನಿಮ್ಮಿಂದ 103 ಮೀಟರ್.". Emergency mode starts |
 
 ## Project structure
 
@@ -70,7 +70,7 @@ Start the server with an admin key (above) to use live scope. Every demo also wo
 server.js              Express app: security headers, rate limits, REST API, static hosting, /lib/router.js
 db.js                  Data store: MySQL (TiDB) or JSON fallback, live-state cache, SOS outbox
 services/router.js     Routing and evacuation engine (UMD; the same file runs in Node and the browser)
-data/                  campus-graph.json (Reference Model v1.0) and knowledge-base.json (bw-kb/1)
+data/                  campus-graph.json (dataset 2.0.0, 2F from Adm-2Flr.pdf) and knowledge-base.json (bw-kb/1)
 schema.sql, seed.sql   Database schema; seed generated from the dataset
 scripts/               build-seed.js, verify-graph.js, smoke.js
 public/                index.html, navigator.html, qr-plaques.html with their CSS and JS,
@@ -84,7 +84,8 @@ docs/                  The approved specification
 
 These items are open verification gates (`docs/07` §9):
 
-- **Floor plans.** The plans are a Reference Model pending a site survey (`docs/08` §7).
+- **Floor plans.** The second floor comes from `Adm-2Flr.pdf` (scale proof in `docs/03` §5.0). The ground and first floor CAD, the assumed first-floor core link and the plan orientation are open (Gate A1); room numbers and functions await the HoD (Gate A2).
+- **Safety sign-offs.** The Designated Wait Point (Gate A4) and Assembly Point A (Gate A5) await the campus safety officer.
 - **Placement figures.** These are pending sign-off by the Training & Placement cell (Gate A3).
 - **Kannada text.** All Kannada strings are pending review by a native speaker (Gate A7).
 - **Campus security number.** It stays hidden until `CAMPUS_SECURITY_PHONE` is set with a confirmed number (Gate A6).

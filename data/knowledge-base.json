@@ -1,6 +1,6 @@
 {
   "schema": "bw-kb/1",
-  "version": "2026.12.12-1",
+  "version": "2026.12.22-1",
   "building_id": "CSE_BLOCK",
   "provenance": {
     "TP2026": {
@@ -38,10 +38,10 @@
       "intent": "CAMPUS_INFO",
       "facet": null,
       "source": "PROJECT_DOCS",
-      "title_en": "About the CSE Block",
-      "title_kn": "ಸಿಎಸ್‌ಇ ಬ್ಲಾಕ್ ಬಗ್ಗೆ",
-      "answer_en": "CSE Block, Bapuji Institute of Engineering and Technology (BIET), Davangere. It houses the Department of Computer Science and Engineering.",
-      "answer_kn": "ಸಿಎಸ್‌ಇ ಬ್ಲಾಕ್, ಬಾಪೂಜಿ ಇಂಜಿನಿಯರಿಂಗ್ ಮತ್ತು ತಂತ್ರಜ್ಞಾನ ಸಂಸ್ಥೆ (ಬಿಐಇಟಿ), ದಾವಣಗೆರೆ. ಇಲ್ಲಿ ಕಂಪ್ಯೂಟರ್ ಸೈನ್ಸ್ ಮತ್ತು ಎಂಜಿನಿಯರಿಂಗ್ ವಿಭಾಗವಿದೆ.",
+      "title_en": "About the CSE department",
+      "title_kn": "ಸಿಎಸ್‌ಇ ವಿಭಾಗದ ಬಗ್ಗೆ",
+      "answer_en": "Department of Computer Science and Engineering, Bapuji Institute of Engineering and Technology (BIET), Davangere. It is on the second floor of the Administrative Block.",
+      "answer_kn": "ಕಂಪ್ಯೂಟರ್ ಸೈನ್ಸ್ ಮತ್ತು ಎಂಜಿನಿಯರಿಂಗ್ ವಿಭಾಗ, ಬಾಪೂಜಿ ಇಂಜಿನಿಯರಿಂಗ್ ಮತ್ತು ತಂತ್ರಜ್ಞಾನ ಸಂಸ್ಥೆ (ಬಿಐಇಟಿ), ದಾವಣಗೆರೆ. ಇದು ಆಡಳಿತ ಕಟ್ಟಡದ ಎರಡನೇ ಮಹಡಿಯಲ್ಲಿದೆ.",
       "append_floor_lists": true
     },
     {

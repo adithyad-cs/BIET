@@ -63,9 +63,12 @@ test('health, config, buildings, graph with ETag, router file, static headers an
     assert.deepEqual(b.json.buildings.map((x) => x.building_id), ['CSE_BLOCK']);
     const g = await s.call('GET', '/api/graph');
     assert.equal(g.status, 200);
-    assert.equal(g.json.nodes.length, 42);
-    assert.equal(g.json.edges.length, 48);
-    assert.equal(g.json.building.hazard_presets.length, 12);
+    assert.equal(g.json.nodes.length, 83);
+    assert.equal(g.json.edges.length, 86);
+    assert.equal(g.json.building.hazard_presets.length, 11);
+    assert.equal(g.json.building.viewbox.join(' '), '0 0 1029 886');
+    assert.deepEqual(g.json.floors.map((f) => [f.floor_code, f.plan.schema, f.plan.is_placeholder === true]), [['G', 'bw-plan/2', true], ['1F', 'bw-plan/2', true], ['2F', 'bw-plan/2', false]]);
+    assert.ok(require('node:zlib').gzipSync(g.text).length <= 25 * 1024, 'GET /api/graph gzip ≤ 25 KB (docs/02 §12)');
     assert.equal(g.json.graph_version, db.graphVersionOf(dataset, 'CSE_BLOCK'));
     assert.equal(g.headers.get('etag'), `"${g.json.graph_version}"`);
     const g304 = await s.call('GET', '/api/graph', undefined, { 'If-None-Match': g.headers.get('etag') });
@@ -82,7 +85,7 @@ test('health, config, buildings, graph with ETag, router file, static headers an
     const page404 = await s.call('GET', '/missing-page');
     assert.equal(page404.status, 404);
     assert.match(page404.text, /notfound/);
-    const unsupported = await s.call('POST', '/api/route', 'from=G_MAIN_ENT', { 'Content-Type': 'text/plain' });
+    const unsupported = await s.call('POST', '/api/route', 'from=G_ENTRANCE', { 'Content-Type': 'text/plain' });
     assert.equal(unsupported.status, 415);
     const badJson = await s.call('POST', '/api/route', '{bad');
     assert.equal(badJson.json.error.code, 'INVALID_JSON');
@@ -106,19 +109,21 @@ test('TC-S-04 (A) security headers: the CSP equals docs/02 §10.2', async () => 
 test('TC-R-05 / TC-R-06 / TC-R-07 / TC-E-01 / TC-E-06 computed endpoints', async () => {
   const s = await start();
   try {
-    const r5 = await s.call('POST', '/api/route', { from: 'G_MAIN_ENT', to: 'G_HOD' });
+    const r5 = await s.call('POST', '/api/route', { from: 'G_ENTRANCE', to: '2F_HOD_A239' });
     assert.equal(r5.status, 200);
-    assert.deepEqual(r5.json.route.nodes, ['G_MAIN_ENT', 'G_LOBBY', 'G_CORR_2', 'G_HOD']);
-    assert.equal(r5.json.route.distance_m, 25.5);
-    assert.equal(r5.json.route.instructions[0].text_en, 'Start at Main Entrance. Go up the 3 steps into Ground Floor Central Lobby.');
+    assert.deepEqual(r5.json.route.nodes, ['G_ENTRANCE', 'G_EXIT_STAIRS_C', '1F_STAIRS_C', '2F_STAIRS_C', '2F_CORR_AD1_STAIR', '2F_CORR_AD1_C2', '2F_CORR_AD1_C1',
+      '2F_CORR_AD1_LIFT', '2F_CORR_AD2_A247', '2F_CORR_AD3_JN', '2F_CORR_AD3', '2F_HOD_A239']);
+    assert.equal(r5.json.route.distance_m, 63.9);
+    assert.equal(r5.json.route.instructions[0].text_en, 'Start at Ground Entrance – Lift Lobby. Turn left and walk 4 m toward Central Staircase.');
+    assert.deepEqual(r5.json.route.instructions.map((i) => i.type), ['DEPART', 'STAIRS_UP', 'CONTINUE', 'TURN_RIGHT', 'TURN_RIGHT', 'ARRIVE']);
     assert.deepEqual([r5.json.computed_by, r5.json.router_version], ['server', R.version]);
     const sim = (edges, nodes) => ({ densities: {}, blocked_edges: edges || [], blocked_nodes: nodes || [] });
     const cases = [
-      [{ from: 'G_MAIN_ENT', to: '2F_LAB_AI', profile: 'accessible', simulation: sim(['E47', 'E48']) }, 'NO_ACCESSIBLE_PATH'],
-      [{ from: '2F_LAB_AI', to: 'G_MAIN_ENT', simulation: sim(['E42', 'E44', 'E46', 'E47', 'E48']) }, 'NO_PATH'],
-      [{ from: 'G_MAIN_ENT', to: 'G_EXIT_W', simulation: sim([], ['G_EXIT_W']) }, 'DESTINATION_BLOCKED'],
-      [{ from: 'G_LAB_1', to: 'G_HOD', simulation: sim([], ['G_LAB_1']) }, 'ORIGIN_BLOCKED'],
-      [{ from: 'G_MAIN_ENT', to: 'G_EXIT_E', profile: 'accessible' }, 'DESTINATION_NOT_ACCESSIBLE']
+      [{ from: 'G_ENTRANCE', to: '2F_CLASSROOM_A245', profile: 'accessible', simulation: sim(['E78', 'E79']) }, 'NO_ACCESSIBLE_PATH'],
+      [{ from: '2F_CLASSROOM_A245', to: 'G_ENTRANCE', simulation: sim(['E68', 'E70', 'E72', 'E74', 'E76', 'E78', 'E79']) }, 'NO_PATH'],
+      [{ from: 'G_ENTRANCE', to: 'G_EXIT_STAIRS_A2D', simulation: sim([], ['G_EXIT_STAIRS_A2D']) }, 'DESTINATION_BLOCKED'],
+      [{ from: '2F_CLASSROOM_A241', to: '2F_HOD_A239', simulation: sim([], ['2F_CLASSROOM_A241']) }, 'ORIGIN_BLOCKED'],
+      [{ from: 'G_ENTRANCE', to: '2F_ARYABHATA_HALL', profile: 'accessible' }, 'DESTINATION_NOT_ACCESSIBLE']
     ];
     for (const [body, reason] of cases) {
       const r = await s.call('POST', '/api/route', body);
@@ -128,20 +133,25 @@ test('TC-R-05 / TC-R-06 / TC-R-07 / TC-E-01 / TC-E-06 computed endpoints', async
       assert.ok(r.json.message_en && r.json.message_kn);
     }
     const a = await s.call('POST', '/api/route', cases[0][0]);
-    assert.deepEqual(a.json.blocking_factors, [{ kind: 'HAZARD', preset_code: 'LIFT_OUT', edges: ['E47', 'E48'] }]);
+    assert.deepEqual(a.json.blocking_factors, [{ kind: 'HAZARD', preset_code: 'LIFT_OUT', edges: ['E78', 'E79'] }]);
     const b = await s.call('POST', '/api/route', cases[1][0]);
     assert.ok(b.json.blocking_factors.length > 0);
-    const r7 = await s.call('POST', '/api/route', { from: 'G_MAIN_ENT', to_any: ['G_WC', '1F_WC', '2F_WC'] });
-    assert.equal(r7.json.destination.code, 'G_WC');
-    assert.deepEqual(r7.json.candidates.map((c) => [c.code, c.distance_m, c.reachable]), [['G_WC', 15.3, true], ['1F_WC', 47.1, true], ['2F_WC', 65.1, true]]);
-    const e1 = await s.call('POST', '/api/evacuate', { from: '2F_LAB_AI' });
+    const toilets = payload.nodes.filter((n) => n.type === 'AMENITY').map((n) => n.code);
+    const r7 = await s.call('POST', '/api/route', { from: 'G_ENTRANCE', to_any: toilets });
+    assert.equal(r7.json.destination.code, '2F_WC_GENTS');
+    assert.deepEqual(r7.json.candidates.map((c) => [c.code, c.distance_m, c.reachable]), [
+      ['2F_WC_GENTS', 73.2, true], ['2F_WC_LADIES', 76.5, true], ['2F_WC_N_GENTS', 77.2, true],
+      ['2F_WC_N_LADIES', 80.5, true], ['2F_WC_E_GENTS', 89.9, true], ['2F_WC_E_LADIES', 96.3, true]
+    ]);
+    const e1 = await s.call('POST', '/api/evacuate', { from: '2F_CLASSROOM_A247_A248' });
     assert.equal(e1.json.status, 'SAFE_ROUTE');
-    assert.equal(e1.json.exit.code, 'G_EXIT_W');
-    assert.equal(e1.json.route.distance_m, 54.0);
+    assert.equal(e1.json.exit.code, 'G_EXIT_STAIRS_C');
+    assert.equal(e1.json.route.distance_m, 54.5);
     assert.equal(e1.json.assembly_point, payload.building.assembly_point);
-    const e6 = await s.call('POST', '/api/evacuate', { from: '1F_CR_123', profile: 'accessible' });
-    assert.deepEqual([e6.json.status, e6.json.reason, e6.json.shelter.code, e6.json.route.distance_m], ['NO_SAFE_ROUTE', 'NO_ACCESSIBLE_EXIT', '1F_REFUGE', 22.2]);
-    assert.deepEqual(e6.json.sos_prefill, { source: 'NO_SAFE_ROUTE', node_code: '1F_REFUGE', needs: ['WHEELCHAIR'] });
+    assert.match(e1.json.assembly_point, /^Assembly Point A — .*Gate A5/);
+    const e6 = await s.call('POST', '/api/evacuate', { from: '2F_CLASSROOM_A245', profile: 'accessible' });
+    assert.deepEqual([e6.json.status, e6.json.reason, e6.json.shelter.code, e6.json.route.distance_m], ['NO_SAFE_ROUTE', 'NO_ACCESSIBLE_EXIT', '2F_WAIT_POINT', 49.7]);
+    assert.deepEqual(e6.json.sos_prefill, { source: 'NO_SAFE_ROUTE', node_code: '2F_WAIT_POINT', needs: ['WHEELCHAIR'] });
   } finally { await s.stop(); }
 });
 
@@ -156,7 +166,7 @@ test('TC-R-08 (A) server answers equal the browser module for a seeded sample of
     vm.runInContext(src, sandbox);
     const B = sandbox.window.WayfindingRouter;
     const bGraph = B.createGraph((await s.call('GET', '/api/graph')).json);
-    const sims = [{}, { densities: { 'CAM-02': 0.8 } }, { densities: { 'CAM-02': 0.8, 'CAM-03': 0.8 } }, { blocked_edges: ['E41', 'E42'] }, { blocked_edges: ['E47', 'E48'] }, { blocked_edges: ['E42', 'E44', 'E46'] }];
+    const sims = [{}, { densities: { 'CAM-01': 0.8 } }, { densities: { 'CAM-01': 0.8, 'CAM-04': 0.8 } }, { blocked_edges: ['E72', 'E73'] }, { blocked_edges: ['E78', 'E79'] }, { blocked_edges: ['E68', 'E70', 'E72', 'E74', 'E76'] }];
     const codes = payload.nodes.map((n) => n.code);
     let seed = 20261212;
     const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
@@ -178,18 +188,18 @@ test('TC-V-06 (A) GET /api/nodes ranks exactly like the search box', async () =>
   const s = await start();
   try {
     const index = V.buildIndex(payload, db.loadKnowledge().data);
-    for (const q of ['lab', 'sem', 'comp lab', 'libary', '123', 'dept off', 'ಲೈಬ್ರರಿ']) {
+    for (const q of ['hod', 'toilet', 'dra', 'cent lib', 'libary', '245', '247', 'dept off', 'ಲೈಬ್ರರಿ']) {
       const api = (await s.call('GET', '/api/nodes?limit=50&q=' + encodeURIComponent(q))).json.results.map((r) => [r.code, r.score]);
       const box = V.searchPlaces(q, index, 50).map((r) => [r.code, r.score]);
       assert.deepEqual(api, box, q);
     }
-    const lab = (await s.call('GET', '/api/nodes?q=lab')).json.results;
-    assert.deepEqual(lab.map((r) => r.code), ['G_LAB_1', '1F_LAB_2', '2F_LAB_AI', '2F_LAB_PROJ', 'G_LOBBY', '1F_LOBBY', '2F_LOBBY']);
-    assert.equal((await s.call('GET', '/api/nodes?qr_only=1&limit=50')).json.results.length, 26);
-    const anchor = await s.call('GET', '/api/nodes/G_HOD?anchor=1');
+    const hod = (await s.call('GET', '/api/nodes?q=hod')).json.results;
+    assert.deepEqual(hod.slice(0, 4).map((r) => [r.code, r.score]), [['2F_HOD_A239', 0.95], ['2F_HOD_E_EAST', 0.85], ['2F_HOD_E_WEST', 0.85], ['2F_CLASSROOM_S_HOD', 0.75]]);
+    assert.equal((await s.call('GET', '/api/nodes?qr_only=1&limit=50')).json.results.length, 33);
+    const anchor = await s.call('GET', '/api/nodes/2F_HOD_A239?anchor=1');
     assert.equal(anchor.status, 404);
     assert.equal(anchor.json.error.details.reason, 'NOT_QR_ANCHOR');
-    assert.equal((await s.call('GET', '/api/nodes/1F_CORR_1?anchor=1')).json.node.building_id, 'CSE_BLOCK');
+    assert.equal((await s.call('GET', '/api/nodes/2F_CORR_AD1_LIFT?anchor=1')).json.node.building_id, 'CSE_BLOCK');
     assert.equal((await s.call('GET', '/api/nodes?limit=99')).status, 400);
   } finally { await s.stop(); }
 });
@@ -197,12 +207,12 @@ test('TC-V-06 (A) GET /api/nodes ranks exactly like the search box', async () =>
 test('TC-E-10 (A) SOS: created, replayed, JSON mode, and logged without the message text', async () => {
   const s = await start();
   try {
-    const body = { client_ref: uuid(), node_code: '1F_REFUGE', source: 'NO_SAFE_ROUTE', people_count: 2, needs: ['WHEELCHAIR'], message: 'Two of us in Room 122, smoke in corridor', client_ts: '2026-12-12T10:16:40.000Z' };
+    const body = { client_ref: uuid(), node_code: '2F_WAIT_POINT', source: 'NO_SAFE_ROUTE', people_count: 2, needs: ['WHEELCHAIR'], message: 'Two of us at the wait point, smoke in corridor', client_ts: '2026-12-22T10:16:40.000Z' };
     const first = await s.call('POST', '/api/rescue-alerts', body);
     assert.equal(first.status, 201);
     assert.match(first.json.alert.reference, SOS_REF);
     assert.equal(first.json.persisted, 'json');
-    assert.deepEqual([first.json.alert.node_code, first.json.alert.floor_code, first.json.alert.x, first.json.alert.y], ['1F_REFUGE', '1F', 500, 330]);
+    assert.deepEqual([first.json.alert.node_code, first.json.alert.floor_code, first.json.alert.x, first.json.alert.y], ['2F_WAIT_POINT', '2F', 501.7, 427.1]);
     assert.ok(first.json.message_en.includes(first.json.alert.reference));
     const again = await s.call('POST', '/api/rescue-alerts', body);
     assert.equal(again.status, 200);
@@ -211,7 +221,7 @@ test('TC-E-10 (A) SOS: created, replayed, JSON mode, and logged without the mess
     assert.equal(list.json.alerts.filter((a) => a.reference === first.json.alert.reference).length, 1);
     const line = s.logs().find((l) => l.msg === 'rescue_alert');
     assert.equal(line.level, 'warn');
-    assert.deepEqual([line.reference, line.node, line.floor], [first.json.alert.reference, '1F_REFUGE', '1F']);
+    assert.deepEqual([line.reference, line.node, line.floor], [first.json.alert.reference, '2F_WAIT_POINT', '2F']);
     assert.ok(!s.raw.join('').includes('smoke in corridor'), 'the message text is never logged');
   } finally { await s.stop(); }
 });
@@ -240,7 +250,7 @@ test('TC-E-10 (3) a failed database write goes to the outbox and is written when
   };
   const store = new db.MySqlStore({ MYSQL_HOST: '127.0.0.1' }, { pool: { getConnection: async () => conn, end: async () => {} }, dataset, knowledge: db.loadKnowledge() });
   try {
-    const alert = { client_ref: uuid(), building_id: 'CSE_BLOCK', node_code: '1F_REFUGE', floor_code: '1F', x: 500, y: 330, source: 'MANUAL_SOS', people_count: 1, needs: [], message: null };
+    const alert = { client_ref: uuid(), building_id: 'CSE_BLOCK', node_code: '2F_WAIT_POINT', floor_code: '2F', x: 501.7, y: 427.1, source: 'MANUAL_SOS', people_count: 1, needs: [], message: null };
     const created = await store.createRescueAlert(alert);
     assert.deepEqual([created.created, created.persisted], [true, 'memory']);
     assert.match(created.alert.reference, SOS_REF);
@@ -268,7 +278,7 @@ test('TC-D-01 (A) JSON fallback reasons and strict MySQL mode', async () => {
   const s = await start({ app: { store: await db.createStore({ DB_MODE: 'auto' }, deps) } });
   try {
     assert.equal((await s.call('GET', '/api/health')).json.db.reason, 'unconfigured');
-    for (const [m, u, b] of [['GET', '/api/graph'], ['POST', '/api/route', { from: 'G_MAIN_ENT', to: 'G_HOD' }], ['POST', '/api/evacuate', { from: 'G_HOD' }], ['GET', '/api/status'], ['GET', '/api/knowledge']]) {
+    for (const [m, u, b] of [['GET', '/api/graph'], ['POST', '/api/route', { from: 'G_ENTRANCE', to: '2F_HOD_A239' }], ['POST', '/api/evacuate', { from: '2F_HOD_A239' }], ['GET', '/api/status'], ['GET', '/api/knowledge']]) {
       assert.equal((await s.call(m, u, b)).status, 200, u);
     }
   } finally { await s.stop(); }
@@ -277,14 +287,14 @@ test('TC-D-01 (A) JSON fallback reasons and strict MySQL mode', async () => {
 test('TC-D-04 (A) structured logs: qr_open, SOS line, one JSON object per line; 503 while shutting down', async () => {
   const s = await start();
   try {
-    await s.call('GET', '/navigator.html?qr=G_MAIN_ENT&lang=kn');
+    await s.call('GET', '/navigator.html?qr=G_ENTRANCE&lang=kn');
     await s.call('GET', '/navigator.html?qr=XX_NONE');
     const lines = s.logs();
     assert.ok(s.raw.every((l) => l.endsWith('\n') && l.trim().split('\n').length === 1));
     const qr = lines.filter((l) => l.evt === 'qr_open');
     assert.equal(qr.length, 1);
     assert.deepEqual(Object.keys(qr[0]).sort(), ['code', 'evt', 'level', 't']);
-    assert.equal(qr[0].code, 'G_MAIN_ENT');
+    assert.equal(qr[0].code, 'G_ENTRANCE');
     s.app.locals.state.shuttingDown = true;
     const h = await s.call('GET', '/api/health');
     assert.equal(h.status, 503);
@@ -316,26 +326,31 @@ test('TC-D-05 (A) a second building is served with no code changes', async () =>
   } finally { await s.stop(); }
 });
 
-test('TC-A-01 (A) publishing a smoke hazard reroutes everyone via the West Staircase', async () => {
+test('TC-A-01 (A) publishing smoke in the Central Staircase reroutes everyone via Staircase A2d', async () => {
   const s = await start();
   try {
-    const before = await s.call('POST', '/api/route', { from: 'G_MAIN_ENT', to: '2F_LAB_AI' });
-    assert.equal(before.json.route.distance_m, 75.3);
-    const hz = ['E43', 'E44'].map((c) => ({ target_kind: 'EDGE', target_code: c, hazard_type: 'SMOKE', preset_code: 'SMOKE_STAIR_A', note: 'Drill' }));
+    const before = await s.call('POST', '/api/route', { from: 'G_ENTRANCE', to: '2F_CLASSROOM_A245' });
+    assert.equal(before.json.route.distance_m, 91);
+    const hz = ['E72', 'E73'].map((c) => ({ target_kind: 'EDGE', target_code: c, hazard_type: 'SMOKE', preset_code: 'SMOKE_STAIRS_C', note: 'Drill' }));
     const put = await s.call('PUT', '/api/hazards', { building_id: 'CSE_BLOCK', hazards: hz }, admin);
     assert.equal(put.status, 200);
     assert.ok(put.json.state_version > 0);
     const st = (await s.call('GET', '/api/status?building_id=CSE_BLOCK')).json;
     assert.equal(st.incident.active, true);
-    assert.deepEqual(st.blocked_edges, ['E43', 'E44']);
-    assert.equal(st.incident.summary_en, 'Smoke — Main Staircase A');
-    const after = await s.call('POST', '/api/route', { from: 'G_MAIN_ENT', to: '2F_LAB_AI' });
-    assert.equal(after.json.route.distance_m, 84.9);
+    assert.deepEqual(st.blocked_edges, ['E72', 'E73']);
+    assert.equal(st.incident.summary_en, 'Smoke — Central Staircase (by the Lift)');
+    const after = await s.call('POST', '/api/route', { from: 'G_ENTRANCE', to: '2F_CLASSROOM_A245' });
+    assert.equal(after.json.route.distance_m, 106.3);
+    assert.equal(after.json.route.floor_changes[0].connector, 'Staircase A2d');
     assert.ok(after.json.warnings.includes('LIVE_INCIDENT_ACTIVE'));
     const state = R.mergeState({ state_version: st.state_version, densities: st.densities, blocked_edges: st.blocked_edges, blocked_nodes: st.blocked_nodes, incident: st.incident }, null);
     const d = R.shouldReroute(graph, { status: 'OK', nodes: before.json.route.nodes, edges: before.json.route.edges }, after.json, { profile: 'standard', avoid_crowds: true }, state);
-    assert.deepEqual([d.reroute, d.reason, d.element], [true, 'BLOCKED', 'E43']);
-    assert.equal(V.shortName(graph.byCode[graph.edgeByCode.E43.from].name), 'Main Staircase A');
+    assert.deepEqual([d.reroute, d.reason, d.element], [true, 'BLOCKED', 'E73']);
+    assert.equal(V.shortName(graph.byCode[graph.edgeByCode.E73.from].name), 'Central Staircase');
+    assert.equal(d.current.distance_m, null, 'a blocked path has no cost');
+    // The toast's +15 m comes from the remaining length of the blocked path (docs/06 §7.3).
+    const oldLength = before.json.route.edges.reduce((sum, c) => sum + graph.edgeByCode[c].distance_m, 0);
+    assert.equal(Math.round(after.json.route.distance_m - oldLength), 15);
     const cleared = await s.call('DELETE', '/api/hazards?building_id=CSE_BLOCK', undefined, admin);
     assert.deepEqual(cleared.json.blocked_edges, []);
     assert.equal(cleared.json.incident.active, false);
@@ -345,20 +360,20 @@ test('TC-A-01 (A) publishing a smoke hazard reroutes everyone via the West Stair
 test('TC-C-05 (A) live crowd value from the admin applies to everyone', async () => {
   const s = await start();
   try {
-    const put = await s.call('PUT', '/api/cctv/CAM-02', { crowd_density: 0.8, source: 'MANUAL' }, admin);
+    const put = await s.call('PUT', '/api/cctv/CAM-01', { crowd_density: 0.8, source: 'MANUAL' }, admin);
     assert.equal(put.status, 200);
-    assert.deepEqual([put.json.feed.feed_code, put.json.feed.crowd_density, put.json.feed.source, put.json.feed.people_count], ['CAM-02', 0.8, 'MANUAL', 12]);
+    assert.deepEqual([put.json.feed.feed_code, put.json.feed.crowd_density, put.json.feed.source, put.json.feed.people_count], ['CAM-01', 0.8, 'MANUAL', 26]);
     const st = (await s.call('GET', '/api/status')).json;
-    assert.equal(st.densities['CAM-02'], 0.8);
-    assert.equal(st.feeds.find((f) => f.feed_code === 'CAM-02').level, 'HEAVY');
-    const r = await s.call('POST', '/api/route', { from: 'G_MAIN_ENT', to: '2F_LAB_AI' });
-    assert.equal(r.json.route.distance_m, 84.9);
-    const cctv = (await s.call('GET', '/api/cctv')).json.feeds.find((f) => f.feed_code === 'CAM-02');
-    assert.deepEqual(cctv.covers_edges, ['E43', 'E44']);
-    const undo = await s.call('PUT', '/api/cctv/CAM-02', { crowd_density: 0, source: 'MANUAL' }, admin);
+    assert.equal(st.densities['CAM-01'], 0.8);
+    assert.equal(st.feeds.find((f) => f.feed_code === 'CAM-01').level, 'HEAVY');
+    const r = await s.call('POST', '/api/route', { from: 'G_ENTRANCE', to: '2F_CLASSROOM_A245' });
+    assert.equal(r.json.route.distance_m, 106.3);
+    const cctv = (await s.call('GET', '/api/cctv')).json.feeds.find((f) => f.feed_code === 'CAM-01');
+    assert.deepEqual(cctv.covers_edges, ['E01', 'E02', 'E03', 'E04', 'E05', 'E06']);
+    const undo = await s.call('PUT', '/api/cctv/CAM-01', { crowd_density: 0, source: 'MANUAL' }, admin);
     assert.equal(undo.json.feed.crowd_density, 0);
-    assert.equal((await s.call('POST', '/api/route', { from: 'G_MAIN_ENT', to: '2F_LAB_AI' })).json.route.distance_m, 75.3);
-    const pc = await s.call('PUT', '/api/cctv/CAM-01', { people_count: 20, source: 'CCTV_ANALYTICS' }, admin);
+    assert.equal((await s.call('POST', '/api/route', { from: 'G_ENTRANCE', to: '2F_CLASSROOM_A245' })).json.route.distance_m, 91);
+    const pc = await s.call('PUT', '/api/cctv/CAM-03', { people_count: 15, source: 'CCTV_ANALYTICS' }, admin);
     assert.equal(pc.json.feed.crowd_density, 0.5);
   } finally { await s.stop(); }
 });
@@ -366,8 +381,8 @@ test('TC-C-05 (A) live crowd value from the admin applies to everyone', async ()
 test('TC-A-02 (A) rescue queue transitions', async () => {
   const s = await start();
   try {
-    const a1 = (await s.call('POST', '/api/rescue-alerts', { client_ref: uuid(), node_code: '2F_REFUGE', source: 'REFUGE' })).json.alert.reference;
-    const a2 = (await s.call('POST', '/api/rescue-alerts', { client_ref: uuid(), node_code: 'G_LAB_1', source: 'MANUAL_SOS', needs: ['INJURY'], people_count: 3, message: 'Update to ' + a1 + ': three of us now' })).json.alert.reference;
+    const a1 = (await s.call('POST', '/api/rescue-alerts', { client_ref: uuid(), node_code: '2F_WAIT_POINT', source: 'REFUGE' })).json.alert.reference;
+    const a2 = (await s.call('POST', '/api/rescue-alerts', { client_ref: uuid(), node_code: '2F_CLASSROOM_A241', source: 'MANUAL_SOS', needs: ['INJURY'], people_count: 3, message: 'Update to ' + a1 + ': three of us now' })).json.alert.reference;
     const list = (await s.call('GET', '/api/rescue-alerts?building_id=CSE_BLOCK&status=OPEN,ACKNOWLEDGED&limit=50', undefined, admin)).json.alerts;
     assert.deepEqual(list.slice(0, 2).map((a) => a.reference), [a2, a1]);
     const top = list[0];
@@ -438,18 +453,18 @@ test('TC-S-02 (A) invalid bodies on public endpoints', async () => {
   try {
     const codes = (n) => Array.from({ length: n }, (_, i) => payload.nodes[i % payload.nodes.length].code);
     const cases = [
-      ['/api/route', { from: 'G_MAIN_ENT', to: 'G_HOD', to_any: ['G_WC'] }, 400],
-      ['/api/route', { from: 'G_MAIN_ENT', to_any: codes(21) }, 400],
-      ['/api/route', { from: 'G_MAIN_ENT', to: 'G_HOD', simulation: { blocked_edges: ['E999'] } }, [400, 404]],
-      ['/api/route', { from: 'G_MAIN_ENT', to: 'G_HOD', profile: 'fast' }, 400],
-      ['/api/route', { from: 'NOPE_X', to: 'G_HOD' }, 404],
-      ['/api/route', { from: 'G_MAIN_ENT' }, 400],
-      ['/api/evacuate', { from: 'G_MAIN_ENT', profile: 'wheel' }, 400],
-      ['/api/rescue-alerts', { client_ref: uuid(), node_code: 'G_HOD', source: 'MANUAL_SOS', people_count: 0 }, 400],
-      ['/api/rescue-alerts', { client_ref: uuid(), node_code: 'G_HOD', source: 'MANUAL_SOS', needs: ['WHEELCHAIR', 'INJURY', 'SMOKE_EXPOSURE', 'MEDICAL', 'OTHER', 'OTHER'] }, 400],
-      ['/api/rescue-alerts', { client_ref: uuid(), node_code: 'G_HOD', source: 'MANUAL_SOS', message: 'x'.repeat(281) }, 400],
-      ['/api/rescue-alerts', { client_ref: 'not-a-uuid', node_code: 'G_HOD', source: 'MANUAL_SOS' }, 400],
-      ['/api/rescue-alerts', { client_ref: uuid(), node_code: 'G_HOD', source: 'PHONE' }, 400]
+      ['/api/route', { from: 'G_ENTRANCE', to: '2F_HOD_A239', to_any: ['2F_WC_GENTS'] }, 400],
+      ['/api/route', { from: 'G_ENTRANCE', to_any: codes(21) }, 400],
+      ['/api/route', { from: 'G_ENTRANCE', to: '2F_HOD_A239', simulation: { blocked_edges: ['E999'] } }, [400, 404]],
+      ['/api/route', { from: 'G_ENTRANCE', to: '2F_HOD_A239', profile: 'fast' }, 400],
+      ['/api/route', { from: 'NOPE_X', to: '2F_HOD_A239' }, 404],
+      ['/api/route', { from: 'G_ENTRANCE' }, 400],
+      ['/api/evacuate', { from: 'G_ENTRANCE', profile: 'wheel' }, 400],
+      ['/api/rescue-alerts', { client_ref: uuid(), node_code: '2F_HOD_A239', source: 'MANUAL_SOS', people_count: 0 }, 400],
+      ['/api/rescue-alerts', { client_ref: uuid(), node_code: '2F_HOD_A239', source: 'MANUAL_SOS', needs: ['WHEELCHAIR', 'INJURY', 'SMOKE_EXPOSURE', 'MEDICAL', 'OTHER', 'OTHER'] }, 400],
+      ['/api/rescue-alerts', { client_ref: uuid(), node_code: '2F_HOD_A239', source: 'MANUAL_SOS', message: 'x'.repeat(281) }, 400],
+      ['/api/rescue-alerts', { client_ref: 'not-a-uuid', node_code: '2F_HOD_A239', source: 'MANUAL_SOS' }, 400],
+      ['/api/rescue-alerts', { client_ref: uuid(), node_code: '2F_HOD_A239', source: 'PHONE' }, 400]
     ];
     for (const [url, body, status] of cases) {
       const r = await s.call('POST', url, body);
@@ -457,7 +472,7 @@ test('TC-S-02 (A) invalid bodies on public endpoints', async () => {
       assert.ok(want.includes(r.status), `${url} ${JSON.stringify(body).slice(0, 80)} → ${r.status}`);
       assert.ok(['VALIDATION_ERROR', 'NODE_NOT_FOUND'].includes(r.json.error.code), r.json.error.code);
     }
-    const dup = await s.call('POST', '/api/rescue-alerts', { client_ref: uuid(), node_code: 'G_HOD', source: 'MANUAL_SOS', needs: ['OTHER', 'OTHER'] });
+    const dup = await s.call('POST', '/api/rescue-alerts', { client_ref: uuid(), node_code: '2F_HOD_A239', source: 'MANUAL_SOS', needs: ['OTHER', 'OTHER'] });
     assert.deepEqual(dup.json.alert.needs, ['OTHER']);
   } finally { await s.stop(); }
 });
@@ -467,10 +482,10 @@ test('TC-S-03 (A) rate limits: status never limited; route 601 → 429; SOS 20, 
   try {
     for (let i = 0; i < 200; i++) { assert.equal((await s.call('GET', '/api/status')).status, 200); }
     let last;
-    for (let i = 0; i < 601; i++) { last = await s.call('POST', '/api/route', { from: 'G_MAIN_ENT', to: 'G_HOD' }); if (i < 600) { assert.equal(last.status, 200, `request ${i + 1}`); } }
+    for (let i = 0; i < 601; i++) { last = await s.call('POST', '/api/route', { from: 'G_ENTRANCE', to: '2F_HOD_A239' }); if (i < 600) { assert.equal(last.status, 200, `request ${i + 1}`); } }
     assert.equal(last.status, 429);
     assert.ok(Number(last.headers.get('retry-after')) > 0);
-    const sos = (ref) => s.call('POST', '/api/rescue-alerts', { client_ref: ref || uuid(), node_code: 'G_HOD', source: 'MANUAL_SOS' });
+    const sos = (ref) => s.call('POST', '/api/rescue-alerts', { client_ref: ref || uuid(), node_code: '2F_HOD_A239', source: 'MANUAL_SOS' });
     const refs = [];
     for (let i = 0; i < 20; i++) { const ref = uuid(); refs.push(ref); assert.equal((await sos(ref)).status, 201); }
     assert.equal((await sos(refs[0])).status, 200, 'a replay is answered and not counted');
@@ -492,7 +507,7 @@ test('TC-NF-01 (A) 200 sequential POST /api/route: p95 ≤ 300 ms', async () => 
     for (let i = 0; i < 200; i++) {
       const from = codes[i % codes.length]; const to = codes[(i * 7 + 3) % codes.length];
       const t0 = process.hrtime.bigint();
-      await s.call('POST', '/api/route', { from, to: from === to ? 'G_HOD' : to });
+      await s.call('POST', '/api/route', { from, to: from === to ? '2F_HOD_A239' : to });
       times.push(Number(process.hrtime.bigint() - t0) / 1e6);
     }
     times.sort((a, b) => a - b);

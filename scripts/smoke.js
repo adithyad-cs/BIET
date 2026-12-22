@@ -220,7 +220,7 @@ async function main() {
   });
 
   await check('S12', async () => {
-    const code = graph ? graph.nodes.filter((n) => n.is_qr_anchor).map((n) => n.code).sort()[0] : 'G_MAIN_ENT';
+    const code = graph ? graph.nodes.filter((n) => n.is_qr_anchor).map((n) => n.code).sort()[0] : 'G_ENTRANCE';
     const res = await get(`${base}/navigator.html?qr=${encodeURIComponent(code)}`);
     await res.text();
     if (res.status === 200 && /text\/html/.test(res.headers.get('content-type') || '')) { pass('S12', `deep link ${code}`); } else { fail('S12', `deep link: ${res.status}`); }

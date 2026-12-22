@@ -7,13 +7,14 @@
   if (!BW) { return; }
   var R = window.WayfindingRouter || null;
 
-  // Plan-oblique projection of the floor stack (docs/05 §7.1.1).
-  var M = [0.9781, -0.1081, 0.2079, 0.5086];
-  var TX = 8;
-  var STACK = { vb: [-70, 0, 1170, 720], tyLowest: 460, pitch: 150, slab: 14 };
-  var PREVIEW = { vb: [-70, 0, 1170, 600], tyLowest: 360, pitch: 150, slab: 12 };
-  var START_CODE = 'G_MAIN_ENT';
-  var DESTS = [['2F_LAB_AI', 'dest.ai'], ['G_HOD', 'dest.hod'], ['G_SEMINAR', 'dest.seminar'], ['2F_LIBRARY', 'dest.library']];
+  // Plan-oblique projection of the floor stack, scaled 0.62 for the 1029 × 886 Adm-2Flr frame (docs/05 §7.1.1).
+  var SCALE = 0.62;
+  var M = [0.9781 * SCALE, -0.1081 * SCALE, 0.2079 * SCALE, 0.5086 * SCALE];
+  var TX = 240;
+  var STACK = { vb: [-40, -20, 1060, 760], tyLowest: 440, pitch: 170, slab: 12 };
+  var PREVIEW = { vb: [-40, -20, 1060, 560], tyLowest: 238, pitch: 96, slab: 10 };
+  var START_CODE = 'G_ENTRANCE';
+  var DESTS = [['2F_CLASSROOM_A245', 'dest.a245'], ['2F_HOD_A239', 'dest.hod'], ['2F_ARYABHATA_HALL', 'dest.aryabhata'], ['2F_DRAWING_HALL', 'dest.drawing']];
   var KEY_TYPES = ['LAB', 'CLASSROOM', 'OFFICE', 'HALL', 'LIBRARY', 'REFUGE'];
   var C = BW.COLORS;
   var Z = BW.ZONES;
@@ -290,6 +291,8 @@
 
     var top = BW.svg('g', { class: 'plate__top', transform: 'matrix(' + M.join(' ') + ' ' + TX + ' ' + ty + ')' });
     var outline = points(plan.outline);
+    if (plan.schema === 'bw-plan/2') { plateTop2(top, floor, b, o); }
+    else {
     top.appendChild(BW.svg('polygon', { points: outline, fill: C.surface }));
     (plan.spaces || []).forEach(function (s) {
       var r = s.rect;
@@ -329,6 +332,7 @@
         : { x1: e.x + (e.x >= b.maxX ? 3 : -3), y1: e.y - half, x2: e.x + (e.x >= b.maxX ? 3 : -3), y2: e.y + half };
       top.appendChild(BW.svg('line', hairline(Object.assign(line, { stroke: C.exit, 'stroke-width': 3, 'stroke-linecap': 'butt' }))));
     });
+    }
     top.appendChild(BW.svg('polygon', hairline({ class: 'plate__edge', points: outline, fill: 'none', stroke: C.route, 'stroke-width': 2, 'stroke-linejoin': 'round' })));
     plate.appendChild(top);
     plate.__top = top;
@@ -345,16 +349,66 @@
 
     // Floor badge beside the west end of the plate.
     var mid = [(nw[0] + sw[0]) / 2, (nw[1] + sw[1]) / 2 + geo.slab / 2];
-    var text = floor.short_label;
+    var text = badgeText(floor);
     var fs = 12 * o.k;
     var bh = 24 * o.k;
     var bw = (text.length * 8.2 + 20) * o.k;
-    var bx = mid[0] - 14 * o.k - bw;
+    // The full badge only where it fits beside the plate; else the floor code alone (docs/05 §7.1.1).
+    if (mid[0] - 14 * o.k - bw < geo.vb[0] + 4) { text = floor.short_label; bw = (text.length * 8.2 + 20) * o.k; }
+    var bx = Math.max(geo.vb[0] + 4, mid[0] - 14 * o.k - bw);
     var badge = BW.svg('g', { class: 'plate__badge', 'data-floor': floor.floor_code });
     badge.appendChild(BW.svg('rect', { x: bx, y: mid[1] - bh / 2, width: bw, height: bh, rx: bh / 2, stroke: C.guide, 'stroke-width': 1, 'vector-effect': 'non-scaling-stroke' }));
     badge.appendChild(BW.svg('text', { x: bx + bw / 2, y: mid[1] + fs * 0.36, 'text-anchor': 'middle', 'font-size': fs, 'font-weight': 700, 'font-family': 'Public Sans, system-ui, sans-serif' }, text));
     plate.appendChild(badge);
     return plate;
+  }
+
+  // "2F · Adm-2Flr" from the CAD source, "1F · CAD pending" on a placeholder level.
+  function badgeText(floor) {
+    var plan = floor.plan;
+    if (plan.is_placeholder) { return floor.short_label + ' · ' + BW.tr('map.cad_pending'); }
+    if (plan.source) { return floor.short_label + ' · ' + String(plan.source).replace(/\.pdf$/i, ''); }
+    return floor.short_label;
+  }
+
+  // Plate content for CAD plans (bw-plan/2, docs/05 §7.1.1).
+  function plateTop2(top, floor, b, o) {
+    var plan = floor.plan;
+    var outline = points(plan.outline);
+    if (plan.is_placeholder) {
+      top.appendChild(BW.svg('polygon', hairline({ points: outline, fill: C.surface, 'fill-opacity': 0.55, stroke: C.detail, 'stroke-width': 1, 'stroke-dasharray': '6 5' })));
+      (plan.cores || []).forEach(function (c) {
+        var r = c.rect; var lift = c.id === 'LIFT';
+        top.appendChild(BW.svg('rect', hairline({ x: r[0], y: r[1], width: r[2], height: r[3], fill: lift ? Z.liftShaft : zoneFill('STAIR'), stroke: C.ink, 'stroke-width': 1 })));
+        if (lift) {
+          top.appendChild(BW.svg('path', hairline({ d: 'M' + r[0] + ' ' + r[1] + 'L' + (r[0] + r[2]) + ' ' + (r[1] + r[3]) + 'M' + (r[0] + r[2]) + ' ' + r[1] + 'L' + r[0] + ' ' + (r[1] + r[3]), stroke: C.ink, 'stroke-width': 0.75 })));
+        }
+      });
+      (plan.exits || []).forEach(function (e) {
+        top.appendChild(BW.svg('line', hairline({ x1: e.x - 12, y1: e.y, x2: e.x + 12, y2: e.y, stroke: C.exit, 'stroke-width': 3, 'stroke-linecap': 'butt', 'data-exit': e.node })));
+      });
+      return;
+    }
+    top.appendChild(BW.svg('polygon', { points: outline, fill: Z.corridor }));
+    (plan.spaces || []).forEach(function (s) {
+      var pts = points(BW.spacePts(s));
+      top.appendChild(BW.svg('polygon', { points: pts, fill: zoneFill(s.kind) }));
+      if (s.kind === 'SERVICE') { top.appendChild(BW.svg('polygon', { points: pts, fill: 'url(#' + o.hatch + ')' })); }
+      if (s.kind === 'REFUGE') { top.appendChild(BW.svg('polygon', hairline({ points: pts, fill: 'none', stroke: C.refuge, 'stroke-width': 1.5 }))); }
+    });
+    (plan.stairs || []).forEach(function (st) {
+      var r = st.rect;
+      top.appendChild(BW.svg('rect', { x: r[0], y: r[1], width: r[2], height: r[3], fill: zoneFill('STAIR') }));
+      if (st.landing_d) { top.appendChild(BW.svg('path', { d: st.landing_d + 'Z', fill: zoneFill('STAIR') })); }
+      var d = (st.treads || []).map(function (l) { return 'M' + l[0] + ' ' + l[1] + 'L' + l[2] + ' ' + l[3]; }).join('');
+      if (d) { top.appendChild(BW.svg('path', hairline({ d: d, fill: 'none', stroke: C.detail, 'stroke-width': 0.5 }))); }
+    });
+    if (plan.walls_d) { top.appendChild(BW.svg('path', { d: plan.walls_d, fill: C.wall, 'fill-rule': 'evenodd' })); }
+    (plan.lifts || []).forEach(function (lf) {
+      var sh = lf.shaft;
+      top.appendChild(BW.svg('rect', hairline({ x: sh[0], y: sh[1], width: sh[2], height: sh[3], fill: Z.liftShaft, stroke: C.ink, 'stroke-width': 1 })));
+      top.appendChild(BW.svg('path', hairline({ d: 'M' + sh[0] + ' ' + sh[1] + 'L' + (sh[0] + sh[2]) + ' ' + (sh[1] + sh[3]) + 'M' + (sh[0] + sh[2]) + ' ' + sh[1] + 'L' + sh[0] + ' ' + (sh[1] + sh[3]), stroke: C.ink, 'stroke-width': 0.75 })));
+    });
   }
 
   function stackSvg(geo, cls, hatch) {
@@ -598,9 +652,11 @@
     renderPanel();
   }
 
+  // Numbered rooms first, in number order; then the unnumbered ones by name.
   function roomSort(a, b) {
     var ra = a.room_no || ''; var rb = b.room_no || '';
-    var c = ra.localeCompare(rb, 'en', { numeric: true });
+    if (!ra !== !rb) { return ra ? -1 : 1; }
+    var c = ra ? ra.localeCompare(rb, 'en', { numeric: true }) : BW.nodeName(a, BW.lang).localeCompare(BW.nodeName(b, BW.lang));
     return c || byCode(a, b);
   }
 
@@ -612,6 +668,9 @@
     panel.setAttribute('aria-labelledby', 'tab-' + floor.floor_code);
     BW.clear(panel);
     panel.appendChild(BW.el('h3', { text: BW.floorLabel(floor, lang) }));
+    if (floor.plan.is_placeholder) {
+      panel.appendChild(BW.el('p', { class: 'panel-note caption', text: lang === 'kn' && floor.plan.caption_kn ? floor.plan.caption_kn : floor.plan.caption }));
+    }
 
     var mini = BW.el('div', { class: 'mini-plan' });
     panel.appendChild(mini);
@@ -629,10 +688,13 @@
         BW.icon('chevron-right', 'icon--sm')
       ])));
     });
-    panel.appendChild(BW.el('div', null, [
+    panel.appendChild(BW.el('div', null, rooms.length ? [
       BW.el('p', { class: 'panel-title', id: 'keyrooms-title', text: BW.tr('land.rooms') }),
       BW.el('p', { class: 'panel-note caption', text: BW.tr('land.from_entrance') }),
       list
+    ] : [
+      BW.el('p', { class: 'panel-title', id: 'keyrooms-title', text: BW.tr('land.rooms') }),
+      BW.el('p', { class: 'muted', text: BW.tr('land.no_rooms') })
     ]));
     panel.appendChild(BW.el('a', {
       class: 'btn btn--primary btn--block panel-open', href: '/navigator.html?floor=' + encodeURIComponent(floor.floor_code), text: BW.tr('explore.open')
@@ -679,12 +741,12 @@
     BW.drawStaticLabels(svg, S.graph, floor.floor_code, { lang: BW.lang, size: 12 / ppu, halo: 3 / ppu });
     BW.drawSafetyMarkers(svg, S.graph, floor.floor_code, { scale: scale });
     var spaces = {};
-    floor.plan.spaces.forEach(function (s) { spaces[s.id] = s; });
+    (floor.plan.spaces || []).forEach(function (s) { spaces[s.id] = s; });
     layers.labels.querySelectorAll('text').forEach(function (t) {
       var s = spaces[t.getAttribute('data-space')];
       var len = 0;
       try { len = t.getComputedTextLength(); } catch (err) { len = 0; }
-      if (s && len + 8 / ppu > s.rect[2]) { t.remove(); }
+      if (s && len + 8 / ppu > (s.label_rect || s.rect)[2]) { t.remove(); }
     });
   }
 
@@ -708,6 +770,12 @@
   function renderReference() {
     var p = $('footer-reference');
     if (p) { p.hidden = !(S.graph && S.graph.reference_model); }
+  }
+
+  // The release the server reports (docs/05 §7.1.3).
+  function renderVersion() {
+    var p = $('footer-version');
+    if (p && S.config && S.config.app_version) { p.textContent = BW.tr('footer.version', { v: S.config.app_version }); }
   }
 
   function renderGraphError() {
@@ -756,11 +824,13 @@
     BW.loadConfig().then(function (cfg) {
       S.config = cfg;
       renderCalls();
+      renderVersion();
       setupHeroVideo(cfg);
     });
     document.addEventListener('bw:lang', function () {
       renderGraphParts();
       renderCalls();
+      renderVersion();
       var input = $('find-input');
       if (input && find.items.length) { renderFind(find.kinds ? searchRooms('', find.kinds) : searchRooms(input.value), input.value.trim()); }
       updatePauseControl();

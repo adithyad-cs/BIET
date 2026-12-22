@@ -99,31 +99,40 @@ const edgeIn = (b, c) => b.edges.find((e) => e.code === c);
 const has = (list, rule) => list.some((m) => m.startsWith(rule + ' '));
 
 test('TC-D-03 every rule V01–V20 catches its failing fixture', () => {
+  const floorIn = (b, c) => b.floors.find((f) => f.floor_code === c);
   const fixtures = {
-    V01: (b) => { b.nodes.push(Object.assign(clone(nodeIn(b, 'G_WC')), { code: 'bad code' })); },
-    V02: (b) => { b.edges.push(Object.assign(clone(edgeIn(b, 'E03')), { code: 'EX_02', to: 'NOPE_NODE' })); },
-    V03: (b) => { b.edges.push(Object.assign(clone(edgeIn(b, 'E03')), { code: 'EX_03', to: 'G_CORR_1' })); },
-    V04: (b) => { edgeIn(b, 'E03').to = '1F_LOBBY'; },
-    V05: (b) => { edgeIn(b, 'E41').is_accessible = 1; },
-    V06: (b) => { edgeIn(b, 'E03').distance_m += 1; },
-    V08: (b) => { nodeIn(b, 'G_HOD').x = 5; },
-    V09: (b) => { const drop = b.edges.filter((e) => e.from === 'G_HOD' || e.to === 'G_HOD').map((e) => e.code); b.edges = b.edges.filter((e) => !drop.includes(e.code)); },
-    V10: (b) => { b.edges = b.edges.filter((e) => e.code !== 'E15' && e.code !== 'E16'); },
-    V11: (b) => { b.edges = b.edges.filter((e) => !['E42', 'E44', 'E46'].includes(e.code)); },
-    V12: (b) => { nodeIn(b, '2F_REFUGE').is_refuge = 0; },
-    V13: (b) => { nodeIn(b, 'G_EXIT_W').is_exit = 0; nodeIn(b, 'G_EXIT_E').is_exit = 0; },
-    V14: (b) => { nodeIn(b, 'G_LAB_1').is_qr_anchor = 1; },
-    V15: (b) => { nodeIn(b, 'G_CORR_1').is_transit = 0; },
-    V16: (b) => { edgeIn(b, 'E03').cctv = 'CAM-99'; },
-    V17: (b) => { b.floors[0].plan.spaces.find((s) => s.node === 'G_LAB_1').node = '1F_LAB_2'; },
-    V18: (b) => { nodeIn(b, '1F_CR_101').room_no = '123'; },
-    V19: (b) => { nodeIn(b, 'G_HOD').name_kn = ' '; }
+    V01: (b) => { b.nodes.push(Object.assign(clone(nodeIn(b, '2F_WC_GENTS')), { code: 'bad code' })); },
+    V02: (b) => { b.edges.push(Object.assign(clone(edgeIn(b, 'E04')), { code: 'EX_02', to: 'NOPE_NODE' })); },
+    V03: (b) => { b.edges.push(Object.assign(clone(edgeIn(b, 'E04')), { code: 'EX_03' })); },
+    V04: (b) => { edgeIn(b, 'E04').to = '1F_LIFT'; },
+    V05: (b) => { edgeIn(b, 'E68').is_accessible = 1; },
+    V06: (b) => { edgeIn(b, 'E04').distance_m += 1; },
+    V08: (b) => { nodeIn(b, '2F_HOD_A239').x = 5; },
+    V09: (b) => { const drop = b.edges.filter((e) => e.from === '2F_HOD_A239' || e.to === '2F_HOD_A239').map((e) => e.code); b.edges = b.edges.filter((e) => !drop.includes(e.code)); },
+    V10: (b) => { b.edges = b.edges.filter((e) => e.code !== 'E78' && e.code !== 'E79'); },
+    V11: (b) => { b.edges = b.edges.filter((e) => !['E69', 'E71', 'E73', 'E75', 'E77'].includes(e.code)); },
+    V12: (b) => { nodeIn(b, '2F_WAIT_POINT').is_refuge = 0; },
+    V13: (b) => { b.nodes.filter((n) => /^G_EXIT_STAIRS_/.test(n.code)).forEach((n) => { n.is_exit = 0; }); },
+    V14: (b) => { nodeIn(b, '2F_CLASSROOM_A241').is_qr_anchor = 1; },
+    V15: (b) => { nodeIn(b, '2F_CORR_AD2_W').is_transit = 0; },
+    V16: (b) => { edgeIn(b, 'E04').cctv = 'CAM-99'; },
+    V17: (b) => { floorIn(b, '2F').plan.spaces.find((s) => s.node === '2F_CLASSROOM_A241').node = '2F_CLASSROOM_A245'; },
+    V18: (b) => { nodeIn(b, '2F_CLASSROOM_A243').room_no = 'A241'; },
+    V19: (b) => { nodeIn(b, '2F_HOD_A239').name_kn = ' '; }
   };
   for (const [rule, fn] of Object.entries(fixtures)) {
     const r = mutate(fn);
     assert.ok(has(r.errors, rule), `${rule} not reported: ${JSON.stringify(r.errors.slice(0, 3))}`);
   }
-  const v07 = mutate((b) => { edgeIn(b, 'E03').waypoints = [[300, 250]]; });
+  // V12 exempts a placeholder level (docs/03 §7): the same refuge-less floor passes once marked as a placeholder.
+  const v12p = mutate((b) => { nodeIn(b, '2F_WAIT_POINT').is_refuge = 0; floorIn(b, '2F').plan.is_placeholder = true; });
+  assert.ok(!has(v12p.errors, 'V12'), `V12 must exempt a placeholder floor: ${JSON.stringify(v12p.errors.filter((m) => m.startsWith('V12')))}`);
+  const canonicalPlaceholders = canonical.buildings[0].floors.filter((f) => f.plan.is_placeholder === true).map((f) => f.floor_code);
+  assert.deepEqual(canonicalPlaceholders, ['G', '1F']);
+  const v07 = mutate((b) => {
+    const e = edgeIn(b, 'E04'); const a = nodeIn(b, e.from); const c = nodeIn(b, e.to);
+    e.waypoints = [[Math.round(((a.x + c.x) / 2 + 3) * 10) / 10, Math.round(((a.y + c.y) / 2 + 3) * 10) / 10]];
+  });
   assert.ok(has(v07.warnings, 'V07'), 'V07 warning');
   const v20 = mutate((b) => { b.nodes.slice(0, 9).forEach((n) => n.aliases.push('zz shared alias')); });
   assert.ok(has(v20.warnings, 'V20'), 'V20 warning');

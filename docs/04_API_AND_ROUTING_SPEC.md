@@ -1,6 +1,6 @@
 # 04 — REST API Contracts and Routing Specification
 
-**Status:** DRAFT v1.0 — awaiting approval · **Date:** 2026-12-12
+**Status:** v2.0 · **Date:** 2026-12-22 · dataset 2.0.0 (`Adm-2Flr.pdf`), router 1.1.0
 **Depends on:** `02`, `03` · **Verified by:** `07` (every numeric example here is a prototype-engine output over the `03` dataset)
 
 ---
@@ -51,7 +51,7 @@ Every `429` carries `Retry-After` and the error envelope of §2.4. Counters are 
 ### 2.4 Error envelope and codes
 
 ```json
-{ "error": { "code": "NODE_NOT_FOUND", "message": "Unknown node code '1F_CR_999'.", "details": { "field": "to" }, "request_id": "0b6f6a0e-2f8c-4c0e-9f3e-2a7d1c9e5b11" } }
+{ "error": { "code": "NODE_NOT_FOUND", "message": "Unknown node code '2F_CLASSROOM_A299'.", "details": { "field": "to" }, "request_id": "0b6f6a0e-2f8c-4c0e-9f3e-2a7d1c9e5b11" } }
 ```
 
 | HTTP | `code` | When |
@@ -108,7 +108,7 @@ Static mappings (not JSON): `GET /lib/router.js` → `services/router.js`; `GET 
 {
   "status": "ok",
   "app_version": "1.0.0",
-  "router_version": "1.0.0",
+  "router_version": "1.1.0",
   "db_mode": "mysql",
   "db": { "connected": true, "latency_ms": 38, "durable": true, "reason": null },
   "outbox_pending": 0,
@@ -146,7 +146,7 @@ In JSON mode: `"db_mode": "json", "db": { "connected": false, "latency_ms": null
 ### 4.3 `GET /api/buildings`
 
 ```json
-{ "buildings": [ { "building_id": "CSE_BLOCK", "name": "Department of Computer Science & Engineering Block", "short_name": "CSE Block", "campus": "BIET Davanagere", "default_floor": "G", "floors": ["G", "1F", "2F"] } ] }
+{ "buildings": [ { "building_id": "CSE_BLOCK", "name": "Administrative Block — Computer Science Department", "short_name": "Admin Block · CSE", "campus": "BIET Davanagere", "default_floor": "2F", "floors": ["G", "1F", "2F"] } ] }
 ```
 
 ### 4.4 `GET /api/graph?building_id=CSE_BLOCK`
@@ -156,19 +156,19 @@ In JSON mode: `"db_mode": "json", "db": { "connected": false, "latency_ms": null
 ```json
 {
   "graph_version": "3f9a1c0b7d2e",
-  "dataset_version": "1.0.0",
+  "dataset_version": "2.0.0",
   "reference_model": true,
   "constants": { "alpha": 1.5, "stair_equiv_m": 18.0, "lift_equiv_m": 30.0, "walk_speed_mps": 1.2, "accessible_speed_mps": 0.8 },
   "building": {
-    "building_id": "CSE_BLOCK", "name": "…", "name_kn": "…", "short_name": "CSE Block", "campus": "BIET Davanagere",
-    "default_floor": "G", "m_per_unit": 0.06, "viewbox": [0, 0, 1000, 520], "north_deg": 0,
-    "assembly_point": "Assembly Point A — main drive lawn, south of CSE Block (verify on site)",
-    "hazard_presets": [ { "code": "SMOKE_STAIR_A", "label_en": "Smoke — Main Staircase A", "label_kn": "ಹೊಗೆ — ಮುಖ್ಯ ಮೆಟ್ಟಿಲು A", "hazard_type": "SMOKE", "edges": ["E43", "E44"], "nodes": [] } ]
+    "building_id": "CSE_BLOCK", "name": "…", "name_kn": "…", "short_name": "Admin Block · CSE", "campus": "BIET Davanagere",
+    "default_floor": "2F", "m_per_unit": 0.1, "viewbox": [0,  0,  1029,  886], "north_deg": 0,
+    "assembly_point": "Assembly Point A — to be designated by the safety officer (Gate A5); verify on site",
+    "hazard_presets": [ { "code": "SMOKE_STAIRS_C", "label_en": "Smoke — Central Staircase (by the Lift)", "label_kn": "ಹೊಗೆ — ಕೇಂದ್ರ ಮೆಟ್ಟಿಲು (ಲಿಫ್ಟ್ ಪಕ್ಕ)", "hazard_type": "SMOKE", "edges": ["E72", "E73"], "nodes": [] } ]
   },
-  "floors": [ { "floor_code": "G", "level_index": 0, "name": "Ground Floor", "name_kn": "ನೆಲ ಮಹಡಿ", "short_label": "G", "elevation_m": 0.0, "plan": { "schema": "bw-plan/1", "outline": [[40,120],[960,120],[960,400],[40,400]] } } ],
-  "nodes": [ { "code": "G_MAIN_ENT", "floor": "G", "type": "ENTRANCE", "name": "Main Entrance", "name_kn": "ಮುಖ್ಯ ದ್ವಾರ", "room_no": null, "x": 500, "y": 385, "is_exit": 1, "is_accessible": 1, "is_refuge": 0, "is_qr_anchor": 1, "is_transit": 0, "aliases": ["main entrance", "…"] } ],
-  "edges": [ { "code": "E16", "from": "G_RAMP", "to": "G_LOBBY", "type": "RAMP", "distance_m": 11.1, "rise_m": 0.45, "is_accessible": 1, "waypoints": [[440, 260]], "cctv": "CAM-01" } ],
-  "cctv_feeds": [ { "feed_code": "CAM-02", "floor": "G", "name": "Main Staircase A Core (G–2F)", "name_kn": "ಮುಖ್ಯ ಮೆಟ್ಟಿಲು A (G–2F)", "x": 455, "y": 150, "capacity_persons": 15 } ]
+  "floors": [ { "floor_code": "2F", "level_index": 2, "name": "Second Floor", "name_kn": "ಎರಡನೇ ಮಹಡಿ", "short_label": "2F", "elevation_m": 7.2, "plan": { "schema": "bw-plan/2", "caption": "Second Floor — Computer Science Department (Adm-2Flr.pdf)", "outline": [[195.0,380.1], …], "walls_d": "M…Z", "spaces": [ "… 03 §6 …" ] } } ],
+  "nodes": [ { "code": "2F_CLASSROOM_A241", "floor": "2F", "type": "CLASSROOM", "name": "Class Room A241", "name_kn": "ತರಗತಿ ಕೊಠಡಿ A241", "room_no": "A241", "x": 202.7, "y": 526.1, "is_exit": 0, "is_accessible": 1, "is_refuge": 0, "is_qr_anchor": 0, "is_transit": 0, "aliases": ["a241", "…"] } ],
+  "edges": [ { "code": "E28", "from": "2F_CORR_AD1_PASS", "to": "2F_PASSAGE_N_S", "type": "STEPS", "distance_m": 6.7, "rise_m": 0, "is_accessible": 0, "waypoints": [], "cctv": "CAM-03" } ],
+  "cctv_feeds": [ { "feed_code": "CAM-02", "floor": "2F", "name": "2F — Lift & Central Staircase core (Corr-Ad1)", "name_kn": "ಎರಡನೇ ಮಹಡಿ — ಲಿಫ್ಟ್ ಮತ್ತು ಕೇಂದ್ರ ಮೆಟ್ಟಿಲು (Corr-Ad1)", "x": 489.2, "y": 432.3, "capacity_persons": 51 } ]
 }
 ```
 
@@ -187,17 +187,14 @@ In JSON mode: `"db_mode": "json", "db": { "connected": false, "latency_ms": null
 
 Ranking: `VoiceIntent.rankPlaces` (`06` §4.5.2). The server loads the same UMD file as the search box and the voice resolver (`require('./public/voice.js')`), so all three rank identically. Levels: exact `room_no` (1.00) > exact name or alias (0.95) > category word (0.90) > name/alias prefix (0.85) > token prefix (0.75) > fuzzy bigram Dice ≥ 0.6 (0.60–0.74). Ties → floor level, then code. Transit nodes (`is_transit = 1`) are returned only at the room, exact, category or prefix levels. Without `q`: all matching nodes ordered by floor level, then code.
 
-In the example, the labs match exactly through the alias ಲ್ಯಾಬ್ (keyed `lab`), and the lobbies match by prefix through the alias ಲಾಬಿ (keyed `labi`).
+In the example, H.O.D A239 matches its alias `hod` exactly (0.95), the two east-suite rooms match because their names start with "H.O.D" (prefix, 0.85), and the classroom opposite the suite matches on a later word (token prefix, 0.75).
 
 ```json
-{ "query": "lab", "results": [
-  { "code": "G_LAB_1", "name": "Computer Lab 1 - Programming Lab", "name_kn": "…", "room_no": "G21", "floor": "G", "type": "LAB", "score": 0.95 },
-  { "code": "1F_LAB_2", "name": "Computer Lab 2 - Networks & DBMS Lab", "name_kn": "…", "room_no": "102", "floor": "1F", "type": "LAB", "score": 0.95 },
-  { "code": "2F_LAB_AI", "name": "AI & Machine Learning Lab", "name_kn": "…", "room_no": "201", "floor": "2F", "type": "LAB", "score": 0.95 },
-  { "code": "2F_LAB_PROJ", "name": "Project & Research Lab", "name_kn": "…", "room_no": "202", "floor": "2F", "type": "LAB", "score": 0.95 },
-  { "code": "G_LOBBY", "name": "Ground Floor Central Lobby", "name_kn": "…", "room_no": null, "floor": "G", "type": "LOBBY", "score": 0.85 },
-  { "code": "1F_LOBBY", "name": "First Floor Central Lobby", "name_kn": "…", "room_no": null, "floor": "1F", "type": "LOBBY", "score": 0.85 },
-  { "code": "2F_LOBBY", "name": "Second Floor Central Lobby", "name_kn": "…", "room_no": null, "floor": "2F", "type": "LOBBY", "score": 0.85 }
+{ "query": "hod", "results": [
+  { "code": "2F_HOD_A239", "name": "H.O.D A239", "name_kn": "…", "room_no": "A239", "floor": "2F", "type": "OFFICE", "score": 0.95 },
+  { "code": "2F_HOD_E_EAST", "name": "H.O.D – east suite, east room", "name_kn": "…", "room_no": null, "floor": "2F", "type": "OFFICE", "score": 0.85 },
+  { "code": "2F_HOD_E_WEST", "name": "H.O.D – east suite, west room", "name_kn": "…", "room_no": null, "floor": "2F", "type": "OFFICE", "score": 0.85 },
+  { "code": "2F_CLASSROOM_S_HOD", "name": "Class Room – opposite H.O.D suite", "name_kn": "…", "room_no": null, "floor": "2F", "type": "CLASSROOM", "score": 0.75 }
 ] }
 ```
 
@@ -206,7 +203,7 @@ In the example, the labs match exactly through the alias ಲ್ಯಾಬ್ (key
 `?anchor=1` additionally requires `is_qr_anchor = 1` (used by QR resolution) → otherwise `404 NODE_NOT_FOUND` with `details.reason = "NOT_QR_ANCHOR"`.
 
 ```json
-{ "node": { "code": "1F_CORR_1", "building_id": "CSE_BLOCK", "floor": "1F", "type": "CORRIDOR", "name": "First Floor West Corridor", "name_kn": "ಮೊದಲ ಮಹಡಿ ಪಶ್ಚಿಮ ಕಾರಿಡಾರ್", "x": 270, "y": 260, "is_qr_anchor": 1, "is_exit": 0, "is_refuge": 0, "is_accessible": 1 } }
+{ "node": { "code": "2F_CORR_AD1_LIFT", "building_id": "CSE_BLOCK", "floor": "2F", "type": "CORRIDOR", "name": "Corridor Corr-Ad1 – Lift lobby", "name_kn": "ಕಾರಿಡಾರ್ Corr-Ad1 – ಲಿಫ್ಟ್ ಲಾಬಿ", "x": 435.8, "y": 460.9, "is_qr_anchor": 1, "is_exit": 0, "is_refuge": 0, "is_accessible": 1 } }
 ```
 
 ### 4.7 `POST /api/route`
@@ -218,14 +215,14 @@ In the example, the labs match exactly through the alias ಲ್ಯಾಬ್ (key
 | `building_id` | string | no | If given, must match the building of `from` (else `409 BUILDING_MISMATCH`) |
 | `from` | node code | yes | Must exist |
 | `to` | node code | one of `to` / `to_any` | Must exist |
-| `to_any` | node code[] (1–20) | one of | Route to the cheapest reachable member (nearest lab, washroom, …) |
+| `to_any` | node code[] (1–20) | one of | Route to the cheapest reachable member (nearest washroom, staff room, …) |
 | `profile` | `"standard"` \| `"accessible"` | no | Default `"standard"` |
 | `avoid_crowds` | boolean | no | Default `true`; `false` → ρ = 0 everywhere |
 | `simulation` | object | no | `{ "densities": {feed: 0..1}, "blocked_edges": [≤ 64 codes], "blocked_nodes": [≤ 64 codes] }`; merged per §6.2 (can only add restrictions) |
 
 ```json
-{ "from": "G_MAIN_ENT", "to": "2F_LAB_AI", "profile": "standard", "avoid_crowds": true,
-  "simulation": { "densities": { "CAM-02": 0.8 }, "blocked_edges": [], "blocked_nodes": [] } }
+{ "from": "G_ENTRANCE", "to": "2F_CLASSROOM_A245", "profile": "standard", "avoid_crowds": true,
+  "simulation": { "densities": { "CAM-01": 0.8 }, "blocked_edges": [], "blocked_nodes": [] } }
 ```
 
 **Response `200` — `status: "OK"`** (the example is the crowd reroute of TC-C-02)
@@ -233,50 +230,47 @@ In the example, the labs match exactly through the alias ಲ್ಯಾಬ್ (key
 ```json
 {
   "status": "OK",
-  "request": { "building_id": "CSE_BLOCK", "from": "G_MAIN_ENT", "to": "2F_LAB_AI", "profile": "standard", "avoid_crowds": true },
-  "destination": { "code": "2F_LAB_AI", "name": "AI & Machine Learning Lab", "name_kn": "ಎಐ ಮತ್ತು ಮಷೀನ್ ಲರ್ನಿಂಗ್ ಲ್ಯಾಬ್", "floor": "2F", "room_no": "201" },
+  "request": {"building_id":"CSE_BLOCK","from":"G_ENTRANCE","to":"2F_CLASSROOM_A245","profile":"standard","avoid_crowds":true},
+  "destination": {"code":"2F_CLASSROOM_A245","name":"Class Room A245","name_kn":"ತರಗತಿ ಕೊಠಡಿ A245","floor":"2F","room_no":"A245"},
   "route": {
-    "nodes": ["G_MAIN_ENT", "G_LOBBY", "G_CORR_1", "G_STAIR_W", "1F_STAIR_W", "2F_STAIR_W", "2F_CORR_1", "2F_LAB_AI"],
-    "edges": ["E14", "E03", "E02", "E41", "E42", "E29", "E37"],
-    "distance_m": 84.9,
-    "cost": 84.9,
-    "eta_s": 71,
-    "floors": ["G", "2F"],
+    "nodes": ["G_ENTRANCE","G_EXIT_STAIRS_A2D","1F_STAIRS_A2D","2F_STAIRS_A2D","2F_CORR_AD5_W","2F_CORR_AD5_E","2F_CLASSROOM_A245"],
+    "edges": ["E85","E75","E74","E35","E25","E60"],
+    "distance_m": 106.3,
+    "cost": 106.3,
+    "eta_s": 89,
+    "floors": ["G","2F"],
     "segments": [
-      { "floor": "G",  "nodes": ["G_MAIN_ENT", "G_LOBBY", "G_CORR_1", "G_STAIR_W"], "polyline": [[500,385],[500,260],[75,260]], "distance_m": 33.0 },
-      { "floor": "2F", "nodes": ["2F_STAIR_W", "2F_CORR_1", "2F_LAB_AI"], "polyline": [[75,260],[270,260],[270,190]], "distance_m": 15.9 }
+      {"floor":"G","nodes":["G_ENTRANCE","G_EXIT_STAIRS_A2D"],"polyline":[[452.1,432.3],[108.8,608.3]],"distance_m":51.9},
+      {"floor":"2F","nodes":["2F_STAIRS_A2D","2F_CORR_AD5_W","2F_CORR_AD5_E","2F_CLASSROOM_A245"],"polyline":[[108.8,608.3],[239.2,608.3],[239.2,662.3]],"distance_m":18.4}
     ],
     "floor_changes": [
-      { "via": "STAIRS", "connector": "West Staircase", "connector_kn": "ಪಶ್ಚಿಮ ಮೆಟ್ಟಿಲು", "from_floor": "G", "to_floor": "2F", "levels": 2, "direction": "UP", "edges": ["E41", "E42"], "from_node": "G_STAIR_W", "to_node": "2F_STAIR_W" }
+      {"via":"STAIRS","connector":"Staircase A2d","connector_kn":"ಮೆಟ್ಟಿಲು A2d","from_floor":"G","to_floor":"2F","levels":2,"direction":"UP","edges":["E75","E74"],"from_node":"G_EXIT_STAIRS_A2D","to_node":"2F_STAIRS_A2D"}
     ],
-    "crowd": { "level": "CLEAR", "max_density": 0.0, "max_feed": null, "delay_factor": 1.0, "feeds_on_route": [ { "feed_code": "CAM-01", "density": 0.0 }, { "feed_code": "CAM-03", "density": 0.0 } ], "avoided_feeds": [ { "feed_code": "CAM-02", "density": 0.8 } ] },
+    "crowd": {"level":"CLEAR","max_density":0,"max_feed":null,"delay_factor":1,"feeds_on_route":[{"feed_code":"CAM-04","density":0}],"avoided_feeds":[{"feed_code":"CAM-01","density":0.8}]},
     "instructions": [
-      { "index": 0, "type": "DEPART", "floor": "G", "node": "G_MAIN_ENT", "distance_m": 7.5, "focus": [500,385],
-        "text_en": "Start at Main Entrance. Go up the 3 steps into Ground Floor Central Lobby.",
-        "text_kn": "ಪ್ರಾರಂಭ: ಮುಖ್ಯ ದ್ವಾರ. 3 ಮೆಟ್ಟಿಲು ಹತ್ತಿ — ನೆಲ ಮಹಡಿ ಕೇಂದ್ರ ಲಾಬಿ ಕಡೆಗೆ." },
-      { "index": 1, "type": "TURN_LEFT", "floor": "G", "node": "G_LOBBY", "distance_m": 25.5, "focus": [500,260],
-        "text_en": "Turn left and walk 26 m along the corridor toward West Staircase, passing CSE Seminar Hall on your right and Computer Lab 1 on your left.",
-        "text_kn": "ಎಡಕ್ಕೆ ತಿರುಗಿ, ಕಾರಿಡಾರ್‌ನಲ್ಲಿ ಪಶ್ಚಿಮ ಮೆಟ್ಟಿಲು ಕಡೆಗೆ 26 ಮೀಟರ್ ನಡೆಯಿರಿ. ಸಿಎಸ್‌ಇ ಸೆಮಿನಾರ್ ಹಾಲ್ ನಿಮ್ಮ ಬಲಭಾಗದಲ್ಲಿ ಇರುತ್ತದೆ. ಕಂಪ್ಯೂಟರ್ ಲ್ಯಾಬ್ 1 ನಿಮ್ಮ ಎಡಭಾಗದಲ್ಲಿ ಇರುತ್ತದೆ." },
-      { "index": 2, "type": "STAIRS_UP", "floor": "G", "node": "G_STAIR_W", "distance_m": 36.0, "focus": [75,260],
-        "text_en": "Take West Staircase up 2 floors to Second Floor.",
-        "text_kn": "ಪಶ್ಚಿಮ ಮೆಟ್ಟಿಲು ಮೂಲಕ 2 ಮಹಡಿ ಮೇಲಕ್ಕೆ ಹತ್ತಿ — ಎರಡನೇ ಮಹಡಿ." },
-      { "index": 3, "type": "CONTINUE", "floor": "2F", "node": "2F_STAIR_W", "distance_m": 11.7, "focus": [75,260],
-        "text_en": "Leave the stairs and walk 12 m along the corridor toward AI & Machine Learning Lab.",
-        "text_kn": "ಮೆಟ್ಟಿಲಿನಿಂದ ಹೊರಬಂದು ಕಾರಿಡಾರ್‌ನಲ್ಲಿ ಎಐ ಮತ್ತು ಮಷೀನ್ ಲರ್ನಿಂಗ್ ಲ್ಯಾಬ್ ಕಡೆಗೆ 12 ಮೀಟರ್ ನಡೆಯಿರಿ." },
-      { "index": 4, "type": "ARRIVE", "floor": "2F", "node": "2F_LAB_AI", "distance_m": 4.2, "focus": [270,190],
-        "text_en": "AI & Machine Learning Lab (201) is on your left.",
-        "text_kn": "ಎಐ ಮತ್ತು ಮಷೀನ್ ಲರ್ನಿಂಗ್ ಲ್ಯಾಬ್ (201) ನಿಮ್ಮ ಎಡಭಾಗದಲ್ಲಿದೆ." }
+      { "index": 0, "type": "DEPART", "floor": "G", "node": "G_ENTRANCE", "distance_m": 51.9, "focus": [452.1,432.3],
+        "text_en": "Start at Ground Entrance – Lift Lobby. Go outside and walk about 52 m to Staircase A2d.",
+        "text_kn": "ಪ್ರಾರಂಭ: ನೆಲ ಮಹಡಿ ಪ್ರವೇಶ – ಲಿಫ್ಟ್ ಲಾಬಿ. ಹೊರಗೆ ಹೋಗಿ, ಸುಮಾರು 52 ಮೀಟರ್ ನಡೆದು ಮೆಟ್ಟಿಲು A2d ತಲುಪಿ." },
+      { "index": 1, "type": "STAIRS_UP", "floor": "G", "node": "G_EXIT_STAIRS_A2D", "distance_m": 36, "focus": [108.8,608.3],
+        "text_en": "Take Staircase A2d up 2 floors to Second Floor.",
+        "text_kn": "ಮೆಟ್ಟಿಲು A2d ಮೂಲಕ 2 ಮಹಡಿ ಮೇಲಕ್ಕೆ ಹತ್ತಿ — ಎರಡನೇ ಮಹಡಿ." },
+      { "index": 2, "type": "CONTINUE", "floor": "2F", "node": "2F_STAIRS_A2D", "distance_m": 13, "focus": [108.8,608.3],
+        "text_en": "Leave the stairs and walk 13 m along the corridor toward Class Room A245.",
+        "text_kn": "ಮೆಟ್ಟಿಲಿನಿಂದ ಹೊರಬಂದು ಕಾರಿಡಾರ್‌ನಲ್ಲಿ ತರಗತಿ ಕೊಠಡಿ A245 ಕಡೆಗೆ 13 ಮೀಟರ್ ನಡೆಯಿರಿ." },
+      { "index": 3, "type": "ARRIVE", "floor": "2F", "node": "2F_CLASSROOM_A245", "distance_m": 5.4, "focus": [239.2,662.3],
+        "text_en": "Class Room A245 is on your right.",
+        "text_kn": "ತರಗತಿ ಕೊಠಡಿ A245 ನಿಮ್ಮ ಬಲಭಾಗದಲ್ಲಿದೆ." }
     ]
   },
   "candidates": null,
   "warnings": ["CROWD_DETOUR"],
-  "effective_state": { "state_version": 0, "blocked_edges": [], "blocked_nodes": [], "densities": { "CAM-01": 0, "CAM-02": 0.8, "CAM-03": 0, "CAM-04": 0 } },
-  "router_version": "1.0.0",
+  "effective_state": {"state_version":0,"blocked_edges":[],"blocked_nodes":[],"densities":{"CAM-01":0.8,"CAM-02":0,"CAM-03":0,"CAM-04":0}},
+  "router_version": "1.1.0",
   "computed_by": "server"
 }
 ```
 
-Notes on the example: `crowd.feeds_on_route` summarises only feeds covering edges **of the chosen route**. The reroute avoided CAM-02, so CAM-02 is absent there and appears in `avoided_feeds` (§6.10 item 8). Instruction texts are generated by the rules in §6.10; spoken output uses `text_*`. The 2F leg's polyline is simplified (collinear and back-tracking vertices removed, §6.9).
+Notes on the example: `crowd.feeds_on_route` summarises only feeds covering edges **of the chosen route**. The reroute avoided CAM-01 (Corr-Ad2), so CAM-01 is absent there and appears in `avoided_feeds` (§6.10 item 8). The ground-level leg is an `OUTDOOR` edge, so its instruction uses the OUTDOOR phrase and the edge's estimated length. Instruction texts are generated by the rules in §6.11.
 
 With `to_any`, the response adds `"candidates": [{ "code", "cost", "distance_m", "reachable" }]` sorted by cost, and `destination` is the winner. Unreachable candidates are listed with `"reachable": false`.
 
@@ -288,9 +282,9 @@ With `to_any`, the response adds `"candidates": [{ "code", "cost", "distance_m",
   "reason": "NO_ACCESSIBLE_PATH",
   "message_en": "No step-free route is available right now (Lift out of service). Please ask staff at the department office or call campus security.",
   "message_kn": "ಈಗ ಮೆಟ್ಟಿಲು ಇಲ್ಲದ ದಾರಿ ಲಭ್ಯವಿಲ್ಲ (ಲಿಫ್ಟ್ ಸೇವೆಯಲ್ಲಿಲ್ಲ). ದಯವಿಟ್ಟು ವಿಭಾಗದ ಕಚೇರಿಯಲ್ಲಿ ಸಿಬ್ಬಂದಿಯನ್ನು ವಿಚಾರಿಸಿ ಅಥವಾ ಕ್ಯಾಂಪಸ್ ಭದ್ರತೆಗೆ ಕರೆ ಮಾಡಿ.",
-  "blocking_factors": [ { "kind": "HAZARD", "preset_code": "LIFT_OUT", "edges": ["E47", "E48"] } ],
-  "request": { "from": "G_MAIN_ENT", "to": "2F_LAB_AI", "profile": "accessible", "avoid_crowds": true },
-  "router_version": "1.0.0",
+  "blocking_factors": [{"kind":"HAZARD","preset_code":"LIFT_OUT","edges":["E78","E79"]}],
+  "request": {"from":"G_ENTRANCE","to":"2F_CLASSROOM_A245","profile":"accessible","avoid_crowds":true},
+  "router_version": "1.1.0",
   "computed_by": "server"
 }
 ```
@@ -324,43 +318,43 @@ With `to_any`, the response adds `"candidates": [{ "code", "cost", "distance_m",
 ```json
 {
   "status": "SAFE_ROUTE",
-  "request": { "building_id": "CSE_BLOCK", "from": "2F_LAB_AI", "profile": "standard" },
-  "exit": { "code": "G_EXIT_W", "name": "West Fire Exit", "name_kn": "ಪಶ್ಚಿಮ ಅಗ್ನಿ ನಿರ್ಗಮನ ದ್ವಾರ", "is_accessible": 1 },
+  "request": {"building_id":"CSE_BLOCK","from":"2F_CLASSROOM_A247_A248","profile":"standard"},
+  "exit": {"code":"G_EXIT_STAIRS_C","name":"Central Staircase (ground exit)","name_kn":"ಕೇಂದ್ರ ಮೆಟ್ಟಿಲು (ನೆಲ ಮಹಡಿ ನಿರ್ಗಮನ)","is_accessible":0},
   "route": {
-    "nodes": ["2F_LAB_AI", "2F_CORR_1", "2F_STAIR_W", "1F_STAIR_W", "G_STAIR_W", "G_EXIT_W"],
-    "edges": ["E37", "E29", "E42", "E41", "E01"],
-    "distance_m": 54.0, "cost": 54.0, "eta_s": 45, "floors": ["2F", "G"],
+    "nodes": ["2F_CLASSROOM_A247_A248","2F_CORR_AD2_A247","2F_CORR_AD1_LIFT","2F_CORR_AD1_C1","2F_CORR_AD1_C2","2F_CORR_AD1_STAIR","2F_STAIRS_C","1F_STAIRS_C","G_EXIT_STAIRS_C"],
+    "edges": ["E45","E06","E07","E08","E09","E33","E72","E73"],
+    "distance_m": 54.5, "cost": 54.5, "eta_s": 45, "floors": ["2F"],
     "segments": [ "… as §4.7 …" ], "floor_changes": [ "… DOWN, 2 levels …" ], "crowd": { "level": "CLEAR" },
     "instructions": [ "… last instruction type EXIT_BUILDING …" ]
   },
   "advisories": [
-    { "code": "NO_LIFTS", "text_en": "Do not use the lifts.", "text_kn": "ಲಿಫ್ಟ್ ಬಳಸಬೇಡಿ." },
-    { "code": "WALK", "text_en": "Walk quickly — do not run.", "text_kn": "ಓಡಬೇಡಿ, ವೇಗವಾಗಿ ನಡೆಯಿರಿ." },
-    { "code": "CLOSE_DOORS", "text_en": "Close doors behind you.", "text_kn": "ಹಿಂದಿನ ಬಾಗಿಲುಗಳನ್ನು ಮುಚ್ಚಿ." },
-    { "code": "STAY_LOW", "text_en": "If there is smoke, stay low.", "text_kn": "ಹೊಗೆ ಇದ್ದರೆ ತಗ್ಗಿ ನಡೆಯಿರಿ." },
-    { "code": "ASSEMBLY", "text_en": "Go to the assembly point and do not re-enter the building.", "text_kn": "ಒಟ್ಟುಗೂಡುವ ಸ್ಥಳಕ್ಕೆ ಹೋಗಿ; ಮತ್ತೆ ಒಳಗೆ ಬರಬೇಡಿ." }
+    {"code":"NO_LIFTS","text_en":"Do not use the lifts.","text_kn":"ಲಿಫ್ಟ್ ಬಳಸಬೇಡಿ."},
+    {"code":"WALK","text_en":"Walk quickly — do not run.","text_kn":"ಓಡಬೇಡಿ, ವೇಗವಾಗಿ ನಡೆಯಿರಿ."},
+    {"code":"CLOSE_DOORS","text_en":"Close doors behind you.","text_kn":"ಹಿಂದಿನ ಬಾಗಿಲುಗಳನ್ನು ಮುಚ್ಚಿ."},
+    {"code":"STAY_LOW","text_en":"If there is smoke, stay low.","text_kn":"ಹೊಗೆ ಇದ್ದರೆ ತಗ್ಗಿ ನಡೆಯಿರಿ."},
+    {"code":"ASSEMBLY","text_en":"Go to the assembly point and do not re-enter the building.","text_kn":"ಒಟ್ಟುಗೂಡುವ ಸ್ಥಳಕ್ಕೆ ಹೋಗಿ; ಮತ್ತೆ ಒಳಗೆ ಬರಬೇಡಿ."}
   ],
-  "assembly_point": "Assembly Point A — main drive lawn, south of CSE Block (verify on site)",
+  "assembly_point": "Assembly Point A — to be designated by the safety officer (Gate A5); verify on site",
   "sos_recommended": false,
-  "effective_state": { "state_version": 0, "blocked_edges": [], "blocked_nodes": [], "densities": {} },
-  "router_version": "1.0.0",
+  "effective_state": {"state_version":0,"blocked_edges":[],"blocked_nodes":[],"densities":{"CAM-01":0,"CAM-02":0,"CAM-03":0,"CAM-04":0}},
+  "router_version": "1.1.0",
   "computed_by": "server"
 }
 ```
 
-**Response `200` — `NO_SAFE_ROUTE`** (TC-E-06: wheelchair user in Classroom 123)
+**Response `200` — `NO_SAFE_ROUTE`** (TC-E-06: wheelchair user in Class Room A245)
 
 ```json
 {
   "status": "NO_SAFE_ROUTE",
   "reason": "NO_ACCESSIBLE_EXIT",
-  "request": { "building_id": "CSE_BLOCK", "from": "1F_CR_123", "profile": "accessible" },
-  "shelter": { "mode": "REFUGE", "code": "1F_REFUGE", "name": "Refuge Area R-1 (Room 122)", "name_kn": "ಆಶ್ರಯ ಪ್ರದೇಶ R-1 (ಕೊಠಡಿ 122)", "floor": "1F" },
-  "route": { "nodes": ["1F_CR_123", "1F_CORR_2", "1F_LOBBY", "1F_REFUGE"], "edges": ["E28", "E19", "E24"], "distance_m": 22.2, "cost": 22.2, "eta_s": 28, "floors": ["1F"], "instructions": [ "… last instruction type ENTER_REFUGE …" ] },
+  "request": {"building_id":"CSE_BLOCK","from":"2F_CLASSROOM_A245","profile":"accessible"},
+  "shelter": {"mode":"REFUGE","code":"2F_WAIT_POINT","name":"Designated Wait Point – Corr-Ad1 (pending Gate A4 sign-off)","name_kn":"ನಿಗದಿತ ಕಾಯುವ ಸ್ಥಳ – Corr-Ad1 (ಗೇಟ್ A4 ಅನುಮೋದನೆ ಬಾಕಿ)","floor":"2F"},
+  "route": { "nodes": ["2F_CLASSROOM_A245","2F_CORR_AD5_E","2F_CORR_AD4_A241","2F_CORR_AD4_JN","2F_CORR_AD2_A246","2F_CORR_AD2_A240","2F_CORR_AD3_JN","2F_CORR_AD2_A247","2F_CORR_AD1_LIFT","2F_CORR_AD1_C1","2F_CORR_AD1_C2","2F_CORR_AD1_STAIR","2F_CORR_AD1_WAIT","2F_WAIT_POINT"], "edges": ["E60","E24","E23","E02","E03","E04","E05","E06","E07","E08","E09","E10","E34"], "distance_m": 49.7, "cost": 49.7, "eta_s": 62, "floors": ["2F"], "instructions": [ "… last instruction type ENTER_REFUGE …" ] },
   "protocol": { "mode": "REFUGE", "title_en": "Go to the refuge area and wait for rescue", "title_kn": "ಆಶ್ರಯ ಪ್ರದೇಶಕ್ಕೆ ಹೋಗಿ ರಕ್ಷಣೆಗಾಗಿ ಕಾಯಿರಿ", "steps_en": [ "… §7.6 …" ], "steps_kn": [ "… §7.6 …" ] },
   "sos_recommended": true,
-  "sos_prefill": { "source": "NO_SAFE_ROUTE", "node_code": "1F_REFUGE", "needs": ["WHEELCHAIR"] },
-  "router_version": "1.0.0",
+  "sos_prefill": {"source":"NO_SAFE_ROUTE","node_code":"2F_WAIT_POINT","needs":["WHEELCHAIR"]},
+  "router_version": "1.1.0",
   "computed_by": "server"
 }
 ```
@@ -378,10 +372,10 @@ With `to_any`, the response adds `"candidates": [{ "code", "cost", "distance_m",
   "graph_version": "3f9a1c0b7d2e",
   "densities": { "CAM-01": 0.1, "CAM-02": 0.8, "CAM-03": 0.0, "CAM-04": 0.0 },
   "feeds": [ { "feed_code": "CAM-02", "people_count": 12, "crowd_density": 0.8, "level": "HEAVY", "source": "WEBCAM_AI", "updated_at": "2026-12-12T10:14:58.004Z" } ],
-  "hazards": [ { "hazard_id": 31, "target_kind": "EDGE", "target_code": "E43", "hazard_type": "SMOKE", "preset_code": "SMOKE_STAIR_A", "note": "Drill", "created_at": "2026-12-12T10:12:00.000Z" } ],
-  "blocked_edges": ["E43", "E44"],
+  "hazards": [ { "hazard_id": 31, "target_kind": "EDGE", "target_code": "E72", "hazard_type": "SMOKE", "preset_code": "SMOKE_STAIRS_C", "note": "Drill", "created_at": "2026-12-12T10:12:00.000Z" } ],
+  "blocked_edges": ["E72", "E73"],
   "blocked_nodes": [],
-  "incident": { "active": true, "types": ["SMOKE"], "summary_en": "Smoke — Main Staircase A", "summary_kn": "ಹೊಗೆ — ಮುಖ್ಯ ಮೆಟ್ಟಿಲು A" },
+  "incident": { "active": true, "types": ["SMOKE"], "summary_en": "Smoke — Central Staircase (by the Lift)", "summary_kn": "ಹೊಗೆ — ಕೇಂದ್ರ ಮೆಟ್ಟಿಲು (ಲಿಫ್ಟ್ ಪಕ್ಕ)" },
   "stale": false,
   "db_mode": "mysql",
   "server_time": "2026-12-12T10:15:02.120Z"
@@ -415,15 +409,15 @@ Returns `data/knowledge-base.json` verbatim (schema in `06` §5.2). `Cache-Contr
 | `client_ts` | ISO time | no | Stored in logs only (clock skew diagnostics) |
 
 ```json
-{ "client_ref": "c1a8f2e4-5b7d-4e2a-9c3b-7f1e2d4a6b80", "node_code": "1F_REFUGE", "source": "NO_SAFE_ROUTE",
-  "people_count": 2, "needs": ["WHEELCHAIR"], "message": "Two of us in Room 122, smoke in corridor", "client_ts": "2026-12-12T10:16:40.000Z" }
+{ "client_ref": "c1a8f2e4-5b7d-4e2a-9c3b-7f1e2d4a6b80", "node_code": "2F_WAIT_POINT", "source": "NO_SAFE_ROUTE",
+  "people_count": 2, "needs": ["WHEELCHAIR"], "message": "Two of us at the Wait Point by the Central Staircase, smoke in Corr-Ad2", "client_ts": "2026-12-12T10:16:40.000Z" }
 ```
 
 **`201 Created`** (new) or **`200 OK`** (replay of a known `client_ref`):
 
 ```json
 {
-  "alert": { "reference": "SOS-261212-K7QX", "status": "OPEN", "node_code": "1F_REFUGE", "floor_code": "1F", "x": 500, "y": 330, "people_count": 2, "needs": ["WHEELCHAIR"], "created_at": "2026-12-12T10:16:40.512Z" },
+  "alert": { "reference": "SOS-261212-K7QX", "status": "OPEN", "node_code": "2F_WAIT_POINT", "floor_code": "2F", "x": 501.7, "y": 427.1, "people_count": 2, "needs": ["WHEELCHAIR"], "created_at": "2026-12-12T10:16:40.512Z" },
   "persisted": "mysql",
   "message_en": "Rescue team alerted. Reference SOS-261212-K7QX. Stay where you are, keep the door closed, and call 112 if you can.",
   "message_kn": "ರಕ್ಷಣಾ ತಂಡಕ್ಕೆ ತಿಳಿಸಲಾಗಿದೆ. ಉಲ್ಲೇಖ SOS-261212-K7QX. ನೀವು ಇರುವಲ್ಲೇ ಇರಿ, ಬಾಗಿಲು ಮುಚ್ಚಿಡಿ, ಸಾಧ್ಯವಾದರೆ 112 ಗೆ ಕರೆ ಮಾಡಿ."
@@ -442,8 +436,8 @@ Returns `data/knowledge-base.json` verbatim (schema in `06` §5.2). `Cache-Contr
 ```json
 { "building_id": "CSE_BLOCK",
   "hazards": [
-    { "target_kind": "EDGE", "target_code": "E43", "hazard_type": "SMOKE", "preset_code": "SMOKE_STAIR_A", "note": "Drill 12-Dec" },
-    { "target_kind": "EDGE", "target_code": "E44", "hazard_type": "SMOKE", "preset_code": "SMOKE_STAIR_A", "note": "Drill 12-Dec" } ] }
+    { "target_kind": "EDGE", "target_code": "E72", "hazard_type": "SMOKE", "preset_code": "SMOKE_STAIRS_C", "note": "Drill 12-Dec" },
+    { "target_kind": "EDGE", "target_code": "E73", "hazard_type": "SMOKE", "preset_code": "SMOKE_STAIRS_C", "note": "Drill 12-Dec" } ] }
 ```
 
 Rules: ≤ 200 entries; codes must exist in the building (`404 NODE_NOT_FOUND` / `VALIDATION_ERROR` naming the code); duplicates collapsed. One transaction: clear previous actives, insert new rows, increment `state_version` (`03` §3.2). Response `200` = the new `GET /api/status` body. MySQL failure → `503 DB_UNAVAILABLE` (nothing applied).
@@ -463,7 +457,7 @@ Exactly one of `people_count` (0–5000) or `crowd_density` (0–1). `ρ = min(1
 Newest first; includes outbox (`persisted: "memory"`) alerts not yet in MySQL.
 
 ```json
-{ "alerts": [ { "reference": "SOS-261212-K7QX", "status": "OPEN", "source": "NO_SAFE_ROUTE", "node_code": "1F_REFUGE", "node_name": "Refuge Area R-1 (Room 122)", "floor_code": "1F", "x": 500, "y": 330, "people_count": 2, "needs": ["WHEELCHAIR"], "message": "Two of us in Room 122, smoke in corridor", "created_at": "…", "acknowledged_at": null, "resolved_at": null, "persisted": "mysql" } ] }
+{ "alerts": [ { "reference": "SOS-261212-K7QX", "status": "OPEN", "source": "NO_SAFE_ROUTE", "node_code": "2F_WAIT_POINT", "node_name": "Designated Wait Point – Corr-Ad1 (pending Gate A4 sign-off)", "floor_code": "2F", "x": 501.7, "y": 427.1, "people_count": 2, "needs": ["WHEELCHAIR"], "message": "Two of us at the Wait Point by the Central Staircase, smoke in Corr-Ad2", "created_at": "…", "acknowledged_at": null, "resolved_at": null, "persisted": "mysql" } ] }
 ```
 
 ### 5.6 `PATCH /api/rescue-alerts/:reference`
@@ -557,18 +551,17 @@ Same input + same state ⇒ byte-identical `route.nodes` on server and browser (
 
 ### 6.8 Complexity and budget
 
-`O((|V| + |A|) log |V|)`. For 42 nodes and 96 arcs one query costs well under 1 ms in Node 22/24 and modern mobile browsers. Server budget NFR-01 (≤ 20 ms p95) therefore leaves ample headroom for multi-building graphs of several thousand nodes.
+`O((|V| + |A|) log |V|)`. For 83 nodes and 172 arcs one query costs well under 1 ms in Node 22/24 and modern mobile browsers. Server budget NFR-01 (≤ 20 ms p95) therefore leaves ample headroom for multi-building graphs of several thousand nodes.
 
-### 6.9 Worked example — crowd rerouting (`G_MAIN_ENT → 2F_LAB_AI`, standard profile)
+### 6.9 Worked example — crowd rerouting (`G_ENTRANCE → 2F_CLASSROOM_A245`, standard profile)
 
-| Path via | D (m) | C at ρ = 0 | C with CAM-02 = 0.8 | C with CAM-02 = 0.8 and CAM-03 = 0.8 |
+| Path via | D (m) | C at ρ = 0 | C with CAM-01 = 0.8 | C with CAM-01 = 0.8 and CAM-04 = 0.8 |
 |---|---|---|---|---|
-| Main Staircase A (E14, E07, E43, E44, E33, E30, E37) | 75.3 | **75.3** ✔ | 118.5 | 118.5 |
-| West Staircase (E14, E03, E02, E41, E42, E29, E37) | 84.9 | 84.9 | **84.9** ✔ | 115.5 |
-| Lift (E14, E08, E47, E48, E34, E30, E37) | 95.7 | 95.7 | 95.7 | **95.7** ✔ |
-| East Staircase (E14, E04, E05, E45, E46, E32, E31, E30, E37) | 112.5 | 112.5 | 112.5 | 112.5 |
+| Central Staircase (E82, E73, E72, E33, E09, E08, E07, E06, E05, E04, E03, E02, E23, E24, E60) | 91 | **91** ✔ | 114.52 | 138.64 |
+| Staircase A2d (outdoor link + south-west stair) (E85, E75, E74, E35, E25, E60) | 106.3 | 106.3 | **106.3** ✔ | **128.38** ✔ |
+| Lift (E81, E79, E78, E32, E06, E05, E04, E03, E02, E23, E24, E60) | 111 | 111 | 134.52 | 158.64 |
 
-Stair-A cost with CAM-02 = ρ: `75.3 + 36 × 1.5ρ = 75.3 + 54ρ`; it loses to the West Staircase above **ρ ≈ 0.178**. Test cases therefore use ρ ∈ {0, 0.8, 1.0} to stay far from crossovers.
+Central Staircase cost with CAM-01 = ρ: `91 + 19.6 × 1.5ρ = 91 + 29.4ρ`; it loses to Staircase A2d (106.3) above **ρ ≈ 0.520**. Test cases therefore use ρ ∈ {0, 0.8, 1.0} to stay far from crossovers.
 
 ### 6.10 Route assembly
 
@@ -591,7 +584,7 @@ Stair-A cost with CAM-02 = ρ: `75.3 + 36 × 1.5ρ = 75.3 + 54ρ`; it loses to t
 
 | Step | Rule |
 |---|---|
-| DEPART | First instruction at the start node; phrase chosen by the first edge type: `STEPS` → "go up/down the *n* steps" (`n = round(|rise_m| / 0.15)`), `RAMP` → "take the ramp up/down", `DOORWAY` out of a room → LEAVE_ROOM ("leave the room, turn left/right…"; WALK instead when the heading change after the doorway is < 30°, i.e. straight across), otherwise WALK |
+| DEPART | First instruction at the start node; phrase chosen by the first edge type: `STEPS` → "go up/down the *n* steps" (`n = round(|rise_m| / 0.15)`), or STEPS_LEVEL ("take the steps") when the edge has `rise_m = 0` because no level is recorded; `RAMP` → "take the ramp up/down"; `OUTDOOR` → OUTDOOR ("go outside and walk about *d* m to *X*"); `DOORWAY` out of a room → LEAVE_ROOM ("leave the room, turn left/right…"; WALK instead when the heading change after the doorway is < 30°, i.e. straight across), otherwise WALK |
 | TURN_LEFT / TURN_RIGHT / U_TURN | At every simplified-polyline vertex with `|Δ| ≥ 30°` except the final doorway turn into the destination |
 | Target name *X* | First node after the vertex whose type is not `CORRIDOR`/`LOBBY`; if the route takes a vertical connector there, the connector label |
 | Passing landmarks | Room-type nodes joined by a `DOORWAY` edge to spine nodes passed straight through on the leg (not the destination); max 2, nearest first; side by `z` |
@@ -610,9 +603,12 @@ Stair-A cost with CAM-02 = ρ: `75.3 + 36 × 1.5ρ = 75.3 + 54ρ`; it loses to t
 | WALK | Walk {d} m{along} toward {X}. | {along}{X} ಕಡೆಗೆ {d} ಮೀಟರ್ ನಡೆಯಿರಿ. |
 | LEAVE_ROOM | Leave the room, turn {left/right} and walk {d} m{along} toward {X}. | ಕೊಠಡಿಯಿಂದ ಹೊರಬಂದು {ಎಡಕ್ಕೆ/ಬಲಕ್ಕೆ} ತಿರುಗಿ, {along}{X} ಕಡೆಗೆ {d} ಮೀಟರ್ ನಡೆಯಿರಿ. |
 | STEPS | Go {up/down} the {n} steps into {X}. | {n} ಮೆಟ್ಟಿಲು {ಹತ್ತಿ/ಇಳಿದು} — {X} ಕಡೆಗೆ. |
+| STEPS_LEVEL | Take the steps toward {X}. | ಮೆಟ್ಟಿಲುಗಳ ಮೂಲಕ {X} ಕಡೆಗೆ ಹೋಗಿ. |
+| OUTDOOR | Go outside and walk about {d} m to {X}. | ಹೊರಗೆ ಹೋಗಿ, ಸುಮಾರು {d} ಮೀಟರ್ ನಡೆದು {X} ತಲುಪಿ. |
 | RAMP | Take the ramp {up/down} toward {X}. | ಇಳಿಜಾರಿನ ಮೂಲಕ {ಮೇಲಕ್ಕೆ/ಕೆಳಕ್ಕೆ} — {X} ಕಡೆಗೆ ಹೋಗಿ. |
 | TURN | Turn {left/right} and walk {d} m{along} toward {X}. | {ಎಡಕ್ಕೆ/ಬಲಕ್ಕೆ} ತಿರುಗಿ, {along}{X} ಕಡೆಗೆ {d} ಮೀಟರ್ ನಡೆಯಿರಿ. |
 | U_TURN | Turn around and walk {d} m{along} toward {X}. | ಹಿಂದಕ್ಕೆ ತಿರುಗಿ, {along}{X} ಕಡೆಗೆ {d} ಮೀಟರ್ ನಡೆಯಿರಿ. |
+| STEPS_ON_WAY (suffix) | Inserted before the final full stop of a WALK, TURN, U_TURN, LEAVE_ROOM or LEAVE_CONNECTOR leg that crosses a `STEPS` edge: ", taking the steps on the way" | One sentence appended: "ದಾರಿಯಲ್ಲಿ ಮೆಟ್ಟಿಲುಗಳಿವೆ." |
 | PASS (suffix) | Inserted before the final full stop: ", passing {A} on your {left/right}" and, for a second landmark, " and {B} on your {left/right}" | One sentence appended per landmark: "{A} ನಿಮ್ಮ {ಎಡಭಾಗದಲ್ಲಿ/ಬಲಭಾಗದಲ್ಲಿ} ಇರುತ್ತದೆ." |
 | STAIRS | Take {connector} {up/down} {n} floor(s) to {floor}. | {connector} ಮೂಲಕ {n} ಮಹಡಿ {ಮೇಲಕ್ಕೆ ಹತ್ತಿ/ಕೆಳಕ್ಕೆ ಇಳಿಯಿರಿ} — {floor}. |
 | LIFT | Take the lift {up/down} to {floor} (press {btn}). | ಲಿಫ್ಟ್ ಬಳಸಿ — {floor} (ಬಟನ್ {btn}). |
@@ -620,7 +616,7 @@ Stair-A cost with CAM-02 = ρ: `75.3 + 36 × 1.5ρ = 75.3 + 54ρ`; it loses to t
 | ARRIVE | {dest} is on your {left/right}. / {dest} is straight ahead. | {dest} ನಿಮ್ಮ {ಎಡಭಾಗದಲ್ಲಿದೆ/ಬಲಭಾಗದಲ್ಲಿದೆ}. / {dest} ನೇರವಾಗಿ ಮುಂದಿದೆ. |
 | ARRIVE_SAME | You are at {dest}. | ನೀವು ಈಗ {dest} ಬಳಿ ಇದ್ದೀರಿ. |
 | EXIT_BUILDING | Leave the building through {exit}. Then go to {assembly}. | {exit} ಮೂಲಕ ಹೊರಗೆ ಹೋಗಿ. ಒಟ್ಟುಗೂಡುವ ಸ್ಥಳ: {assembly}. |
-| ENTER_REFUGE | Enter {refuge}, close the door and wait for the rescue team. | {refuge} ಒಳಗೆ ಹೋಗಿ, ಬಾಗಿಲು ಮುಚ್ಚಿ, ರಕ್ಷಣಾ ತಂಡಕ್ಕಾಗಿ ಕಾಯಿರಿ. |
+| ENTER_REFUGE | Go to {refuge} and wait there for the rescue team. | {refuge} ಕಡೆಗೆ ಹೋಗಿ, ಅಲ್ಲೇ ರಕ್ಷಣಾ ತಂಡಕ್ಕಾಗಿ ಕಾಯಿರಿ. |
 
 Each instruction carries `index`, `type`, `floor`, `node`, `distance_m` (leg length), `focus` `[x, y]` (map zoom target), `text_en`, `text_kn`.
 
@@ -628,8 +624,8 @@ Each instruction carries `index`, `type`, `floor`, `node`, `distance_m` (leg len
 
 | `type` | Phrase keys used |
 |---|---|
-| `DEPART` | DEPART, followed by the first-leg phrase: STEPS (first edge `STEPS`), RAMP (first edge `RAMP`), LEAVE_ROOM (first edge `DOORWAY` out of a room, unless straight across), otherwise WALK |
-| `CONTINUE` | WALK (a straight leg), STEPS or RAMP (a straight leg that starts with that edge type), LEAVE_CONNECTOR (the first leg after a floor change) |
+| `DEPART` | DEPART, followed by the first-leg phrase: STEPS or STEPS_LEVEL (first edge `STEPS`), RAMP (first edge `RAMP`), OUTDOOR (first edge `OUTDOOR`), LEAVE_ROOM (first edge `DOORWAY` out of a room, unless straight across), otherwise WALK |
+| `CONTINUE` | WALK (a straight leg), STEPS, STEPS_LEVEL or RAMP (a straight leg that starts with that edge type), OUTDOOR (any leg that starts with an `OUTDOOR` edge, after a turn too: outdoor legs never name a side), LEAVE_CONNECTOR (the first leg after a floor change) |
 | `TURN_LEFT`, `TURN_RIGHT` | TURN (+ PASS) |
 | `U_TURN` | U_TURN (+ PASS) |
 | `STAIRS_UP`, `STAIRS_DOWN` | STAIRS |
@@ -637,7 +633,7 @@ Each instruction carries `index`, `type`, `floor`, `node`, `distance_m` (leg len
 | `ARRIVE` | ARRIVE, or ARRIVE_SAME when `from = to` |
 | `EXIT_BUILDING`, `ENTER_REFUGE` | The phrase key of the same name |
 
-**Name forms.** `{X}`, `{A}`, `{B}` and `{connector}` use the *short form* of a node name: the text before the first `" - "` (EN) or `" – "` (KN) separator, with one trailing parenthetical removed. "Computer Lab 1 - Programming Lab" becomes "Computer Lab 1", and "West Staircase (Fire Escape)" becomes "West Staircase". `{start}`, `{dest}`, `{exit}` and `{refuge}` use the full name, and `{dest}` appends ` ({room_no})` when the node has a room number that the name does not already contain. "AI & Machine Learning Lab" becomes "AI & Machine Learning Lab (201)". `{floor}` is `floors.name` / `floors.name_kn`.
+**Name forms.** `{X}`, `{A}`, `{B}` and `{connector}` use the *short form* of a node name: the text before the first `" - "` or `" – "` separator (either language; the dataset 2.0.0 names use `" – "`), with one trailing parenthetical removed. "Gents Toilet – North wing" becomes "Gents Toilet", and "Staircase A2d (south-west)" becomes "Staircase A2d". `{start}`, `{dest}`, `{exit}` and `{refuge}` use the full name, and `{dest}` appends ` ({room_no})` when the node has a room number that the name does not already contain. "Aryabhata Seminar Hall" becomes "Aryabhata Seminar Hall (Semr-Adm)". `{floor}` is `floors.name` / `floors.name_kn`.
 
 **`{along}`.** EN `" along the corridor"`, KN `"ಕಾರಿಡಾರ್‌ನಲ್ಲಿ "`, inserted only when every edge of the leg is of type `CORRIDOR` and every node on it is of type `CORRIDOR`, `LOBBY` or `STAIRS`. Otherwise it is empty.
 
@@ -686,19 +682,19 @@ sos_recommended = true
 | Exit reachable under R1–R6 | `SAFE_ROUTE` |
 | Standard user, every exit unreachable, refuge reachable on same/lower floor | `NO_SAFE_ROUTE` / `ALL_EXITS_BLOCKED` / `REFUGE` |
 | Standard user, no exit and no refuge reachable | `NO_SAFE_ROUTE` / `ALL_EXITS_BLOCKED` / `IN_PLACE` |
-| Step-free user on 1F/2F (stairs excluded, lift excluded) | `NO_SAFE_ROUTE` / `NO_ACCESSIBLE_EXIT` / `REFUGE` on own floor |
+| Step-free user on 2F (stairs excluded, lift excluded) | `NO_SAFE_ROUTE` / `NO_ACCESSIBLE_EXIT` / `REFUGE` (`2F_WAIT_POINT`) when it is reachable step-free; `IN_PLACE` behind steps (Aryabhata hall, east wing) |
 | Ground-floor user, all exits blocked | `IN_PLACE` (R2 forbids climbing to a refuge) |
 
 ### 7.6 Shelter protocols (shown as a full-screen card, read aloud when audio is on)
 
-**REFUGE** — "Go to the refuge area and wait for rescue" / "ಆಶ್ರಯ ಪ್ರದೇಶಕ್ಕೆ ಹೋಗಿ ರಕ್ಷಣೆಗಾಗಿ ಕಾಯಿರಿ"
+**REFUGE** — "Go to the refuge area and wait for rescue" / "ಆಶ್ರಯ ಪ್ರದೇಶಕ್ಕೆ ಹೋಗಿ ರಕ್ಷಣೆಗಾಗಿ ಕಾಯಿರಿ". Dataset 2.0.0 has one refuge, the Designated Wait Point: a marked zone in Corr-Ad1 without a door, so the steps below say nothing about closing a door. The wording waits for the safety officer's sign-off with the zone itself (Gate A4).
 
 | # | English | Kannada |
 |---|---|---|
 | 1 | Go to {refuge} now. Do not use the lift. | {refuge} — ಈಗಲೇ ಅಲ್ಲಿಗೆ ಹೋಗಿ. ಲಿಫ್ಟ್ ಬಳಸಬೇಡಿ. |
-| 2 | Close the door behind you. If smoke enters, seal the gaps with cloth. | ಒಳಗೆ ಹೋದ ನಂತರ ಬಾಗಿಲು ಮುಚ್ಚಿ. ಹೊಗೆ ಬಂದರೆ ಬಟ್ಟೆಯಿಂದ ಸಂದುಗಳನ್ನು ಮುಚ್ಚಿ. |
+| 2 | Wait inside the marked zone, clear of the walkway. If smoke reaches you, cover your nose and mouth with cloth and stay low. | ಗುರುತಿಸಿದ ಸ್ಥಳದೊಳಗೆ, ನಡೆದಾರಿಯಿಂದ ದೂರ ಕಾಯಿರಿ. ಹೊಗೆ ಬಂದರೆ ಬಟ್ಟೆಯಿಂದ ಮೂಗು ಮತ್ತು ಬಾಯಿ ಮುಚ್ಚಿ, ಕೆಳಗೆ ಬಾಗಿ ಇರಿ. |
 | 3 | Tap SOS so the Campus Rescue Team knows you are there. Call 112 if you can. | ನೀವು ಅಲ್ಲಿದ್ದೀರಿ ಎಂದು ರಕ್ಷಣಾ ತಂಡಕ್ಕೆ ತಿಳಿಸಲು SOS ಒತ್ತಿ. ಸಾಧ್ಯವಾದರೆ 112 ಗೆ ಕರೆ ಮಾಡಿ. |
-| 4 | Stay near the south window and signal to rescuers. | ದಕ್ಷಿಣ ಕಿಟಕಿಯ ಬಳಿ ಇದ್ದು ರಕ್ಷಕರಿಗೆ ಸಂಕೇತ ನೀಡಿ. |
+| 4 | Stay where rescuers can see you and signal to them (wave a cloth, use the phone torch). | ರಕ್ಷಕರಿಗೆ ಕಾಣುವಂತೆ ಇದ್ದು ಸಂಕೇತ ನೀಡಿ (ಬಟ್ಟೆ ಅಲ್ಲಾಡಿಸಿ, ಫೋನ್ ಟಾರ್ಚ್ ಬಳಸಿ). |
 | 5 | Wait for the rescue team. | ರಕ್ಷಣಾ ತಂಡ ಬರುವವರೆಗೆ ಕಾಯಿರಿ. |
 
 **IN_PLACE** — "Shelter in place" / "ಇರುವ ಸ್ಥಳದಲ್ಲೇ ಸುರಕ್ಷಿತವಾಗಿರಿ"
@@ -711,21 +707,22 @@ sos_recommended = true
 | 4 | Tap SOS to send your exact location. Call 112 (Fire: 101). | ನಿಮ್ಮ ಸ್ಥಳವನ್ನು ಕಳುಹಿಸಲು SOS ಒತ್ತಿ. 112 (ಅಗ್ನಿಶಾಮಕ: 101) ಗೆ ಕರೆ ಮಾಡಿ. |
 | 5 | Signal from a window (wave a cloth, use the phone torch). On the ground floor, leave through a window only if it is safe. | ಕಿಟಕಿಯಿಂದ ಸಂಕೇತ ನೀಡಿ (ಬಟ್ಟೆ ಅಲ್ಲಾಡಿಸಿ, ಫೋನ್ ಟಾರ್ಚ್ ಬಳಸಿ). ನೆಲ ಮಹಡಿಯಲ್ಲಿ ಸುರಕ್ಷಿತವಾಗಿದ್ದರೆ ಮಾತ್ರ ಕಿಟಕಿಯ ಮೂಲಕ ಹೊರಬನ್ನಿ. |
 
-### 7.7 Worked evacuation examples (prototype outputs; acceptance values in `07`)
+### 7.7 Worked evacuation examples (router outputs over dataset 2.0.0; acceptance values in `07`)
 
 | From | Profile | Hazards / crowd | Status | Target | Path | distance_m |
 |---|---|---|---|---|---|---|
-| `2F_LAB_AI` | standard | none | SAFE_ROUTE | `G_EXIT_W` | 2F_LAB_AI → 2F_CORR_1 → 2F_STAIR_W → 1F_STAIR_W → G_STAIR_W → G_EXIT_W | 54.0 |
-| `2F_LAB_AI` | standard | SMOKE_STAIR_W | SAFE_ROUTE | `G_MAIN_ENT` | … 2F_LOBBY → 2F_STAIR_A → 1F_STAIR_A → G_STAIR_A → G_LOBBY → G_MAIN_ENT | 75.3 |
-| `2F_LAB_AI` | standard | SMOKE_STAIR_W + CAM-02 = 1.0 | SAFE_ROUTE | `G_EXIT_E` | … 2F_LOBBY → 2F_CORR_2 → 2F_STAIR_E → 1F_STAIR_E → G_STAIR_E → G_EXIT_E | 81.6 |
-| `2F_LAB_AI` | standard | ALL_2F_FLIGHTS | NO_SAFE_ROUTE (ALL_EXITS_BLOCKED) | REFUGE `2F_REFUGE` | 2F_LAB_AI → 2F_CORR_1 → 2F_LOBBY → 2F_REFUGE | 22.2 |
-| `2F_LAB_AI` | standard | SMOKE_STAIR_W + FIRE_2F_WEST | NO_SAFE_ROUTE (ALL_EXITS_BLOCKED) | IN_PLACE `2F_LAB_AI` | — | 0 |
-| `1F_CR_123` | accessible | none | NO_SAFE_ROUTE (NO_ACCESSIBLE_EXIT) | REFUGE `1F_REFUGE` | 1F_CR_123 → 1F_CORR_2 → 1F_LOBBY → 1F_REFUGE | 22.2 |
-| `G_LAB_1` | accessible | none | SAFE_ROUTE | `G_EXIT_W` | G_LAB_1 → G_CORR_1 → G_STAIR_W → G_EXIT_W | 18.0 |
-| `G_FACULTY` | standard | none | SAFE_ROUTE | `G_EXIT_E` | G_FACULTY → G_CORR_2 → G_STAIR_E → G_EXIT_E | 18.0 |
-| `G_FACULTY` | accessible | none | SAFE_ROUTE | `G_MAIN_ENT` | G_FACULTY → G_CORR_2 → G_LOBBY → G_RAMP → G_MAIN_ENT | 32.7 |
-| `G_LAB_1` | standard | all three exits blocked | NO_SAFE_ROUTE (ALL_EXITS_BLOCKED) | IN_PLACE `G_LAB_1` | — (never climbs to 1F refuge, R2) | 0 |
-| `1F_LOBBY` | standard | CAM-02 = 1.0 | SAFE_ROUTE | `G_EXIT_W` | 1F_LOBBY → 1F_CORR_1 → 1F_STAIR_W → G_STAIR_W → G_EXIT_W (tie 45.6 m with East; accessible exit wins, §6.7) | 45.6 |
+| `2F_CLASSROOM_A247_A248` | standard | none | SAFE_ROUTE | `G_EXIT_STAIRS_C` | 2F_CLASSROOM_A247_A248 → 2F_CORR_AD2_A247 → 2F_CORR_AD1_LIFT → 2F_CORR_AD1_C1 → 2F_CORR_AD1_C2 → 2F_CORR_AD1_STAIR → 2F_STAIRS_C → 1F_STAIRS_C → G_EXIT_STAIRS_C | 54.5 |
+| `2F_CLASSROOM_A247_A248` | standard | SMOKE_STAIRS_C | SAFE_ROUTE | `G_EXIT_STAIRS_A2D` | 2F_CLASSROOM_A247_A248 → 2F_CORR_AD2_A247 → 2F_CORR_AD3_JN → 2F_CORR_AD2_A240 → 2F_CORR_AD2_A246 → 2F_CORR_AD4_JN → 2F_CORR_AD4_A241 → 2F_CORR_AD5_E → 2F_CORR_AD5_W → 2F_STAIRS_A2D → 1F_STAIRS_A2D → G_EXIT_STAIRS_A2D | 82.1 |
+| `2F_CLASSROOM_A247_A248` | standard | SMOKE_STAIRS_C + SMOKE_STAIRS_A2D | SAFE_ROUTE | `G_EXIT_STAIRS_E` | 2F_CLASSROOM_A247_A248 → 2F_CORR_AD2_A247 → 2F_CORR_AD1_LIFT → 2F_CORR_AD1_C1 → 2F_CORR_AD1_C2 → 2F_CORR_AD1_STAIR → 2F_CORR_AD1_WAIT → 2F_CORR_AD1_C3 → 2F_CORR_AD1_C4 → 2F_CORR_AD1_PASS → 2F_CORR_AD1_C5 → 2F_CORR_HOD_E → 2F_CORR_E_STAFF → 2F_CORR_E_CR → 2F_CORR_E_WC → 2F_CORR_E_STAIR → 2F_STAIRS_E → 1F_STAIRS_E → G_EXIT_STAIRS_E | 92.1 |
+| `2F_CLASSROOM_A247_A248` | standard | DRILL_ALL_2F_STAIRS | NO_SAFE_ROUTE (ALL_EXITS_BLOCKED) | REFUGE `2F_WAIT_POINT` | 2F_CLASSROOM_A247_A248 → 2F_CORR_AD2_A247 → 2F_CORR_AD1_LIFT → 2F_CORR_AD1_C1 → 2F_CORR_AD1_C2 → 2F_CORR_AD1_STAIR → 2F_CORR_AD1_WAIT → 2F_WAIT_POINT | 18.6 |
+| `2F_CLASSROOM_A245` | accessible | none | NO_SAFE_ROUTE (NO_ACCESSIBLE_EXIT) | REFUGE `2F_WAIT_POINT` | 2F_CLASSROOM_A245 → 2F_CORR_AD5_E → 2F_CORR_AD4_A241 → 2F_CORR_AD4_JN → 2F_CORR_AD2_A246 → 2F_CORR_AD2_A240 → 2F_CORR_AD3_JN → 2F_CORR_AD2_A247 → 2F_CORR_AD1_LIFT → 2F_CORR_AD1_C1 → 2F_CORR_AD1_C2 → 2F_CORR_AD1_STAIR → 2F_CORR_AD1_WAIT → 2F_WAIT_POINT | 49.7 |
+| `2F_ARYABHATA_HALL` | accessible | none | NO_SAFE_ROUTE (NO_ACCESSIBLE_EXIT) | IN_PLACE `2F_ARYABHATA_HALL` | — | 0 |
+| `2F_ARYABHATA_HALL` | standard | none | SAFE_ROUTE | `G_EXIT_STAIRS_C` | 2F_ARYABHATA_HALL → 2F_PASSAGE_N_N → 2F_PASSAGE_N_S → 2F_CORR_AD1_PASS → 2F_CORR_AD1_C4 → 2F_CORR_AD1_C3 → 2F_CORR_AD1_WAIT → 2F_CORR_AD1_STAIR → 2F_STAIRS_C → 1F_STAIRS_C → G_EXIT_STAIRS_C | 75.9 |
+| `2F_CLASSROOM_A241` | standard | none | SAFE_ROUTE | `G_EXIT_STAIRS_A2D` | 2F_CLASSROOM_A241 → 2F_CORR_AD4_A241 → 2F_CORR_AD5_E → 2F_CORR_AD5_W → 2F_STAIRS_A2D → 1F_STAIRS_A2D → G_EXIT_STAIRS_A2D | 60.9 |
+| `2F_DRAWING_HALL` | standard | none | SAFE_ROUTE | `G_EXIT_STAIRS_E` | 2F_DRAWING_HALL → 2F_CORR_E_END → 2F_CORR_E_STAIR → 2F_STAIRS_E → 1F_STAIRS_E → G_EXIT_STAIRS_E | 47.8 |
+| `2F_CENTRAL_LIBRARY` | standard | none | SAFE_ROUTE | `G_EXIT_STAIRS_LIB` | 2F_CENTRAL_LIBRARY → 2F_STAIRS_LIB → 1F_STAIRS_LIB → G_EXIT_STAIRS_LIB | 39.5 |
+| `2F_IGNOU` | standard | none | SAFE_ROUTE | `G_EXIT_STAIRS_N` | 2F_IGNOU → 2F_CORR_EXT2_W → 2F_CORR_EXT2_STAIR → 2F_STAIRS_N → 1F_STAIRS_N → G_EXIT_STAIRS_N | 49 |
+| `G_ENTRANCE` | standard | none | SAFE_ROUTE | `G_ENTRANCE` | — | 0 |
 
 ### 7.8 Client behaviour in emergency mode
 
@@ -775,7 +772,7 @@ apply in place (no navigation, even if url.origin ≠ location.origin) → no re
 
 ### 8.4 QR payload format
 
-`${origin}/navigator.html?qr=${encodeURIComponent(code)}` — e.g. `https://wayfinding.bietdvg.edu/navigator.html?qr=1F_CORR_1` (QR version ≈ 7 at error-correction level H; 45 modules).
+`${origin}/navigator.html?qr=${encodeURIComponent(code)}` — e.g. `https://wayfinding.bietdvg.edu/navigator.html?qr=2F_CORR_AD1_LIFT` (QR version ≈ 7 at error-correction level H; 45 modules).
 
 ## 9. Isomorphic router module contract (`services/router.js` ≡ `/lib/router.js`)
 

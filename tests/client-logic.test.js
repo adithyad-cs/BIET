@@ -1,5 +1,5 @@
 'use strict';
-// Client logic loaded in Node (docs/07): TC-Q-03, TC-P-01 (U), TC-C-07, plaque registry, formatters and base-URL rules.
+// Client logic loaded in Node (docs/07): TC-Q-03, TC-P-01 (U), TC-C-07, plaque registry, formatters and base-URL rules (dataset 2.0.0).
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const BW = require('../public/common.js');
@@ -13,15 +13,15 @@ const anchors = payload.nodes.filter((n) => n.is_qr_anchor).map((n) => n.code);
 
 test('TC-Q-03 in-app scanner payload validation (docs/04 §8.3)', () => {
   const ok = (text, page) => BW.parseQrPayload(text, payload, page || 'https:');
-  assert.deepEqual(ok('1F_CORR_1'), { ok: true, code: '1F_CORR_1' });
-  assert.deepEqual(ok('https://wayfinding.bietdvg.edu/navigator.html?qr=1F_CORR_1'), { ok: true, code: '1F_CORR_1' });
-  assert.deepEqual(ok('https://biet-wayfinding.onrender.com/navigator.html?qr=G_MAIN_ENT'), { ok: true, code: 'G_MAIN_ENT' });
-  assert.deepEqual(ok('  G_MAIN_ENT  '), { ok: true, code: 'G_MAIN_ENT' });
-  assert.equal(ok('http://wayfinding.bietdvg.edu/navigator.html?qr=G_MAIN_ENT').reason, 'NOT_WAYFINDING');
-  assert.deepEqual(ok('http://localhost:3000/navigator.html?qr=G_MAIN_ENT', 'http:'), { ok: true, code: 'G_MAIN_ENT' });
-  assert.equal(ok('https://example.com/login?qr=G_MAIN_ENT').reason, 'NOT_WAYFINDING');
+  assert.deepEqual(ok('2F_CORR_AD1_LIFT'), { ok: true, code: '2F_CORR_AD1_LIFT' });
+  assert.deepEqual(ok('https://wayfinding.bietdvg.edu/navigator.html?qr=2F_CORR_AD1_LIFT'), { ok: true, code: '2F_CORR_AD1_LIFT' });
+  assert.deepEqual(ok('https://biet-wayfinding.onrender.com/navigator.html?qr=G_ENTRANCE'), { ok: true, code: 'G_ENTRANCE' });
+  assert.deepEqual(ok('  G_ENTRANCE  '), { ok: true, code: 'G_ENTRANCE' });
+  assert.equal(ok('http://wayfinding.bietdvg.edu/navigator.html?qr=G_ENTRANCE').reason, 'NOT_WAYFINDING');
+  assert.deepEqual(ok('http://localhost:3000/navigator.html?qr=G_ENTRANCE', 'http:'), { ok: true, code: 'G_ENTRANCE' });
+  assert.equal(ok('https://example.com/login?qr=G_ENTRANCE').reason, 'NOT_WAYFINDING');
   assert.equal(ok('https://wayfinding.bietdvg.edu/navigator.html').reason, 'NOT_WAYFINDING');
-  assert.deepEqual(ok('G_HOD'), { ok: false, reason: 'NOT_ANCHOR', code: 'G_HOD' });
+  assert.deepEqual(ok('2F_HOD_A239'), { ok: false, reason: 'NOT_ANCHOR', code: '2F_HOD_A239' });
   assert.equal(ok('hello').reason, 'NOT_WAYFINDING');
   assert.equal(ok('javascript:alert(1)').reason, 'NOT_WAYFINDING');
   assert.equal(ok('').reason, 'NOT_WAYFINDING');
@@ -29,7 +29,7 @@ test('TC-Q-03 in-app scanner payload validation (docs/04 §8.3)', () => {
 });
 
 test('TC-P-01 (U) plaque URL for every anchor', () => {
-  assert.equal(anchors.length, 26);
+  assert.equal(anchors.length, 33);
   for (const origin of ['https://wayfinding.bietdvg.edu', 'https://biet-wayfinding.onrender.com/', 'http://localhost:3000']) {
     for (const code of anchors) {
       assert.equal(BW.plaqueUrl(origin, code), `${origin.replace(/\/+$/, '')}/navigator.html?qr=${encodeURIComponent(code)}`);
@@ -38,19 +38,26 @@ test('TC-P-01 (U) plaque URL for every anchor', () => {
   }
 });
 
-test('Plaque registry lists exactly the 26 anchors, in floor order, with refuge plaques for R-1 and R-2 (docs/03 §5.7)', () => {
-  assert.equal(REG.length, 26);
+test('Plaque registry holds a mounting note for exactly the 33 dataset anchors, in installer order (docs/03 §5.7)', () => {
+  assert.equal(REG.length, 33);
   assert.deepEqual(REG.map((r) => r.code).slice().sort(), anchors.slice().sort());
-  assert.deepEqual(REG.map((r) => r.n), Array.from({ length: 26 }, (_, i) => i + 1));
+  assert.deepEqual(REG.map((r) => r.n), Array.from({ length: 33 }, (_, i) => i + 1));
   const level = { G: 0, '1F': 1, '2F': 2 };
   const lv = REG.map((r) => level[payload.nodes.find((n) => n.code === r.code).floor]);
-  assert.deepEqual(lv, lv.slice().sort((a, b) => a - b));
-  REG.forEach((r) => assert.ok(r.title && r.position, r.code));
-  const refuges = payload.nodes.filter((n) => n.is_refuge && n.is_qr_anchor).map((n) => n.code).sort();
-  assert.deepEqual(refuges, ['1F_REFUGE', '2F_REFUGE']);
-  assert.match(BW.PLAQUE_TEXT.refuge_header_en, /AREA OF RESCUE ASSISTANCE/);
-  assert.equal(BW.PLAQUE_TEXT.refuge_steps_en.length, 4);
-  assert.equal(BW.PLAQUE_TEXT.refuge_steps_kn.length, 4);
+  assert.deepEqual(lv, lv.slice().sort((a, b) => b - a), 'second floor first, then first, then ground');
+  REG.forEach((r) => { assert.ok(r.position && r.position.length > 20, r.code); assert.equal(r.title, undefined, 'titles come from the graph'); });
+  const refuges = payload.nodes.filter((n) => n.is_refuge && n.is_qr_anchor).map((n) => n.code);
+  assert.deepEqual(refuges, ['2F_WAIT_POINT']);
+  assert.match(REG.find((r) => r.code === '2F_WAIT_POINT').position, /SOS-first plaque variant/);
+  const space = payload.floors.find((f) => f.floor_code === '2F').plan.spaces.find((sp) => sp.node === '2F_WAIT_POINT');
+  assert.equal(space.label, 'Designated Wait Point');
+  const T = BW.PLAQUE_TEXT;
+  assert.equal(BW.fill(T.refuge_header_en, { label: space.label.toUpperCase() }), 'DESIGNATED WAIT POINT · AREA OF RESCUE ASSISTANCE');
+  assert.equal(BW.fill(T.refuge_line_en, { refuge: space.label }), 'Refuge: Designated Wait Point (for those who cannot use stairs)');
+  assert.equal(T.refuge_steps_en.length, 4);
+  assert.equal(T.refuge_steps_kn.length, 4);
+  assert.equal(T.refuge_steps_en[2], 'Call 112 and say "Administrative Block, second floor, Wait Point by the Central Staircase".');
+  assert.ok(T.refuge_steps_en.concat(T.refuge_steps_kn).every((x) => !/\{room\}/.test(x)), 'the Wait Point has no room number');
 });
 
 test('TC-P-02 base URL override rules (docs/05 §7.4.1)', () => {
@@ -91,21 +98,26 @@ test('TC-C-07 CctvLogic boundary values (docs/06 §6.8)', () => {
   assert.deepEqual(Object.keys(L).sort(), ['densityFromCount', 'ema', 'keepPerson', 'nextDelay', 'shouldPublish']);
 });
 
-test('Formatters and labels (docs/05 §11)', () => {
+test('Formatters and labels (docs/05 §11, docs/04 §6.11 name forms)', () => {
   assert.equal(BW.fmtMeters(25.5), '26');
   assert.equal(BW.fmtMeters(102.9), '103');
   assert.equal(BW.fmtMinutes(21), '1');
-  assert.equal(BW.fmtMinutes(129), '2');
+  assert.equal(BW.fmtMinutes(139), '2');
   assert.equal(BW.fmtMinutes(0), '1');
   const g = payload.floors.find((f) => f.floor_code === 'G');
   assert.equal(BW.floorLabel(g, 'en'), 'Ground floor');
   assert.equal(BW.floorLabel(g, 'kn'), 'ನೆಲ ಮಹಡಿ');
-  assert.equal(BW.shortName('Computer Lab 1 - Programming Lab'), 'Computer Lab 1');
-  assert.equal(BW.shortName('Refuge Area R-1 (Room 122)'), 'Refuge Area R-1');
-  const hod = payload.nodes.find((n) => n.code === 'G_HOD');
-  assert.equal(BW.destLabel(hod, 'en'), 'HoD Chamber & CSE Department Office (G02)');
+  assert.equal(BW.shortName('Gents Toilet – North wing'), 'Gents Toilet');
+  assert.equal(BW.shortName('Staircase A2d (south-west)'), 'Staircase A2d');
+  assert.equal(BW.shortName('Designated Wait Point – Corr-Ad1 (pending Gate A4 sign-off)'), 'Designated Wait Point');
+  const node = (c) => payload.nodes.find((n) => n.code === c);
+  assert.equal(BW.destLabel(node('2F_HOD_A239'), 'en'), 'H.O.D A239');
+  assert.equal(BW.destLabel(node('2F_ARYABHATA_HALL'), 'en'), 'Aryabhata Seminar Hall (Semr-Adm)');
+  assert.equal(BW.destLabel(node('2F_CLASSROOM_A247_A248'), 'en'), 'Class Room A247 & A248');
   assert.equal(BW.escapeHTML('<a href="x">&\'</a>'), '&lt;a href=&quot;x&quot;&gt;&amp;&#39;&lt;/a&gt;');
-  assert.equal(BW.t('route.meta', 'en', { d: 26, t: 1, via: 'Lift' }), '26 m · 1 min · via Lift');
+  assert.equal(BW.t('route.meta', 'en', { d: 111, t: 2, via: 'Lift' }), '111 m · 2 min · via Lift');
   assert.equal(BW.t('missing.key', 'kn'), 'missing.key');
   assert.equal(BW.fill('{a}-{b}', { a: 1 }), '1-{b}');
+  assert.equal(BW.t('emergency.at_exit', 'en', { assembly: 'Assembly Point A' }), 'At Safe Exit · Assembly Point A');
+  assert.equal(BW.t('emergency.safe', 'en'), 'I am safe — exit emergency mode');
 });

@@ -16,7 +16,7 @@
   var LONG_PRESS_MS = 500;
   var DRAG_PX = 6;
   var DOUBLE_TAP_MS = 300;
-  var ZOOM_MAX = 6;
+  var ZOOM_MAX = 10;
   var POLL_MS = 10000;
   var POLL_EMERGENCY_MS = 2000;
   var POLL_BACKOFF = [10000, 20000, 40000, 60000];
@@ -24,7 +24,6 @@
   var RECOMPUTE_DEBOUNCE_MS = 300;
   var SOS_RETRY_MS = 15000;
   var SOS_QUEUE_KEY = 'bw.sosQueue';
-  var PORTRAIT_H = 520;
   var PEEK_PX = 136;
   var MODE_COLOR = { standard: '#1D4ED8', accessible: '#0F766E', evac: '#15803D', refuge: '#B45309' };
   // Deep shades for the 10 px route casing (docs/05 §8.7).
@@ -128,7 +127,21 @@
   function edgeOf(code) { var g = S().graph; return g ? g.edgeByCode[code] || null : null; }
   function effectiveState() { var s = S(); return R.mergeState(s.live, s.sim); }
   function isMobile() { return window.innerWidth < 900; }
-  function isPortrait() { return isMobile() && !!(window.matchMedia && window.matchMedia('(orientation: portrait)').matches); }
+  // Plan frame (buildings.viewbox): the portrait rotation turns about it (docs/05 §8.6).
+  function frameH() { var p = S().payload; return p && p.building.viewbox ? Number(p.building.viewbox[3]) : 520; }
+  // Portrait rotation only when it fits the plan at least 10 % larger than upright (docs/05 §8.6).
+  function isPortrait() {
+    if (!isMobile() || !(window.matchMedia && window.matchMedia('(orientation: portrait)').matches)) { return false; }
+    var p = S().payload;
+    if (!p || !map.el || !map.el.clientWidth) { return false; }
+    var f = p.floors.filter(function (x) { return x.floor_code === p.building.default_floor; })[0] || p.floors[0];
+    var xs = f.plan.outline.map(function (q) { return q[0]; }); var ys = f.plan.outline.map(function (q) { return q[1]; });
+    var bw = Math.max.apply(null, xs) - Math.min.apply(null, xs) + 88; var bh = Math.max.apply(null, ys) - Math.min.apply(null, ys) + 88;
+    var ins = mapInsets();
+    var aw = Math.max(60, map.el.clientWidth - ins.l - ins.r); var ah = Math.max(60, map.el.clientHeight - ins.t - ins.b);
+    var upright = Math.min(aw / bw, ah / bh); var rotated = Math.min(aw / bh, ah / bw);
+    return rotated >= upright * 1.1;
+  }
   function reducedMotion() { return BW.reducedMotion(); }
   function round(n) { return Math.round(Number(n) || 0); }
   function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
@@ -174,14 +187,15 @@
     return VI.shortName(BW.nodeName(n, lang())).replace(/\s+-\s+.*$/, '');
   }
 
-  // Short label of a stair or lift fixture for map chips ("West Stair", "Stair A", "Lift").
+  // Short label of a stair or lift for map chips ("Central Staircase", "Lift").
   function connectorShort(code) {
     var n = payloadNode(code);
     if (!n) { return code; }
     if (n.type === 'LIFT') { return tr('chip.lift'); }
     var f = floorOf(n.floor);
     var st = f && f.plan && (f.plan.stairs || []).filter(function (x) { return x.node === code; })[0];
-    if (st && lang() !== 'kn') { return st.label; }
+    // A CAD stair label is a printed caption ("staircase A2d · 18.98 m²"), not a short name (docs/05 §8.7).
+    if (st && st.label && f.plan.schema !== 'bw-plan/2' && lang() !== 'kn') { return st.label; }
     return connectorName(code);
   }
 
@@ -233,8 +247,8 @@
     widths: {}, routeKey: null, chev: { raf: 0, phase: 0, last: 0, polys: [] }, chipBoxes: [], fixtures: {}, tapTimer: 0, scaleZoom: false
   };
 
-  function toView(x, y) { return map.portrait ? [PORTRAIT_H - y, x] : [x, y]; }
-  function viewToPlan(vx, vy) { return map.portrait ? [vy, PORTRAIT_H - vx] : [vx, vy]; }
+  function toView(x, y) { return map.portrait ? [frameH() - y, x] : [x, y]; }
+  function viewToPlan(vx, vy) { return map.portrait ? [vy, frameH() - vx] : [vx, vy]; }
 
   function outlineBounds(floorCode) {
     var f = floorOf(floorCode);
@@ -254,12 +268,14 @@
   // Unobstructed canvas for fitting (docs/05 §7.3.5): the floor switcher and controls on the right, the compass and
   // scale bar at the bottom, and on mobile the search bar, banners and the peek sheet.
   function mapInsets() {
-    if (!isMobile()) { return { t: 24, r: 96, b: 88, l: 24 }; }
+    var rb = $('map-ribbons');
+    var rh = rb && rb.childNodes.length ? rb.offsetHeight + 8 : 0;
+    if (!isMobile()) { return { t: 12 + rh + 12, r: 96, b: 88, l: 24 }; }
     var sb = $('searchbar').getBoundingClientRect();
     var mapTop = map.el.getBoundingClientRect().top;
     var bn = $('banners');
     var bh = bn && bn.childNodes.length ? bn.offsetHeight + 8 : 0;
-    return { t: Math.max(64, sb.bottom - mapTop + 12) + bh, r: 72, b: PEEK_PX + 76, l: 12 };
+    return { t: Math.max(64, sb.bottom - mapTop + 12) + bh + rh, r: 72, b: PEEK_PX + 76, l: 12 };
   }
 
   function visibleInsets() {
@@ -369,7 +385,7 @@
 
   function applyPortrait(svg) {
     var root = svg.querySelector('.plan-root');
-    if (map.portrait) { root.setAttribute('transform', 'translate(' + PORTRAIT_H + ' 0) rotate(90)'); }
+    if (map.portrait) { root.setAttribute('transform', 'translate(' + frameH() + ' 0) rotate(90)'); }
     else { root.removeAttribute('transform'); }
     // The slab extrusion always falls to the screen's south-east (docs/05 §8.1 layer 0).
     var want = map.portrait ? 'portrait' : 'landscape';
@@ -431,6 +447,10 @@
     var meters = (5 / mpu) * map.ppu < 48 ? 10 : 5;
     bar.style.width = Math.round((meters / mpu) * map.ppu) + 'px';
     label.textContent = tr('map.scale', { n: meters });
+    // The drawing has no north arrow: "N" is sheet-up until the site orientation is confirmed (docs/05 §8.4, Gate A1).
+    var rose = $('north');
+    var note = tr('map.north_note');
+    if (rose && rose.title !== note) { rose.title = note; }
   }
 
   function scheduleScale() {
@@ -663,9 +683,9 @@
       } else if (h.kind === 'exit') {
         var f = floorOf(map.floor);
         (f.plan.exits || []).filter(function (x) { return x.node === h.codes[0]; }).forEach(function (x) {
-          var half = x.w / 2;
+          var half = (x.w || 24) / 2;
           var b = outlinePlanBounds(f);
-          var line = x.orient === 'h'
+          var line = !x.orient ? { x1: x.x - half, y1: x.y, x2: x.x + half, y2: x.y } : x.orient === 'h'
             ? { x1: x.x - half, y1: x.y + (x.y >= b.maxY ? 3 : -3), x2: x.x + half, y2: x.y + (x.y >= b.maxY ? 3 : -3) }
             : { x1: x.x + (x.x >= b.maxX ? 3 : -3), y1: x.y - half, x2: x.x + (x.x >= b.maxX ? 3 : -3), y2: x.y + half };
           layer.appendChild(svgEl('line', Object.assign(line, { stroke: C.crimson, 'stroke-width': 4, 'vector-effect': 'non-scaling-stroke' })));
@@ -943,10 +963,11 @@
 
     // exits and refuges
     (f.plan.exits || []).forEach(function (x) {
+      if (!s.emergency && s.start && s.start.code === x.node) { return; }
       var blocked = blockedNodes.indexOf(x.node) >= 0;
       var off = 26 / map.ppu;
       var px = x.x; var py = x.y;
-      if (x.orient === 'h') { py += x.y >= ob.maxY ? off : -off; } else { px += x.x >= ob.maxX ? off : -off; }
+      if (!x.orient) { py -= off; } else if (x.orient === 'h') { py += x.y >= ob.maxY ? off : -off; } else { px += x.x >= ob.maxX ? off : -off; }
       var g = markerGroup(px, py, { 'data-kind': 'exit-chip', 'data-code': x.node });
       var c = blocked
         ? chipShape(tr('map.exit_blocked'), { fill: C.crimson, color: '#FFFFFF', icon: 'cross' })
@@ -961,8 +982,7 @@
     s.payload.nodes.filter(function (n) { return n.floor === map.floor && n.is_refuge; }).forEach(function (n) {
       var g = markerGroup(n.x, n.y, { 'data-kind': 'refuge-marker', 'data-code': n.code, color: C.refuge });
       g.appendChild(svgEl('use', { href: '#i-refuge-shield', x: -10, y: -10, width: 20, height: 20, fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
-      var m = /R-\d+/.exec(n.name);
-      var c = chipShape(tr('map.refuge', { id: m ? m[0] : '' }).trim(), { fill: C.refuge, color: '#FFFFFF', y: 13 });
+      var c = chipShape(tr('map.refuge'), { fill: C.refuge, color: '#FFFFFF', y: 13 });
       g.appendChild(c.g);
       layer.appendChild(g);
       map.chipBoxes.push(chipBox(n.x, n.y, c));
@@ -1032,13 +1052,26 @@
       var base = floorChipOpts(c, '#FFFFFF');
       var w = chipWidth(c.text, { icon: c.icon });
       var other = base.y > 0 ? -16 - 24 : 16;
+      var far = base.y > 0 ? base.y + 30 : base.y - 30;
+      var farOther = other > 0 ? other + 30 : other - 30;
       var side = w / 2 - 12;
-      var tries = [[base.y, base.shift], [other, base.shift], [base.y, base.shift + side], [base.y, base.shift - side], [other, base.shift + side], [other, base.shift - side]];
-      var pick = null; var box = null;
+      var tries = [[base.y, base.shift], [other, base.shift], [base.y, base.shift + side], [base.y, base.shift - side], [other, base.shift + side], [other, base.shift - side],
+        [far, base.shift], [farOther, base.shift], [far, base.shift + side], [far, base.shift - side], [farOther, base.shift + side], [farOther, base.shift - side]];
+      var pick = null; var box = null; var best = null;
+      var area = function (b) {
+        return map.chipBoxes.reduce(function (a, o) {
+          var ix = Math.min(o.x + o.w, b.x + b.w) - Math.max(o.x, b.x); var iy = Math.min(o.y + o.h, b.y + b.h) - Math.max(o.y, b.y);
+          return a + (ix > 0 && iy > 0 ? ix * iy : 0);
+        }, 0);
+      };
       for (var i = 0; i < tries.length && !pick; i++) {
         var b = chipBox(c.node.x, c.node.y, chipShape(c.text, Object.assign({}, base, { y: tries[i][0], shift: tries[i][1] })));
-        if (onScreen(b) && !map.chipBoxes.some(function (o) { return overlaps(o, b); })) { pick = tries[i]; box = b; }
+        if (!onScreen(b)) { continue; }
+        var a = area(b);
+        if (!a) { pick = tries[i]; box = b; } else if (!best || a < best.a) { best = { a: a, t: tries[i], b: b }; }
       }
+      // Every spot is taken: the one that covers the least (docs/05 §8.7).
+      if (!pick && best) { pick = best.t; box = best.b; }
       if (!pick) { pick = tries[0]; box = chipBox(c.node.x, c.node.y, chipShape(c.text, base)); }
       map.floorChips[c.node.code + '>' + c.floor] = { y: pick[0], shift: pick[1] };
       map.chipBoxes.push(box);
@@ -1142,6 +1175,8 @@
     if (kind === 'number') { return { text: text, size: 12, weight: 700, color: C.ink, tabular: true }; }
     if (kind === 'service') { return { text: text, size: 11, weight: 600, color: C.muted, spacing: 0.66 }; }
     if (kind === 'connector') { return { text: text, size: 11, weight: 700, color: C.ink }; }
+    if (kind === 'area') { return { text: text, size: 11, weight: 500, color: C.muted, tabular: true }; }
+    if (kind === 'minor') { return { text: text, size: 11, weight: 600, color: C.muted }; }
     return { text: text, size: 13, weight: 600, color: C.ink };
   }
 
@@ -1212,15 +1247,20 @@
     var stairShort = {};
     (f.plan.stairs || []).forEach(function (st) { stairShort[st.node] = st.label; });
 
-    var place = function (spaceBox, layouts, attrs) {
+    var place = function (spaceBox, layouts, attrs, anchor) {
       var area = intersect(spaceBox, vis);
       if (!area) { return false; }
+      var av = anchor ? toView(anchor[0], anchor[1]) : null;
       var gap = 3 / ppu;
       for (var i = 0; i < layouts.length; i++) {
         var sz = linesSize(layouts[i], kn);
         var bw = (sz.w + 8) / ppu; var bh = sz.h / ppu;
         if (bw > area.w || bh + gap > area.h) { continue; }
         var cands = [[area.x + area.w / 2, area.y + area.h / 2], [area.x + area.w / 2, area.y + gap + bh / 2], [area.x + area.w / 2, area.y + area.h - gap - bh / 2]];
+        if (av) {
+          // The CAD label position first, slid inside the visible part of the room (docs/05 §8.5).
+          cands.unshift([clamp(av[0], area.x + bw / 2, area.x + area.w - bw / 2), clamp(av[1], area.y + gap + bh / 2, area.y + area.h - gap - bh / 2)]);
+        }
         if (area.w > area.h) { cands.push([area.x + gap + bw / 2, area.y + area.h / 2], [area.x + area.w - gap - bw / 2, area.y + area.h / 2]); }
         for (var j = 0; j < cands.length; j++) {
           var box = { x: cands[j][0] - bw / 2, y: cands[j][1] - bh / 2, w: bw, h: bh };
@@ -1294,14 +1334,43 @@
       } else {
         var num = sp.room_no;
         var head = num ? [lineSpec(num, 'number')] : [];
-        if (name && name !== num) {
-          nameLayouts(name, kn).forEach(function (ls) { layouts.push(head.concat(ls.map(function (t) { return lineSpec(t, 'name'); }))); });
+        var named = [];
+        // The number has its own line, so a name that contains it drops it ("Class Room A241" → "Class Room").
+        var bare = num && name && name.indexOf(num) >= 0 ? name.replace(num, ' ').replace(/\s{2,}/g, ' ').trim() : name;
+        if (bare && bare !== num) {
+          nameLayouts(bare, kn).forEach(function (ls) { named.push(head.concat(ls.map(function (t) { return lineSpec(t, 'name'); }))); });
         }
-        if (head.length) { layouts.push(head); }
+        // The printed area joins only when everything fits, so the fit view keeps number and name (docs/05 §8.5).
+        if (sp.area_m2) { named.forEach(function (ls) { layouts.push(ls.concat([lineSpec(sp.area_m2 + ' m²', 'area')])); }); }
+        layouts = layouts.concat(named);
+        if (head.length) { layouts.push(head); layouts.push([Object.assign(lineSpec(num, 'number'), { size: 11 })]); }
       }
-      if (layouts.length) { place(rectView(sp.rect), layouts, { 'data-space': sp.id }); }
+      if (layouts.length) { place(rectView(sp.label_rect || sp.rect), layouts, { 'data-space': sp.id }, sp.label_at || null); }
     });
     if (!fixturesDone) { drawFixtures(); }
+    // The CAD sheet title at its drawing position (docs/05 §8.3.1), muted, wherever it stays clear.
+    if (!s.emergency && f.plan.title && f.plan.title.text && f.plan.title.at) {
+      var ta = f.plan.title.at;
+      var tl = [{ text: f.plan.title.text, size: 12, weight: 600, color: C.muted }];
+      var tsz = linesSize(tl, false);
+      var tw = (tsz.w + 8) / ppu; var th = (tsz.h + 6) / ppu;
+      var tv = toView(ta[0], ta[1]);
+      place({ x: tv[0] - tw / 2, y: tv[1] - th / 2, w: tw, h: th }, [tl], { 'data-plan-title': '' });
+    }
+    // Minor labels from 1.6× fit: corridor ids with their printed areas, staircase names (docs/05 §8.5).
+    if (zoom >= 1.6 && !s.emergency && f.plan.schema === 'bw-plan/2') {
+      (f.plan.stairs || []).forEach(function (st) {
+        var nm = st.label || (st.node ? shortName(st.node) : '');
+        if (!nm) { return; }
+        var ls = nameLayouts(nm, kn && !st.label).slice(0, 3).map(function (l) { return l.map(function (t) { return lineSpec(t, 'connector'); }); });
+        place(rectView(st.rect), ls, { 'data-stair-label': st.id });
+      });
+      (f.plan.circulation || []).forEach(function (c) {
+        if (!c.label) { return; }
+        var lines = [[lineSpec(c.label + (c.area_m2 ? ' · ' + c.area_m2 + ' m²' : ''), 'minor')], [lineSpec(c.label, 'minor')]];
+        place(rectView(c.rect), lines, { 'data-circulation': c.id }, c.label_at || null);
+      });
+    }
   }
 
   // ---------------------------------------------------------------- hit layer (docs/05 §8.1 layer 11, §7.3.4)
@@ -1765,12 +1834,19 @@
     }
     var r = activeRoute(s);
     if (s.ui.arrived || atExit(res)) {
-      el.appendChild(BW.el('p', { class: 'emergency-target', text: tr('emergency.arrived', { assembly: s.payload.building.assembly_point || '' }) }));
+      // One short status title in the sheet header; the full instruction lives once in the card (docs/05 §7.3.8).
+      el.appendChild(BW.el('h2', { class: 'peek-title emergency-title', text: tr('emergency.at_exit', { assembly: assemblyShort(s) }) }));
       return;
     }
     var ins = instructions(s);
     el.appendChild(BW.el('p', { class: 'emergency-target', text: tr('emergency.to', { exit: placeName(res.exit.code), d: round(r.distance_m), t: BW.fmtMinutes(r.eta_s) }) }));
     el.appendChild(btn(tr('step.next'), { class: 'btn btn--exit next-btn', 'data-action': 'step-next', 'data-focus': 'e-next', disabled: !ins.length }, 'chevron-right'));
+  }
+
+  // "Assembly Point A — …" → "Assembly Point A" for the at-exit title.
+  function assemblyShort(s) {
+    var ap = (s.payload && s.payload.building.assembly_point) || '';
+    return ap.split(/\s+[—–-]\s+/)[0] || ap;
   }
 
   function emergencyBody(el, s) {
@@ -1786,8 +1862,9 @@
     else if (s.ui.arrived || atExit(res)) {
       el.appendChild(BW.el('div', { class: 'card card--flat' }, [
         BW.el('p', { class: 'emergency-target', text: tr('emergency.arrived', { assembly: s.payload.building.assembly_point || '' }) }),
-        btn(tr('emergency.i_am_safe'), { class: 'btn btn--exit btn--lg btn--block', 'data-action': 'safe', 'data-focus': 'safe-1' }, 'check')
+        btn(tr('emergency.safe'), { class: 'btn btn--exit btn--lg btn--block', 'data-action': 'safe', 'data-focus': 'safe-1' }, 'check')
       ]));
+      return;
     } else {
       var advisories = (res.advisories || []).map(function (a) { return lang() === 'kn' ? a.text_kn : a.text_en; });
       if (advisories.length) { el.appendChild(BW.el('ul', { class: 'advisories' }, advisories.slice(0, 2).map(function (t) { return BW.el('li', null, [BW.icon('info', 'icon--sm'), BW.el('span', { text: t })]); }))); }
@@ -2024,18 +2101,29 @@
     host.setAttribute('data-key', key);
     BW.clear(host);
     shown.forEach(function (b) { host.appendChild(bannerEl(b[0], b[1], b[2], b[3])); });
+    if (isMobile() && s.ui.sheet === 'full') { applySheet(s); }
   }
 
   function renderOverlays(s) {
     var ribbons = $('map-ribbons');
     var badges = $('map-badges');
     var simActive = Object.keys(s.sim.densities).length > 0 || s.sim.blocked_edges.length > 0 || s.sim.blocked_nodes.length > 0;
-    var rk = [lang(), s.scope, simActive, s.ui.drawerOpen].join('|');
+    // The floor's caption chip: its CAD source, or "Full CAD Pending" on a placeholder level (docs/05 §8.3.1).
+    var cf = s.payload ? floorOf(s.floor || map.floor) : null;
+    var cap = cf && cf.plan && !s.emergency ? (lang() === 'kn' && cf.plan.caption_kn ? cf.plan.caption_kn : cf.plan.caption) || '' : '';
+    var rk = [lang(), s.scope, simActive, s.ui.drawerOpen, cap].join('|');
     if (ribbons.getAttribute('data-key') !== rk) {
       ribbons.setAttribute('data-key', rk);
       BW.clear(ribbons);
       if (s.scope === 'live') { ribbons.appendChild(BW.el('div', { class: 'ribbon ribbon--live', text: tr('live.ribbon') })); }
       else if (simActive || s.ui.drawerOpen) { ribbons.appendChild(BW.el('div', { class: 'ribbon ribbon--sim', text: tr('sim.ribbon') })); }
+      if (cap) {
+        // The parenthetical source ("(Adm-2Flr.pdf)", "(Full CAD Pending)") never breaks inside.
+        var cm = /^(.*?)\s*(\([^()]*\))$/.exec(cap);
+        ribbons.appendChild(BW.el('div', { class: 'ribbon ribbon--caption', 'data-placeholder': cf.plan.is_placeholder ? 'true' : null }, cm
+          ? [document.createTextNode(cm[1] + ' '), BW.el('span', { class: 'ribbon__keep', text: cm[2] })]
+          : [document.createTextNode(cap)]));
+      }
     }
     var chip = s.ui.webcamChip;
     var bk = [lang(), s.ui.demo, chip ? chip.feed + chip.p : ''].join('|');
@@ -2060,7 +2148,12 @@
   function sheetPx(name) {
     var h = window.innerHeight;
     if (name === 'half') { return Math.round(h * 0.5); }
-    if (name === 'full') { return Math.max(PEEK_PX, h - 72); }
+    if (name === 'full') {
+      // Below the emergency banner while one shows (docs/05 §6.2).
+      var bn = $('banners');
+      var top = bn && bn.childNodes.length ? Math.max(72, Math.round(bn.getBoundingClientRect().bottom + 8)) : 72;
+      return Math.max(PEEK_PX, h - top);
+    }
     return PEEK_PX;
   }
 
@@ -2321,6 +2414,10 @@
   function notifyReroute(kind, decision, res, active, from) {
     var r = res.route;
     var oldD = decision.current && decision.current.distance_m !== null ? decision.current.distance_m : null;
+    if (oldD === null && active && active.edges && active.edges.length) {
+      // A blocked path has no cost, but its remaining length still gives the toast its ±m (docs/06 §7.3).
+      oldD = Math.round(active.edges.reduce(function (sum, c) { var e = edgeOf(c); return sum + (e ? e.distance_m : 0); }, 0) * 10) / 10;
+    }
     var newD = r ? r.distance_m : 0;
     var dd = oldD === null ? null : Math.round(newD - oldD);
     var element = decision.element;
@@ -2543,7 +2640,7 @@
     }
     var codes = kind === 'washroom' ? s.payload.nodes.filter(function (n) { return n.type === 'AMENITY'; }).map(function (n) { return n.code; })
       : kind === 'lift' ? s.payload.nodes.filter(function (n) { return n.type === 'LIFT'; }).map(function (n) { return n.code; })
-      : ['G_HOD'];
+      : ['2F_HOD_A239'];
     setDestination(codes.length === 1 ? { code: codes[0] } : { codes: codes });
   }
 
@@ -3451,6 +3548,8 @@
     });
     BW.loadGraph(params.get('building') || null).then(function (payload) {
       installGraph(payload);
+      updatePortrait();
+      renderOverlays(S());
       showFloor(S().floor, { fit: true });
       render(S(), null);
       applyParams(params);

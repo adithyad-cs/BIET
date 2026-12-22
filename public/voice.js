@@ -212,6 +212,7 @@
     var res = [];
     for (var j = 0; j < out.length; j++) {
       if ((out[j] === 'g' || out[j] === 'ji') && /^\d{2}$/.test(out[j + 1] || '')) { res.push('g' + out[j + 1]); j++; }
+      else if ((out[j] === 'a' || out[j] === 'e' || out[j] === 'ey') && /^\d{3}$/.test(out[j + 1] || '')) { res.push('a' + out[j + 1]); j++; }
       else { res.push(out[j]); }
     }
     return res;
@@ -336,6 +337,7 @@
     var floors = (graph && graph.floors) || [];
     var entries = [];
     var roomKeys = {};
+    var digitKeys = {};
     var byCode = {};
     var level = {};
     floors.forEach(function (f) { level[f.floor_code] = f.level_index; });
@@ -352,7 +354,21 @@
       if (n.room_no) {
         var rk = String(n.room_no).toLowerCase().replace(/[\s-]/g, '');
         roomKeys[rk] = n.code;
+        // Each letter-and-digits number in the room number, and its digits alone (docs/06 §4.5.1).
+        (String(n.room_no).toLowerCase().match(/[a-z]+\s*\d+/g) || []).forEach(function (m) {
+          var part = m.replace(/\s/g, '');
+          roomKeys[part] = n.code;
+          if (part !== rk) { entries.push({ key: part, code: n.code, tokens: [part], room: true }); }
+          var digits = part.replace(/^[a-z]+/, '');
+          digitKeys[digits] = digitKeys.hasOwnProperty(digits) && digitKeys[digits] !== n.code ? null : n.code;
+        });
         entries.push({ key: rk, code: n.code, tokens: [rk], room: true });
+      }
+    });
+    Object.keys(digitKeys).forEach(function (d) {
+      if (digitKeys[d] && !roomKeys[d]) {
+        roomKeys[d] = digitKeys[d];
+        entries.push({ key: d, code: digitKeys[d], tokens: [d], room: true });
       }
     });
     var floorPhrases = [];
@@ -624,7 +640,7 @@
       'voice.step.first': 'This is the first step.',
       'voice.step.last': 'This is the last step.',
       'voice.step.none': 'No route is active. Ask me for a place first.',
-      'voice.help': 'You can ask: "Where is classroom 123?", "Take me to the HoD office", "Wheelchair way beku", "Emergency exit yavdu?" or "What is the placement of this college?"',
+      'voice.help': 'You can ask: "Where is classroom A241?", "Take me to the HoD office", "Wheelchair way beku", "Emergency exit yavdu?" or "What is the placement of this college?"',
       'voice.unknown': "Sorry, I didn't understand that. Try one of these, or type your question.",
       'voice.kb.missing': "I don't have verified information about that yet.",
       'voice.err.not-allowed': 'Microphone is blocked. Allow it in your browser settings, or type instead.',
@@ -676,7 +692,7 @@
       'voice.step.first': 'ಇದು ಮೊದಲ ಹಂತ.',
       'voice.step.last': 'ಇದು ಕೊನೆಯ ಹಂತ.',
       'voice.step.none': 'ಯಾವುದೇ ಮಾರ್ಗ ಚಾಲನೆಯಲ್ಲಿಲ್ಲ. ಮೊದಲು ಸ್ಥಳವನ್ನು ಕೇಳಿ.',
-      'voice.help': 'ಹೀಗೆ ಕೇಳಬಹುದು: "ಕ್ಲಾಸ್‌ರೂಮ್ 123 ಎಲ್ಲಿದೆ?", "ಎಚ್‌ಒಡಿ ಕಚೇರಿಗೆ ದಾರಿ ತೋರಿಸಿ", "ವೀಲ್‌ಚೇರ್ ದಾರಿ ಬೇಕು", "ತುರ್ತು ನಿರ್ಗಮನ ಎಲ್ಲಿದೆ?" ಅಥವಾ "ಪ್ಲೇಸ್‌ಮೆಂಟ್ ಎಷ್ಟು ಆಗಿದೆ?"',
+      'voice.help': 'ಹೀಗೆ ಕೇಳಬಹುದು: "ಕ್ಲಾಸ್‌ರೂಮ್ A241 ಎಲ್ಲಿದೆ?", "ಎಚ್‌ಒಡಿ ಕಚೇರಿಗೆ ದಾರಿ ತೋರಿಸಿ", "ವೀಲ್‌ಚೇರ್ ದಾರಿ ಬೇಕು", "ತುರ್ತು ನಿರ್ಗಮನ ಎಲ್ಲಿದೆ?" ಅಥವಾ "ಪ್ಲೇಸ್‌ಮೆಂಟ್ ಎಷ್ಟು ಆಗಿದೆ?"',
       'voice.unknown': 'ಕ್ಷಮಿಸಿ, ಅರ್ಥವಾಗಲಿಲ್ಲ. ಇವುಗಳಲ್ಲಿ ಒಂದನ್ನು ಪ್ರಯತ್ನಿಸಿ, ಅಥವಾ ಟೈಪ್ ಮಾಡಿ.',
       'voice.kb.missing': 'ಅದರ ಬಗ್ಗೆ ಪರಿಶೀಲಿತ ಮಾಹಿತಿ ಇನ್ನೂ ನನ್ನ ಬಳಿ ಇಲ್ಲ.',
       'voice.err.not-allowed': 'ಮೈಕ್ರೋಫೋನ್ ಅನುಮತಿ ಇಲ್ಲ. ಬ್ರೌಸರ್ ಸೆಟ್ಟಿಂಗ್‌ನಲ್ಲಿ ಅನುಮತಿಸಿ, ಅಥವಾ ಟೈಪ್ ಮಾಡಿ.',
@@ -822,7 +838,7 @@
   var BW = window.BW;
   if (!VI || !BW) { return; }
 
-  var EXAMPLES = ['Where is classroom 123?', 'CSE lab ellide?', 'HoD room ge route torsi', 'Wheelchair way beku', 'Emergency exit yavdu?', 'What is the placement of this college?'];
+  var EXAMPLES = ['Where is classroom A241?', 'Staff room ellide?', 'HoD room ge route torsi', 'Wheelchair way beku', 'Emergency exit yavdu?', 'What is the placement of this college?'];
   var EMERGENCY_OK = { EMERGENCY_EXIT: true, SOS: true, STOP: true, ACCESSIBLE_ON: true, ACCESSIBLE_OFF: true, LANGUAGE_KN: true, LANGUAGE_EN: true, REPEAT: true, NEXT_STEP: true, PREV_STEP: true, HELP: true, UNKNOWN: true };
   var FACET_ORDER = ['OVERVIEW', 'HIGHEST', 'AVERAGE', 'CSE', 'RECRUITERS', 'CONTACT'];
 
