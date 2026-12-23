@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 'use strict';
 /*
- * Post-deploy smoke checks S1–S15 (docs/08 §3.6).
+ * Post-deploy smoke checks S1–S18 (docs/08 §3.6).
  *   npm run smoke -- <base-url> [--expect-db mysql|json] [--dataset <path>] [--wait <s>]
- *                               [--admin-key-env <NAME>] [--canonical-host <host>]
+ *                               [--admin-key-env <NAME>] [--canonical-host <host>] [--skip-v3]
  * Exit code: 0 all checks that ran passed, 1 a check failed, 2 usage error.
  */
 const fs = require('fs');
@@ -17,12 +17,12 @@ const TIMEOUT_MS = 15000;
 
 function usage(msg) {
   if (msg) { process.stderr.write(msg + '\n'); }
-  process.stderr.write('Usage: npm run smoke -- <base-url> [--expect-db mysql|json] [--dataset <path>] [--wait <seconds>] [--admin-key-env <NAME>] [--canonical-host <host>]\n');
+  process.stderr.write('Usage: npm run smoke -- <base-url> [--expect-db mysql|json] [--dataset <path>] [--wait <seconds>] [--admin-key-env <NAME>] [--canonical-host <host>] [--skip-v3]\n');
   return 2;
 }
 
 function parseArgs(argv) {
-  const args = { base: null, expectDb: null, dataset: null, wait: 0, adminKeyEnv: null, canonicalHost: null };
+  const args = { base: null, expectDb: null, dataset: null, wait: 0, adminKeyEnv: null, canonicalHost: null, skipV3: false };
   const rest = argv.slice(2);
   for (let i = 0; i < rest.length; i++) {
     const a = rest[i];
@@ -32,6 +32,7 @@ function parseArgs(argv) {
     else if (a === '--wait') { args.wait = Number(val()); if (!Number.isFinite(args.wait) || args.wait < 0) { throw new Error('--wait must be a number of seconds'); } }
     else if (a === '--admin-key-env') { args.adminKeyEnv = val(); }
     else if (a === '--canonical-host') { args.canonicalHost = val(); }
+    else if (a === '--skip-v3') { args.skipV3 = true; }
     else if (!args.base && !a.startsWith('--')) { args.base = a.replace(/\/+$/, ''); }
     else { throw new Error(`Unknown argument ${a}`); }
   }
@@ -256,6 +257,62 @@ async function main() {
       const loc = r1.headers.get('location');
       const ok = r1.status === 301 && loc === `https://${args.canonicalHost}/` && r2.status === 200;
       if (ok) { pass('S15', `canonical host ${args.canonicalHost}`); } else { fail('S15', `canonical host: / ${r1.status} ${loc}, /api/health ${r2.status}`); }
+    });
+  }
+
+  // ---------------------------------------------------------------- v3.0.0 checks (docs/08 §3.6)
+  if (!args.skipV3) {
+    await check('S16', async () => {
+      const problems = [];
+      if (!graph) { problems.push('no graph'); }
+      else {
+        if (graph.building.building_id !== 'CSE_BLOCK') { problems.push(`default building ${graph.building.building_id}`); }
+        const anchors = graph.nodes.filter((n) => n.is_qr_anchor).length;
+        if (anchors !== 5) { problems.push(`${anchors} QR anchors, expected 5`); }
+        if (graph.nodes.some((n) => n.type === 'RAMP') || graph.edges.some((e) => e.type === 'RAMP')) { problems.push('a ramp on the real building'); }
+      }
+      if (problems.length) { fail('S16', 'anchors: ' + problems.join('; ')); } else { pass('S16', 'CSE_BLOCK has 5 QR anchors and no ramp'); }
+    });
+
+    await check('S17', async () => {
+      const problems = [];
+      const list = await getJson(`${base}/api/buildings`);
+      const bs = (list.body && list.body.buildings) || [];
+      const demo = bs.find((b) => b.building_id === 'DEMO_ACCESS_BLOCK');
+      if (!demo) { problems.push('DEMO_ACCESS_BLOCK not listed'); }
+      else {
+        if (demo.is_demo !== true) { problems.push('is_demo is not true'); }
+        if (bs[0] && bs[0].building_id === 'DEMO_ACCESS_BLOCK') { problems.push('the demo building is listed first'); }
+        const dg = await getJson(`${base}/api/graph?building_id=DEMO_ACCESS_BLOCK`);
+        const body = { from: 'DA_G_MAIN_ENT', to: 'DA_G_LOBBY', profile: 'accessible' };
+        const r = await getJson(`${base}/api/route`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+        if (!dg.body || r.res.status !== 200 || !r.body || r.body.status !== 'OK') { problems.push(`route ${r.res.status} ${r.body && r.body.status}`); }
+        else {
+          const byCode = Object.fromEntries(dg.body.edges.map((e) => [e.code, e]));
+          const types = r.body.route.edges.map((c) => byCode[c] && byCode[c].type);
+          if (!types.includes('RAMP')) { problems.push('no ramp on the step-free route'); }
+          if (types.includes('STEPS') || types.includes('STAIRS')) { problems.push('steps on the step-free route'); }
+          r.body.route.edges.forEach((c) => { const e = byCode[c]; if (e && e.type === 'RAMP' && Math.abs(e.rise_m) / e.distance_m > 1 / 12 + 1e-9) { problems.push(`${c} steeper than 1:12`); } });
+          const st = await getJson(`${base}/api/status?building_id=DEMO_ACCESS_BLOCK`);
+          const mine = Router.route(Router.createGraph(dg.body), body, Router.mergeState(st.body, {}));
+          if (JSON.stringify(mine.route && mine.route.nodes) !== JSON.stringify(r.body.route.nodes)) { problems.push('server path differs from the device'); }
+        }
+      }
+      if (problems.length) { fail('S17', 'demo: ' + problems.join('; ')); } else { pass('S17', 'DEMO_ACCESS_BLOCK step-free route over 1:12 ramps'); }
+    });
+
+    await check('S18', async () => {
+      const problems = [];
+      for (const page of ['/dashboard.html', '/admin.html']) {
+        const res = await get(`${base}${page}`);
+        await res.text();
+        if (res.status !== 200 || !/text\/html/.test(res.headers.get('content-type') || '')) { problems.push(`${page} ${res.status}`); continue; }
+        if (!/no-cache/.test(res.headers.get('cache-control') || '')) { problems.push(`${page} Cache-Control`); }
+        const got = cspHeaderMap(res.headers.get('content-security-policy'));
+        const want = expectedCsp();
+        if (got.size !== want.size || Array.from(want.entries()).some(([k, v]) => got.get(k) !== v)) { problems.push(`${page} Content-Security-Policy differs`); }
+      }
+      if (problems.length) { fail('S18', 'pages: ' + problems.join('; ')); } else { pass('S18', 'dashboard and admin pages with the strict CSP'); }
     });
   }
 

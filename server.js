@@ -12,6 +12,7 @@ const compression = require('compression');
 const Router = require('./services/router.js');
 const VoiceIntent = require('./public/voice.js');
 const { AppError, JsonStore, createStore, loadDataset, loadKnowledge } = require('./db.js');
+const { createPlatformRouter, ADMIN_UPLOAD_PATH } = require('./services/platform-api.js');
 const pkg = require('./package.json');
 
 const PUBLIC_DIR = path.join(__dirname, 'public');
@@ -40,7 +41,7 @@ const ALERT_SOURCES = ['MANUAL_SOS', 'NO_SAFE_ROUTE', 'REFUGE', 'VOICE'];
 const ALERT_NEEDS = ['WHEELCHAIR', 'INJURY', 'SMOKE_EXPOSURE', 'MEDICAL', 'OTHER'];
 const ALERT_STATUSES = ['OPEN', 'ACKNOWLEDGED', 'RESOLVED', 'CANCELLED'];
 const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const HTML_PAGES = new Set(['/', '/index.html', '/navigator.html', '/qr-plaques.html']);
+const HTML_PAGES = new Set(['/', '/index.html', '/navigator.html', '/qr-plaques.html', '/dashboard.html', '/admin.html']);
 const EMERGENCY_NUMBERS = [
   { label_en: 'Emergency (ERSS)', label_kn: 'ತುರ್ತು ಸಹಾಯ (ERSS)', number: '112' },
   { label_en: 'Fire', label_kn: 'ಅಗ್ನಿಶಾಮಕ', number: '101' },
@@ -218,16 +219,29 @@ async function createApp(options) {
   if (fs.existsSync(path.join(PUBLIC_DIR, 'media', 'hero.mp4'))) { heroSources.push({ src: '/media/hero.mp4', type: 'video/mp4' }); }
   if (cfg.HERO_VIDEO_URL) { heroSources.push({ src: cfg.HERO_VIDEO_URL, type: /\.webm$/i.test(new URL(cfg.HERO_VIDEO_URL).pathname) ? 'video/webm' : 'video/mp4' }); }
 
-  // Per-building cache keyed by graph_version: router graph, search index, serialized body.
+  // Per-building cache keyed by graph_version: router graph, serialized body. The search index also depends on the
+  // platform data (staff names, room overrides, KB edits, docs/06 §9.1), so it is rebuilt when that revision changes.
   const cache = new Map();
+  function indexOf(entry) {
+    const rev = store.platform.revision;
+    if (entry.indexRev !== rev) {
+      const kb = store.getKnowledge();
+      const extras = {
+        staff: store.platform.list('staff', entry.id).filter((x) => entry.nodeByCode.has(x.node_code)),
+        overrides: store.platform.list('overrides', entry.id).filter((x) => entry.nodeByCode.has(x.node_code))
+      };
+      entry.indexValue = VoiceIntent.buildIndex(entry.payload, kb && kb.data, extras);
+      entry.indexRev = rev;
+    }
+    return entry.indexValue;
+  }
   function buildingEntry(bid) {
     const payload = store.getGraph(bid);
     const cur = cache.get(bid);
-    if (cur && cur.version === payload.graph_version) { return cur; }
-    const kb = store.getKnowledge();
+    if (cur && cur.version === payload.graph_version && cur.payload === payload) { return cur; }
     const entry = {
       id: bid, version: payload.graph_version, payload, graph: Router.createGraph(payload),
-      index: VoiceIntent.buildIndex(payload, kb && kb.data), body: JSON.stringify(payload)
+      indexRev: -1, indexValue: null, body: JSON.stringify(payload)
     };
     entry.nodeByCode = new Map(payload.nodes.map((n) => [n.code, n]));
     entry.edgeByCode = new Map(payload.edges.map((e) => [e.code, e]));
@@ -237,10 +251,11 @@ async function createApp(options) {
     return entry;
   }
   function buildings() { return store.listBuildings().map((p) => buildingEntry(p.building.building_id)); }
+  // The first non-demo dataset building (CSE_BLOCK), whatever the store's sort order (docs/04 §4.3).
   function defaultBuildingId() {
-    const list = store.listBuildings();
-    if (!list.length) { throw new AppError(404, 'BUILDING_NOT_FOUND', 'No building is loaded.'); }
-    return list[0].building.building_id;
+    const id = store.defaultBuildingId();
+    if (!id) { throw new AppError(404, 'BUILDING_NOT_FOUND', 'No building is loaded.'); }
+    return id;
   }
   function entryFor(bid) {
     const id = bid === undefined || bid === null || bid === '' ? defaultBuildingId() : String(bid);
@@ -437,7 +452,9 @@ async function createApp(options) {
     }
     return next();
   });
-  app.use('/api', express.json({ limit: '16kb', strict: false }));
+  // The admin upload groups skip the 16 KB parser: their routes authenticate first, then parse up to 512 KB (docs/04 §11.0).
+  const json16 = express.json({ limit: '16kb', strict: false });
+  app.use('/api', (req, res, next) => (ADMIN_UPLOAD_PATH.test(req.originalUrl.split('?')[0]) ? next() : json16(req, res, next)));
 
   const computedLimit = (req, res, next) => {
     const key = req.ip || 'unknown';
@@ -491,10 +508,13 @@ async function createApp(options) {
   app.get('/api/buildings', (req, res) => {
     res.setHeader('Cache-Control', 'no-cache');
     res.json({
+      default_building_id: defaultBuildingId(),
       buildings: buildings().map((e) => {
         const b = e.payload.building;
-        return { building_id: b.building_id, name: b.name, short_name: b.short_name, campus: b.campus, default_floor: b.default_floor,
-          floors: e.payload.floors.map((f) => f.floor_code) };
+        const out = { building_id: b.building_id, name: b.name, short_name: b.short_name, campus: b.campus, default_floor: b.default_floor,
+          floors: e.payload.floors.map((f) => f.floor_code), is_demo: !!b.is_demo, source: b.source };
+        if (b.is_demo) { out.demo_banner = b.demo_banner; out.demo_banner_kn = b.demo_banner_kn; }
+        return out;
       })
     });
   });
@@ -529,7 +549,7 @@ async function createApp(options) {
     const text = typeof q.q === 'string' ? q.q.trim() : '';
     let results;
     if (text) {
-      results = VoiceIntent.searchPlaces(text, entry.index, 1000)
+      results = VoiceIntent.searchPlaces(text, indexOf(entry), 1000)
         .map((r) => ({ node: entry.nodeByCode.get(r.code), score: r.score }))
         .filter((r) => keep(r.node));
     } else {
@@ -602,7 +622,7 @@ async function createApp(options) {
 
   app.get('/api/knowledge', (req, res) => {
     const kb = store.getKnowledge();
-    res.setHeader('Cache-Control', 'public, max-age=3600');
+    res.setHeader('Cache-Control', 'public, max-age=300');
     res.type('application/json');
     res.send(kb.text);
   });
@@ -786,6 +806,12 @@ async function createApp(options) {
     res.json({ alert });
   }));
 
+  // ---------------------------------------------------------------- platform API (docs/04 §11), before the admin router
+
+  app.use('/api', createPlatformRouter({
+    store, entryFor, buildings, requireAdmin, validationError, stripControl, isPlainObject, asyncH, AppError, logger, clock, defaultBuildingId
+  }));
+
   app.use('/api', admin);
 
   app.use('/api', (req, res, next) => next(new AppError(404, 'NOT_FOUND', `Unknown API path '${req.path}'.`)));
@@ -802,7 +828,7 @@ async function createApp(options) {
     const code = typeof req.query.qr === 'string' ? req.query.qr : null;
     if (code) {
       const found = findNode(code);
-      if (found && found.node.is_qr_anchor) { logger.info({ evt: 'qr_open', code: found.node.code }); }
+      if (found && (found.node.is_qr_anchor || found.node.is_refuge)) { logger.info({ evt: 'qr_open', code: found.node.code }); }
     }
     next();
   });
@@ -840,7 +866,7 @@ async function createApp(options) {
     } else if (err && err.type === 'entity.parse.failed') {
       status = 400; code = 'INVALID_JSON'; message = 'The request body is not valid JSON.';
     } else if (err && err.type === 'entity.too.large') {
-      status = 413; code = 'PAYLOAD_TOO_LARGE'; message = 'The request body is larger than 16 KB.';
+      status = 413; code = 'PAYLOAD_TOO_LARGE'; message = `The request body is larger than ${Math.round((err.limit || 16384) / 1024)} KB.`;
     } else {
       logger.error({ msg: 'unhandled_error', id: req.id, path: req.path, error: err && err.message, stack: cfg.NODE_ENV === 'production' ? undefined : err && err.stack });
     }

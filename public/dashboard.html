@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dashboard · BIET CSE Wayfinding</title>
+  <meta name="description" content="Building statistics and live status of the BIET Davangere wayfinding system.">
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#0F172A">
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <link rel="preload" href="/fonts/PublicSans-Variable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/tokens.css">
+  <link rel="stylesheet" href="/dashboard.css">
+  <script src="/common.js" defer></script>
+  <script src="/dashboard.js" defer></script>
+</head>
+<body class="dash-page">
+  <a class="skip-link" href="#dash-main" data-i18n="nav.skip">Skip to main content</a>
+  <header class="app-bar surface-dark">
+    <div class="app-bar__inner">
+      <a class="app-bar__brand" href="/">
+        <span class="brand__bar" aria-hidden="true"></span>
+        <span class="app-bar__name" data-i18n="nav.brand">BIET · CSE Wayfinding</span>
+      </a>
+      <nav class="topnav" data-current="dashboard" data-i18n-attr="aria-label:topnav.label" aria-label="Site">
+        <button type="button" class="topnav__menu" aria-expanded="false" aria-controls="topnav-list" data-i18n-attr="aria-label:topnav.menu" aria-label="Menu"><svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg></button>
+        <ul class="topnav__list" id="topnav-list">
+          <li><a class="topnav__link" href="/navigator.html" data-nav="map"><svg class="icon" aria-hidden="true"><use href="#i-map"/></svg><span data-i18n="topnav.map">Map</span></a></li>
+          <li><a class="topnav__link" href="/dashboard.html" data-nav="dashboard"><svg class="icon" aria-hidden="true"><use href="#i-dashboard"/></svg><span data-i18n="topnav.dashboard">Dashboard</span></a></li>
+          <li><a class="topnav__link" href="/admin.html" data-nav="admin"><svg class="icon" aria-hidden="true"><use href="#i-key"/></svg><span data-i18n="topnav.admin">Admin</span></a></li>
+          <li><a class="topnav__link" href="/qr-plaques.html" data-nav="plaques"><svg class="icon" aria-hidden="true"><use href="#i-qr"/></svg><span data-i18n="topnav.plaques">QR Plaques</span></a></li>
+        </ul>
+      </nav>
+      <fieldset class="seg seg--lang" data-lang-switch>
+        <legend data-i18n="lang.label">Language</legend>
+        <label class="seg__opt"><input type="radio" name="lang" value="en" data-lang-option><span lang="en">EN</span></label>
+        <label class="seg__opt"><input type="radio" name="lang" value="kn" data-lang-option><span lang="kn">ಕನ್ನಡ</span></label>
+      </fieldset>
+    </div>
+  </header>
+
+  <main class="dash-main" id="dash-main">
+    <section class="dash-head" aria-labelledby="dash-title">
+      <div class="dash-head__text">
+        <p class="overline" data-i18n="dash.overline">Building dashboard</p>
+        <h1 id="dash-title" data-i18n="dash.title">Wayfinding at a glance</h1>
+        <p class="muted" id="dash-sub"></p>
+      </div>
+      <div class="dash-head__tools">
+        <div class="field">
+          <label for="dash-building" data-i18n="dash.building">Building</label>
+          <select id="dash-building" class="input"></select>
+        </div>
+        <button type="button" class="btn btn--secondary" id="dash-print"><svg class="icon" aria-hidden="true"><use href="#i-print"/></svg><span data-i18n="dash.print">Print report</span></button>
+      </div>
+    </section>
+    <div id="dash-demo" class="demo-banner" role="note" hidden><svg class="icon" aria-hidden="true"><use href="#i-building"/></svg><p id="dash-demo-text"></p></div>
+    <p class="dash-status muted" id="dash-status" role="status" data-i18n="dash.loading">Loading the building…</p>
+    <section class="dash-kpis" id="dash-kpis" aria-labelledby="dash-kpis-title" hidden>
+      <h2 class="visually-hidden" id="dash-kpis-title" data-i18n="dash.kpis">Key figures</h2>
+      <ul class="kpi-grid" id="dash-kpi-list"></ul>
+    </section>
+    <section class="card dash-live" id="dash-live" aria-labelledby="dash-live-title" hidden>
+      <div class="dash-live__head">
+        <h2 id="dash-live-title" data-i18n="dash.live">Live status</h2>
+        <p class="muted small" id="dash-updated" aria-live="polite"></p>
+      </div>
+      <ul class="live-grid" id="dash-live-list"></ul>
+      <div class="dash-cctv" id="dash-cctv"></div>
+    </section>
+    <section class="card dash-floors" id="dash-floors" aria-labelledby="dash-floors-title" hidden>
+      <h2 id="dash-floors-title" data-i18n="dash.floors">Floors</h2>
+      <div class="table-wrap"><table class="data-table" id="dash-floor-table"></table></div>
+    </section>
+    <section class="card dash-rooms" id="dash-rooms" aria-labelledby="dash-rooms-title" hidden>
+      <h2 id="dash-rooms-title" data-i18n="dash.room_types">Rooms by type</h2>
+      <ul class="type-list" id="dash-room-types"></ul>
+    </section>
+    <p class="dash-foot muted small" id="dash-foot"></p>
+  </main>
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+  <noscript><p class="noscript">The dashboard needs JavaScript.</p></noscript>
+</body>
+</html>

@@ -127,6 +127,16 @@ test('TC-D-03 every rule V01–V20 catches its failing fixture', () => {
   // V12 exempts a placeholder level (docs/03 §7): the same refuge-less floor passes once marked as a placeholder.
   const v12p = mutate((b) => { nodeIn(b, '2F_WAIT_POINT').is_refuge = 0; floorIn(b, '2F').plan.is_placeholder = true; });
   assert.ok(!has(v12p.errors, 'V12'), `V12 must exempt a placeholder floor: ${JSON.stringify(v12p.errors.filter((m) => m.startsWith('V12')))}`);
+  // V12 mapped-floor anchor rule (docs/03 §7, TC-PL-02): a mapped floor without a QR anchor fails; a placeholder one passes.
+  const v12a = mutate((b) => { b.nodes.filter((n) => n.floor === '2F').forEach((n) => { n.is_qr_anchor = 0; }); });
+  assert.ok(v12a.errors.some((m) => /^V12 CSE_BLOCK: floor 2F has no QR anchor/.test(m)), JSON.stringify(v12a.errors.slice(0, 3)));
+  const v12b = mutate((b) => { nodeIn(b, 'G_ENTRANCE').is_qr_anchor = 0; });
+  assert.ok(!has(v12b.errors, 'V12'), 'the placeholder ground floor needs no anchor');
+  const v12c = mutate((b) => { nodeIn(b, 'G_ENTRANCE').is_qr_anchor = 0; b.floors.find((f) => f.floor_code === 'G').plan.is_placeholder = false; });
+  assert.ok(v12c.errors.some((m) => /^V12 CSE_BLOCK: floor G has no QR anchor/.test(m)), 'a mapped ground floor without an anchor fails');
+  const demoNoRefuge = clone(canonical);
+  demoNoRefuge.buildings.find((x) => x.building_id === 'DEMO_ACCESS_BLOCK').nodes.find((n) => n.code === 'DA_2F_REFUGE').is_refuge = 0;
+  assert.ok(verifyDataset(demoNoRefuge).errors.some((m) => /^V12 DEMO_ACCESS_BLOCK: floor 2F has no refuge/.test(m)), 'a mapped upper floor without a refuge fails');
   const canonicalPlaceholders = canonical.buildings[0].floors.filter((f) => f.plan.is_placeholder === true).map((f) => f.floor_code);
   assert.deepEqual(canonicalPlaceholders, ['G', '1F']);
   const v07 = mutate((b) => {
@@ -279,8 +289,9 @@ test('TC-S-04 (U) no inline script, style element, style attribute or inline han
   }
 });
 
-test('TC-Q-06 (U) no host names other than the pinned CDNs and the model storage', () => {
-  const allowed = new Set(['cdn.jsdelivr.net', 'unpkg.com', 'storage.googleapis.com', 'www.w3.org']);
+test('TC-Q-06 (U) no host names other than the pinned CDNs, the model storage and the WhatsApp share target', () => {
+  // wa.me is the external share target of docs/04 §8.5 (a link to another app), never a host of this site.
+  const allowed = new Set(['cdn.jsdelivr.net', 'unpkg.com', 'storage.googleapis.com', 'www.w3.org', 'wa.me']);
   const files = walk(PUBLIC, ['.js', '.html', '.css']).concat([path.join(ROOT, 'services', 'router.js'), path.join(ROOT, 'server.js')]);
   const found = [];
   for (const f of files) {

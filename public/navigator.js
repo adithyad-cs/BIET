@@ -86,10 +86,13 @@
     scope: 'simulation',
     adminKeyPresent: false,
     audio: false,
+    buildings: [],
+    defaultBuilding: null,
+    plat: { staff: [], overrides: {}, timetable: null, announcements: [], assets: [] },
     ui: {
       sheet: 'peek', drawerOpen: false, voiceOpen: false, stepIndex: 0, stepMode: false, stepsOpen: false,
       picking: false, editHazards: false, demo: false, sosOpen: false, sosSource: null, emergencyPicker: false,
-      arrived: false, webcamChip: null, lang: BW.lang
+      arrived: false, webcamChip: null, lang: BW.lang, safety: false, assetCard: null, compareAlt: false, bldMenu: false, noticeOpen: null
     },
     net: { online: navigator.onLine !== false, failures: 0, apiHealthy: true, dbMode: null }
   });
@@ -121,8 +124,13 @@
   }
   function floorName(code) { return BW.floorLabel(floorOf(code), lang()); }
   function floorShort(code) { var f = floorOf(code); return f ? f.short_label : code; }
-  function nodeName(code) { var n = payloadNode(code); return n ? BW.nodeName(n, lang()) : code; }
-  function placeName(code) { var n = payloadNode(code); return n ? VI.placeName(n, lang()) : code; }
+  function overrideName(code) {
+    var o = S().plat.overrides[code];
+    if (!o) { return null; }
+    return (lang() === 'kn' && o.display_name_kn) || o.display_name || null;
+  }
+  function nodeName(code) { var on = overrideName(code); if (on) { return on; } var n = payloadNode(code); return n ? BW.nodeName(n, lang()) : code; }
+  function placeName(code) { var on = overrideName(code); if (on) { return on; } var n = payloadNode(code); return n ? VI.placeName(n, lang()) : code; }
   function shortName(code) { var n = payloadNode(code); return n ? VI.shortName(BW.nodeName(n, lang())) : code; }
   function edgeOf(code) { var g = S().graph; return g ? g.edgeByCode[code] || null : null; }
   function effectiveState() { var s = S(); return R.mergeState(s.live, s.sim); }
@@ -270,12 +278,17 @@
   function mapInsets() {
     var rb = $('map-ribbons');
     var rh = rb && rb.childNodes.length ? rb.offsetHeight + 8 : 0;
-    if (!isMobile()) { return { t: 12 + rh + 12, r: 96, b: 88, l: 24 }; }
+    // The building pill and badges column at the top-left (docs/05 §14.5) keeps the plan clear of it when fitting.
+    var ml = document.querySelector('.map-left');
+    var mh = ml && ml.offsetHeight ? ml.offsetHeight + 12 : 0;
+    if (!isMobile()) { return { t: Math.max(12 + rh + 12, 16 + mh), r: 96, b: 88, l: 24 }; }
     var sb = $('searchbar').getBoundingClientRect();
     var mapTop = map.el.getBoundingClientRect().top;
     var bn = $('banners');
     var bh = bn && bn.childNodes.length ? bn.offsetHeight + 8 : 0;
-    return { t: Math.max(64, sb.bottom - mapTop + 12) + bh + rh, r: 72, b: PEEK_PX + 76, l: 12 };
+    var strips = $('nav-strips');
+    var sh = strips && strips.offsetHeight ? strips.offsetHeight + 8 : 0;
+    return { t: Math.max(64, sb.bottom - mapTop + 12) + bh + sh + Math.max(rh, mh), r: 72, b: PEEK_PX + 76, l: 12 };
   }
 
   function visibleInsets() {
@@ -295,7 +308,8 @@
     var W = map.el.clientWidth; var H = map.el.clientHeight;
     if (!W || !H || !map.floor) { return null; }
     var b = fitBounds(map.floor);
-    var ins = mapInsets();
+    // Desktop: the whole floor fits clear of the step card too (docs/05 §7.2); phones fit above the peek sheet.
+    var ins = isMobile() ? mapInsets() : visibleInsets();
     var aw = Math.max(60, W - ins.l - ins.r); var ah = Math.max(60, H - ins.t - ins.b);
     var s = Math.min(aw / b.w, ah / b.h);
     return { x: b.x - ins.l / s - (aw / s - b.w) / 2, y: b.y - ins.t / s - (ah / s - b.h) / 2, w: W / s, h: H / s };
@@ -333,6 +347,19 @@
     if (map.fitView) { map.scaleZoom = true; applyView(Object.assign({}, map.fitView)); scheduleScale(); }
   }
 
+  // The fit depends on the desktop step card: when it appears or goes, refit, keeping the zoom the visitor chose.
+  function refitKeepZoom() {
+    if (!map.svg || !map.view || !map.fitView) { return; }
+    var z = map.fitView.w / map.view.w;
+    var cx = map.view.x + map.view.w / 2; var cy = map.view.y + map.view.h / 2;
+    map.fitView = computeFit();
+    if (!map.fitView) { return; }
+    map.scaleZoom = true;
+    if (z <= 1.0001) { applyView(Object.assign({}, map.fitView)); }
+    else { var w = map.fitView.w / z; var h = map.fitView.h / z; applyView({ x: cx - w / 2, y: cy - h / 2, w: w, h: h }); }
+    scheduleScale();
+  }
+
   function zoomAt(px, py, factor) {
     if (!map.view) { return; }
     var W = map.el.clientWidth;
@@ -367,6 +394,14 @@
     var z = o.zoom ? clamp(o.zoom, 1, ZOOM_MAX) : clamp(Math.min(Math.max(zCur, o.minZoom || 1), zFit), 1, ZOOM_MAX);
     var w = map.fitView.w / z; var h = map.fitView.h / z;
     var ppu = W / w;
+    if (!o.zoom && z < 1.25) {
+      // Near whole-floor zoom, the whole floor is shown when the points fit inside its visible part, so rooms at the
+      // edges are not pushed under the overlays by a view centred on the points (docs/05 §7.3.5).
+      var f = map.fitView; var fppu = W / f.w;
+      var vx = f.x + ins.l / fppu; var vy = f.y + ins.t / fppu; var vw = aw / fppu; var vh = ah / fppu;
+      var px0 = bx + pad; var py0 = by + pad; var px1 = bx + bw - pad; var py1 = by + bh - pad;
+      if (px0 >= vx && py0 >= vy && px1 <= vx + vw && py1 <= vy + vh) { applyView(Object.assign({}, f)); return; }
+    }
     var cx = bx + bw / 2; var cy = by + bh / 2;
     var x = cx - (ins.l + aw / 2) / ppu; var y = cy - (ins.t + ah / 2) / ppu;
     applyView({ x: x, y: y, w: w, h: h });
@@ -560,6 +595,7 @@
     renderRoute();
     renderMarkers();
     renderLabels();
+    renderAssetPins();
     renderHit();
     renderMapSummary();
   }
@@ -759,6 +795,22 @@
     map.routeKey = key;
     var route = activeRoute(s);
     if (!route) { return; }
+    // The other profile's path of the compare card, dashed under the active route (docs/05 §14.6).
+    if (s.ui.compareAlt && s.routeKind === 'route') {
+      var cmp = compareRoutes(s);
+      var alt = cmp ? (s.profile === 'accessible' ? cmp.std : cmp.acc) : null;
+      if (alt) {
+        var altG = svgEl('g', { 'data-alt-route': 'true' });
+        alt.edges.forEach(function (c) {
+          var e = edgeOf(c);
+          if (!e) { return; }
+          var a = nodeOf(e.from); var b = nodeOf(e.to);
+          if (!a || !b || a.floor !== map.floor || b.floor !== map.floor) { return; }
+          altG.appendChild(svgEl('polyline', { points: ptsAttr(edgePoints(e)), fill: 'none', stroke: '#93C5FD', 'stroke-width': 4, 'stroke-dasharray': '8 6', 'stroke-linecap': 'round', 'vector-effect': 'non-scaling-stroke' }));
+        });
+        layer.appendChild(altG);
+      }
+    }
     var color = routeColor(s);
     var parts = routeParts(s, map.floor);
     var g = svgEl('g', { class: 'route-fade', 'data-route': key });
@@ -946,6 +998,13 @@
     var f = floorOf(map.floor);
     var ob = outlinePlanBounds(f);
     var blockedNodes = effectiveState().blocked_nodes;
+    // Space the You Are Here marker will take, so no hazard or EXIT chip lands on it (docs/05 §8.9).
+    var yahNode = s.start ? nodeOf(s.start.code) : null;
+    var reserved = [];
+    if (yahNode && yahNode.floor === map.floor) {
+      var yah = yahChip(s.start, yahNode);
+      reserved.push(dotBox(yahNode.x, yahNode.y, 16), chipBox(yahNode.x, yahNode.y, yah.c));
+    }
 
     // hazards (lowest)
     hazardSpots().forEach(function (h) {
@@ -955,20 +1014,21 @@
       crossMarker(g, 10);
       var label = h.kind === 'lift' ? tr('map.lift_out') : tr('hazard.' + h.type).toUpperCase();
       var c = chipShape(label, { fill: C.crimson, color: '#FFFFFF', size: 11, h: 20, y: 13 });
-      g.appendChild(c.g);
+      var hb = chipBox(h.x, h.y, c);
+      var hv = visibleViewRect();
+      var out = function (bx) { return bx.x < hv.x || bx.y < hv.y || bx.x + bx.w > hv.x + hv.w || bx.y + bx.h > hv.y + hv.h; };
+      // A marker that an overlay would cover is left out; its red dashed segment stays drawn (docs/05 §14.1).
+      if (out(dotBox(h.x, h.y, 11))) { return; }
+      var hidden = out(hb);
+      if (!hidden && !reserved.concat(map.chipBoxes).some(function (o) { return overlaps(o, hb); })) {
+        g.appendChild(c.g);
+        map.chipBoxes.push(hb);
+      }
       layer.appendChild(g);
-      map.chipBoxes.push(chipBox(h.x, h.y, c));
       map.chipBoxes.push(dotBox(h.x, h.y, 11));
     });
 
     // exits and refuges
-    // Space the You Are Here marker will take, so no EXIT chip lands on it (docs/05 §8.9).
-    var yahNode = s.start ? nodeOf(s.start.code) : null;
-    var reserved = [];
-    if (yahNode && yahNode.floor === map.floor) {
-      var yw = chipWidth(tr('start.qr'), {});
-      reserved.push(dotBox(yahNode.x, yahNode.y, 16), pxBox(yahNode.x, yahNode.y, -yw / 2, -54, yw, 40));
-    }
     var exitBoxes = [];
     (f.plan.exits || []).forEach(function (x) {
       if (s.start && s.start.code === x.node) { return; }
@@ -981,11 +1041,12 @@
         ? chipShape(tr('map.exit_blocked'), { fill: C.crimson, color: '#FFFFFF', icon: 'cross' })
         : chipShape(tr('map.exit'), { fill: C.exit, color: '#FFFFFF', icon: 'exit-run' });
       var eb = chipBox(px, py, c);
+      var vr = visibleViewRect();
+      var underOverlay = eb.y < vr.y || eb.y + eb.h > vr.y + vr.h || eb.x < vr.x || eb.x + eb.w > vr.x + vr.w;
       if (s.emergency && isMobile()) {
         // Below the search bar and banner, above the sheet, or not at all (docs/05 §7.3.8).
-        var vr = visibleViewRect();
-        if (!onScreen(eb) || eb.y < vr.y || eb.y + eb.h > vr.y + vr.h || eb.x < vr.x || eb.x + eb.w > vr.x + vr.w) { return; }
-      } else if (!onScreen(eb) && !(s.emergency && destinationCode(s) === x.node)) {
+        if (!onScreen(eb) || underOverlay) { return; }
+      } else if ((!onScreen(eb) || underOverlay) && !(s.emergency && destinationCode(s) === x.node)) {
         // A chip the map edge would cut is left out (the exit bar and threshold still show), except the evacuation target.
         return;
       }
@@ -1059,12 +1120,7 @@
       if (st.verified && !aged && !reducedMotion()) { yg.appendChild(svgEl('circle', { class: 'yah-pulse', r: 28, fill: C.route })); }
       yg.appendChild(svgEl('circle', { r: 12, fill: 'none', stroke: C.route, 'stroke-width': 1, 'stroke-dasharray': aged ? '3 2' : null }));
       yg.appendChild(svgEl('circle', { r: 7, fill: C.route, stroke: '#FFFFFF', 'stroke-width': 3 }));
-      var label = st.verified ? (aged ? tr('start.aged', { n: minutesSince(st.verifiedAt) }) : tr('start.qr')) : tr('start.chip');
-      var yp = chipPlacement(sn.x, sn.y, chipWidth(label, {}), 52, 0);
-      var yo = { tail: true, tailUp: yp.flip, y: yp.flip ? 20 : -46, shift: yp.shift };
-      var yc = st.verified
-        ? chipShape(label, Object.assign({ fill: C.route, color: '#FFFFFF' }, yo))
-        : chipShape(label, Object.assign({ fill: '#FFFFFF', color: C.ink, stroke: C.ink }, yo));
+      var yc = yahChip(st, sn).c;
       yg.appendChild(yc.g);
       layer.appendChild(yg);
       map.chipBoxes.push(chipBox(sn.x, sn.y, yc));
@@ -1109,6 +1165,25 @@
   }
 
   // Screen-space box of a chip, in view units around (x, y), for label culling.
+  // The You Are Here chip (label, side and shift), shared by the marker and the space reserved for it.
+  function yahChip(st, sn) {
+    var aged = startAged(st);
+    var label = st.verified ? (aged ? tr('start.aged', { n: minutesSince(st.verifiedAt) }) : tr('start.qr')) : tr('start.chip');
+    var w = chipWidth(label, {});
+    var make = function (lift) {
+      var yp = chipPlacement(sn.x, sn.y, w, 52 + lift, 0);
+      var yo = { tail: true, tailUp: yp.flip, y: yp.flip ? 20 + lift : -46 - lift, shift: yp.shift };
+      return st.verified
+        ? chipShape(label, Object.assign({ fill: C.route, color: '#FFFFFF' }, yo))
+        : chipShape(label, Object.assign({ fill: '#FFFFFF', color: C.ink, stroke: C.ink }, yo));
+    };
+    var c = make(0);
+    // A hazard marker right under the chip gets 6 px of breathing room (docs/05 §8.9).
+    var box = chipBox(sn.x, sn.y, c);
+    if (hazardSpots().some(function (h) { return h.floor === map.floor && h.kind !== 'exit' && overlaps(dotBox(h.x, h.y, 15), box); })) { c = make(6); }
+    return { c: c };
+  }
+
   function chipBox(x, y, c) {
     var top = c.tailUp ? c.y0 - 8 : c.y0;
     var h = c.h + (c.tail ? 8 : 0);
@@ -1608,7 +1683,7 @@
       : s.routing ? 'computing'
       : s.route && s.route.status === 'NO_ROUTE' ? 'noroute'
       : 'idle';
-    section(host, 'peek', [L, peekKind, peekKind === 'step' ? s.ui.stepIndex : '', routeIdentity(s), route ? round(route.distance_m) + '/' + route.eta_s : '', destinationCode(s), !!s.start, s.routing, s.route && s.route.status, s.ui.arrived].join('|'), function (el) {
+    section(host, 'peek', [L, peekKind, peekKind === 'step' ? s.ui.stepIndex : '', routeIdentity(s), route ? round(route.distance_m) + '/' + route.eta_s : '', destinationCode(s), !!s.start, s.routing, s.route && s.route.status, s.ui.arrived, s.plat.assets.length, s.ui.safety].join('|'), function (el) {
       el.className = 'psec peek';
       el.setAttribute('data-kind', peekKind);
       if (peekKind === 'idle') {
@@ -1641,7 +1716,8 @@
           BW.el('div', { class: 'row' }, [
             btn(tr('step.prev'), { class: 'btn btn--secondary btn--icon', 'data-action': 'step-prev', 'aria-label': tr('step.prev'), 'data-focus': 'peek-prev', disabled: s.ui.stepIndex === 0 }, 'chevron-left'),
             btn(tr('step.next'), { class: 'btn btn--primary', 'data-action': 'step-next', 'data-focus': 'peek-next', disabled: s.ui.stepIndex >= ins.length - 1 }, 'chevron-right'),
-            btn(tr('step.speak'), { class: 'btn btn--quiet', 'data-action': 'step-speak', 'data-focus': 'peek-speak' }, 'speaker')
+            btn(tr('step.speak'), { class: 'btn btn--quiet', 'data-action': 'step-speak', 'data-focus': 'peek-speak' }, 'speaker'),
+            isJunction(cur.node) && s.ui.stepIndex > 0 ? btn(tr('step.here'), { class: 'btn btn--secondary', 'data-action': 'im-here', 'data-code': cur.node, 'data-focus': 'peek-here' }, 'here') : null
           ])
         ]));
       } else {
@@ -1693,6 +1769,9 @@
     var row = BW.el('div', { class: 'chips chips--scroll', role: 'group', 'aria-label': tr('chip.group') });
     row.appendChild(btn(tr('chip.washroom'), { class: 'chip', 'data-action': 'quick-washroom' }, 'wc'));
     row.appendChild(btn(tr('chip.lift'), { class: 'chip', 'data-action': 'quick-lift' }, 'lift'));
+    if (S().plat.assets.length) {
+      row.appendChild(btn(tr('chip.safety'), { class: 'chip', 'data-action': 'safety-toggle', 'aria-pressed': S().ui.safety ? 'true' : 'false' }, 'extinguisher'));
+    }
     // Full label on desktop; a concise one on phones, with the full name kept as the accessible name (docs/05 §7.3).
     var dual = function (long, short, attrs, iconName) {
       return BW.el('button', Object.assign({ type: 'button', 'aria-label': long }, attrs), [BW.icon(iconName),
@@ -1728,10 +1807,15 @@
       text.appendChild(BW.el('p', { class: 'start-row__title', text: tr('start.label', { name: nodeName(st.code) }) }));
       text.appendChild(BW.el('p', null, statusChip(tr('start.manual'), 'muted')));
     }
+    // Change start with Share under it, beside the start text (docs/05 §14.6: a tight desktop panel).
+    var side = BW.el('div', { class: 'start-row__actions' }, [
+      btn(tr('start.change'), { class: 'btn btn--quiet', 'data-action': 'start-change', 'aria-expanded': s.ui.startOptions ? 'true' : 'false', 'data-focus': 'start-change' }),
+      s.emergency ? null : btn(tr('share.short'), { class: 'btn btn--quiet', 'data-action': 'share', 'data-kind': 'here', 'data-code': st.code, 'aria-label': tr('share.here'), title: tr('share.here') }, 'share')
+    ]);
     el.appendChild(BW.el('div', { class: 'start-row', 'data-kind': kind }, [
       BW.el('span', { class: 'start-row__icon' }, BW.icon('locate')),
       text,
-      btn(tr('start.change'), { class: 'btn btn--quiet', 'data-action': 'start-change', 'aria-expanded': s.ui.startOptions ? 'true' : 'false', 'data-focus': 'start-change' })
+      side
     ]));
     if (s.ui.startOptions) { el.appendChild(startActions()); }
   }
@@ -1756,17 +1840,45 @@
     var n = payloadNode(s.selected);
     if (!n) { return; }
     var meta = [n.room_no ? tr('place.room', { room: n.room_no }) : null, floorName(n.floor)].filter(Boolean).join(' · ');
+    var o = s.plat.overrides[n.code];
+    var staff = s.plat.staff.filter(function (x) { return x.node_code === n.code; });
+    var room = s.plat.timetable && s.plat.timetable.has_timetable ? s.plat.timetable.rooms.filter(function (r) { return r.node_code === n.code; })[0] : null;
+    var desc = o ? ((lang() === 'kn' && o.description_kn) || o.description) : null;
     el.appendChild(BW.el('div', { class: 'card card--flat' }, [
       BW.el('div', { class: 'row row--between' }, [
-        BW.el('h2', { class: 'card__title', text: BW.nodeName(n, lang()) }),
+        BW.el('h2', { class: 'card__title', text: nodeName(n.code) }),
         btn(tr('common.close'), { class: 'btn btn--quiet btn--icon', 'data-action': 'place-close', 'aria-label': tr('common.close') }, 'close')
       ]),
+      overrideName(n.code) ? BW.el('p', { class: 'place-card__meta', text: tr('place.dataset_name', { name: BW.nodeName(n, lang()) }) }) : null,
       BW.el('p', { class: 'place-card__meta', text: meta }),
+      desc ? BW.el('p', { class: 'small', text: desc }) : null,
+      room ? timetablePill(room) : null,
+      staff.length ? BW.el('div', { class: 'place-staff' }, [
+        BW.el('h3', { class: 'section-title', text: tr('place.staff') }),
+        BW.el('ul', { class: 'place-staff__list' }, staff.map(function (x) {
+          return BW.el('li', null, [BW.el('strong', { text: lang() === 'kn' && x.full_name_kn ? x.full_name_kn : x.full_name }),
+            BW.el('span', { class: 'muted', text: [x.designation, x.seat_label].filter(Boolean).join(' · ') })]);
+        }))
+      ]) : null,
       BW.el('div', { class: 'card__actions' }, [
         btn(tr('place.route_here'), { class: 'btn btn--primary', 'data-action': 'route-here', 'data-code': n.code, 'data-focus': 'place-route' }, 'arrow-right'),
-        btn(tr('place.start_here'), { 'data-action': 'start-here', 'data-code': n.code, 'data-focus': 'place-start' }, 'locate')
+        btn(tr('place.start_here'), { 'data-action': 'start-here', 'data-code': n.code, 'data-focus': 'place-start' }, 'locate'),
+        btn(tr('share.meet'), { 'data-action': 'share', 'data-kind': 'meet', 'data-code': n.code }, 'share')
       ])
     ]));
+  }
+
+  // "In Session" / "Available Now" (docs/05 §14.9); sample sessions carry a tag.
+  function timetablePill(room) {
+    var cur = room.current; var next = room.next;
+    var sample = (cur && cur.is_sample) || (!cur && next && next.is_sample);
+    var title = cur ? (lang() === 'kn' && cur.title_kn ? cur.title_kn : cur.title) : null;
+    var text = cur ? tr('tt.in_session', { end: cur.end, title: title }) : next ? tr('tt.available_next', { next: next.start }) : tr('tt.available_day');
+    return BW.el('p', { class: 'place-tt' }, [
+      BW.el('span', { class: 'pill-state', 'data-state': room.state, text: room.state === 'IN_SESSION' ? tr('tt.pill_session') : tr('tt.pill_free') }),
+      BW.el('span', { class: 'small', text: text }),
+      sample ? BW.el('span', { class: 'tag tag--sample', text: tr('tt.sample') }) : null
+    ]);
   }
 
   function profileControl(s, compact) {
@@ -1800,7 +1912,7 @@
     if (s.routeError) { return lang() + '|error|' + s.routeError; }
     if (!s.route) { return null; }
     var r = activeRoute(s);
-    return [lang(), s.routeKind, s.route.status, s.route.reason, r ? r.nodes.join('>') : '', r ? round(r.distance_m) + '/' + r.eta_s : '', (s.route.warnings || []).join(','), s.routeSource, s.profile, s.audio, s.ui.stepMode].join('|');
+    return [lang(), s.routeKind, s.route.status, s.route.reason, r ? r.nodes.join('>') : '', r ? round(r.distance_m) + '/' + r.eta_s : '', (s.route.warnings || []).join(','), s.routeSource, s.profile, s.audio, s.ui.stepMode, stepCardShown(s)].join('|');
   }
 
   function routeCard(el, s) {
@@ -1844,14 +1956,77 @@
       actions.appendChild(btn(s.ui.stepMode ? tr('step.next') : tr('route.start'), { class: 'btn btn--primary', 'data-action': s.ui.stepMode ? 'step-next' : 'route-start', 'data-focus': 'route-start' }, s.ui.stepMode ? 'chevron-right' : 'arrow-right'));
       actions.appendChild(btn(tr('route.steps'), { 'data-action': 'route-steps', 'data-focus': 'route-steps' }, 'layers'));
     }
-    actions.appendChild(audioSwitch(s, 'route-audio'));
-    actions.appendChild(btn(tr('route.clear'), { class: 'btn btn--quiet', 'data-action': 'route-clear', 'data-focus': 'route-clear' }, 'close'));
+    // While the desktop step card shows, it carries the Audio switch; Clear route then fits the button row as an icon.
+    var compact = stepCardShown(s);
+    if (!compact) { actions.appendChild(audioSwitch(s, 'route-audio')); }
+    actions.appendChild(compact
+      ? btn(tr('route.clear'), { class: 'btn btn--quiet btn--icon', 'data-action': 'route-clear', 'data-focus': 'route-clear', title: tr('route.clear') }, 'close')
+      : btn(tr('route.clear'), { class: 'btn btn--quiet', 'data-action': 'route-clear', 'data-focus': 'route-clear' }, 'close'));
     el.appendChild(BW.el('div', { class: 'card card--flat' }, [
       BW.el('h2', { class: 'card__title', text: tr('route.to', { name: placeName(dest) }) }),
       BW.el('p', { class: 'card__meta', text: meta }),
       chips.childNodes.length ? chips : null,
       actions
     ]));
+    if (s.routeKind === 'route') { var cmp = compareCard(s); if (cmp) { el.appendChild(cmp); } }
+  }
+
+  // "Compare Standard vs. Step-Free" (docs/05 §14.6): both profiles computed on the device from the same start.
+  function profileStats(route) {
+    var g = S().graph; var risers = 0; var flights = 0; var grades = []; var lift = false;
+    route.edges.forEach(function (c) {
+      var e = g.edgeByCode[c];
+      if (!e) { return; }
+      if (e.type === 'STEPS') { risers += Math.round(Math.abs(e.rise_m || 0) / 0.15); }
+      if (e.type === 'STAIRS') { flights++; }
+      if (e.type === 'LIFT') { lift = true; }
+      if (e.type === 'RAMP' && e.rise_m) { grades.push('1:' + (Math.round((e.distance_m / Math.abs(e.rise_m)) * 10) / 10)); }
+    });
+    return { d: round(route.distance_m), eta: route.eta_s, risers: risers, flights: flights, grades: grades, lift: lift };
+  }
+  function compareRoutes(s) {
+    var dest = destinationCode(s);
+    if (!s.start || !dest || !s.graph) { return null; }
+    var st = effectiveState();
+    var run = function (profile) { try { return R.route(s.graph, { from: s.start.code, to: dest, profile: profile, avoid_crowds: s.avoidCrowds }, st); } catch (err) { return null; } };
+    var a = run('standard'); var b = run('accessible');
+    if (!a || !b) { return null; }
+    var ar = a.status === 'OK' ? a.route : null; var br = b.status === 'OK' ? b.route : null;
+    if (!ar && !br) { return null; }
+    if (ar && br && ar.edges.join('|') === br.edges.join('|')) { return null; }
+    return { std: ar, acc: br };
+  }
+  function compareCard(s) {
+    var c = compareRoutes(s);
+    if (!c) { return null; }
+    // One compact table: a column per profile, a row per figure (docs/05 §14.6).
+    var cols = [[c.std, 'standard'], [c.acc, 'accessible']].map(function (p) { return { x: p[0] ? profileStats(p[0]) : null, kind: p[1] }; });
+    var cell = function (col, fn) { return BW.el('td', { 'data-kind': col.kind, text: col.x ? fn(col.x) : '–' }); };
+    var steps = function (x) { return x.risers || x.flights ? [x.risers ? BW.trn('cmp.risers', x.risers) : null, x.flights ? BW.trn('cmp.flights_short', x.flights) : null].filter(Boolean).join(' · ') : tr('cmp.nil'); };
+    var row = function (label, fn) { return BW.el('tr', null, [BW.el('th', { scope: 'row', text: label })].concat(cols.map(function (col) { return cell(col, fn); }))); };
+    var table = BW.el('table', { class: 'compare__table' }, [
+      BW.el('thead', null, BW.el('tr', null, [BW.el('td')].concat([[tr('cmp.standard'), 'standard'], [tr('cmp.stepfree'), 'accessible']].map(function (h) { return BW.el('th', { scope: 'col', 'data-kind': h[1], text: h[0] }); })))),
+      BW.el('tbody', null, [
+        BW.el('tr', { class: 'compare__dist' }, [BW.el('th', { scope: 'row', text: tr('cmp.row_dist') })].concat(cols.map(function (col) {
+          return BW.el('td', { 'data-kind': col.kind, text: col.x ? tr('cmp.dist', { d: col.x.d, t: BW.fmtMinutes(col.x.eta) }) : tr('cmp.none') });
+        }))),
+        row(tr('cmp.row_steps'), steps),
+        row(tr('cmp.row_ramps'), function (x) { return x.grades.length ? x.grades.join(', ') : tr('cmp.nil'); }),
+        row(tr('cmp.row_lift'), function (x) { return x.lift ? tr('cmp.yes') : tr('cmp.no'); })
+      ])
+    ]);
+    var sum = null;
+    if (c.std && c.acc) {
+      var a = profileStats(c.std); var b = profileStats(c.acc);
+      sum = tr('cmp.summary', { steps: BW.trn('cmp.risers', a.risers), flights: BW.trn('cmp.flights', a.flights), d: Math.max(0, b.d - a.d) });
+    }
+    return BW.el('section', { class: 'card card--flat compare', 'aria-labelledby': 'cmp-title' }, [
+      BW.el('h2', { class: 'card__title', id: 'cmp-title' }, [BW.icon('compare'), BW.el('span', { text: tr('cmp.title') })]),
+      table,
+      sum ? BW.el('p', { class: 'small', text: sum }) : null,
+      BW.el('label', { class: 'switch' }, [BW.el('span', { text: tr('cmp.show') }),
+        BW.el('input', { type: 'checkbox', role: 'switch', 'data-compare-alt': '', checked: s.ui.compareAlt })])
+    ]);
   }
 
   function stepList(el, s, big) {
@@ -2077,14 +2252,22 @@
 
   // ---------------------------------------------------------------- step card (desktop) and floor pills
 
+  function stepCardShown(s) {
+    return instructions(s).length > 0 && !isMobile() && s.routeKind !== 'preview' &&
+      !(s.route && s.route.status !== 'OK' && s.route.status !== 'SAFE_ROUTE' && !(s.route.status === 'NO_SAFE_ROUTE' && activeRoute(s)));
+  }
+
   function renderStepCard(s) {
     var card = $('step-card');
     if (!card) { return; }
     var ins = instructions(s);
-    if (!ins.length || isMobile() || s.routeKind === 'preview' || (s.route && s.route.status !== 'OK' && s.route.status !== 'SAFE_ROUTE' && !(s.route.status === 'NO_SAFE_ROUTE' && activeRoute(s)))) {
+    var wasHidden = card.hidden;
+    if (!stepCardShown(s)) {
       card.hidden = true;
+      if (!wasHidden && !isMobile()) { window.requestAnimationFrame(refitKeepZoom); }
       return;
     }
+    if (wasHidden) { window.requestAnimationFrame(refitKeepZoom); }
     var i = clamp(s.ui.stepIndex, 0, ins.length - 1);
     var key = [lang(), routeIdentity(s), i, s.audio].join('|');
     card.hidden = false;
@@ -2183,7 +2366,9 @@
     var cap = '';
     if (cf && cf.plan && !s.emergency) {
       var capKey = cf.plan.is_placeholder ? ((cf.plan.exits || []).length ? 'map.caption.exits' : 'map.caption.pass') : 'map.caption.cad';
-      cap = tr(capKey, { floor: lang() === 'kn' && cf.name_kn ? cf.name_kn : cf.name });
+      // The Administrative Block captions name that building; any other building (demo, Studio) shows its own name.
+      if (s.defaultBuilding && s.payload.building.building_id !== s.defaultBuilding) { capKey = 'map.caption.building'; }
+      cap = tr(capKey, { floor: lang() === 'kn' && cf.name_kn ? cf.name_kn : cf.name, building: s.payload.building.short_name });
     }
     var rk = [lang(), s.scope, simActive, s.ui.drawerOpen, cap].join('|');
     if (ribbons.getAttribute('data-key') !== rk) {
@@ -2199,6 +2384,7 @@
           : [document.createTextNode(cap)]));
       }
     }
+    renderPlatformOverlays(s);
     var chip = s.ui.webcamChip;
     var bk = [lang(), s.ui.demo, chip ? chip.feed + chip.p : ''].join('|');
     if (badges.getAttribute('data-key') !== bk) {
@@ -2226,6 +2412,9 @@
       // Below the emergency banner while one shows (docs/05 §6.2).
       var bn = $('banners');
       var top = bn && bn.childNodes.length ? Math.max(72, Math.round(bn.getBoundingClientRect().bottom + 8)) : 72;
+      // ... and below the building pill, demo banner and notices (docs/05 §14.3, §14.5).
+      var st = $('nav-strips');
+      if (st && st.offsetHeight) { top = Math.max(top, Math.round(st.getBoundingClientRect().bottom + 8)); }
       return Math.max(PEEK_PX, h - top);
     }
     return PEEK_PX;
@@ -2425,12 +2614,19 @@
 
   function adoptOrKeep(kind, res, source, reason, from) {
     var s = S();
+    // A reroute notice must never sit under "No route right now" (docs/05 §4): a route-less answer retires it.
+    if (res && (res.status === 'NO_ROUTE' || res.status === 'NO_SAFE_ROUTE')) { BW.dismissToast('reroute'); }
     var base = { routing: false, routeError: null };
     if (reason !== 'state' || !s.route || s.routeKind !== kind) {
       var patch = Object.assign(base, { route: res, routeKind: kind, routeSource: source, pending: null });
       if (reason !== 'replace' && reason !== 'state') { patch.ui = Object.assign({}, s.ui, { stepIndex: 0, arrived: false }); }
       store.dispatch(patch);
       if (reason === 'new' || reason === 'replace') { afterNewRoute(kind, res, reason); }
+      return;
+    }
+    if (!s.route.route) {
+      // Nothing drawn to keep (no route, or a shelter-only answer): take the fresh answer and its latest reasons.
+      store.dispatch(Object.assign(base, { route: res, routeKind: kind, routeSource: source }));
       return;
     }
     var active = remainingPath(s, from);
@@ -2510,7 +2706,7 @@
       return BW.t('route.rerouted', lng, { reason: reasonText, via: via, d: d });
     };
     var text = make(lang());
-    BW.toast(text, { severity: 'warning', urgent: true });
+    BW.toast(text, { severity: 'warning', urgent: true, id: 'reroute' });
     announce(text, S().emergency);
     if (S().audio) { speak(make('en'), make('kn')); }
   }
@@ -2941,7 +3137,11 @@
     if (navigator.vibrate) { try { navigator.vibrate(30); } catch (err) { /* vibration is optional */ } }
     var stage = scanner.dlg.querySelector('.scanner__stage');
     stage.appendChild(BW.el('div', { class: 'scanner__ok', 'aria-hidden': 'true' }, BW.el('span', null, BW.icon('check'))));
-    window.setTimeout(function () { closeScanner(); setStart(r.code, { verified: true, source: 'qr' }); }, reducedMotion() ? 0 : 300);
+    window.setTimeout(function () {
+      closeScanner();
+      setStart(r.code, { verified: true, source: 'qr' });
+      if (r.to && nodeOf(r.to)) { setDestination({ code: r.to }); }
+    }, reducedMotion() ? 0 : 300);
   }
 
   function showManual(dlg, cameraOff, message) {
@@ -3082,8 +3282,10 @@
       var n = payloadNode(r.code);
       var meta = [n.room_no ? tr('search.option_room', { room: n.room_no }) : null, floorName(n.floor), dist[r.code] !== undefined && dist[r.code] !== null ? tr('search.away', { d: round(dist[r.code]) }) : null].filter(Boolean).join(' · ');
       listEl.appendChild(BW.el('li', { class: 'option', role: 'option', id: 'opt-' + i, 'data-code': r.code, 'aria-selected': i === search.active ? 'true' : 'false' }, [
-        BW.icon(TYPE_ICON[n.type] || 'locate', 'option__icon'),
-        BW.el('span', { class: 'option__text' }, [BW.el('span', { class: 'option__name', text: BW.nodeName(n, lang()) }), BW.el('span', { class: 'option__meta', text: meta })])
+        BW.icon(r.staff && r.staff.length ? 'person' : TYPE_ICON[n.type] || 'locate', 'option__icon'),
+        BW.el('span', { class: 'option__text' }, [BW.el('span', { class: 'option__name', text: r.staff && r.staff.length
+          ? tr('search.staff', { name: lang() === 'kn' && r.staff[0].full_name_kn ? r.staff[0].full_name_kn : r.staff[0].full_name, room: nodeName(n.code) })
+          : nodeName(n.code) }), BW.el('span', { class: 'option__meta', text: meta })])
       ]));
     });
     listEl.hidden = false;
@@ -3278,6 +3480,7 @@
     var code = target.getAttribute('data-code');
     var s = S();
     if (kind === 'floor-change') { store.dispatch({ floor: target.getAttribute('data-floor') }); return; }
+    if (kind === 'asset') { ui({ assetCard: target.getAttribute('data-asset') }); return; }
     if (s.ui.picking && (kind === 'space' || kind === 'node')) { setStart(code, { verified: false, source: 'tap' }); return; }
     if (s.ui.editHazards) {
       if (kind === 'edge' || kind === 'stair' || kind === 'lift' || kind === 'exit-node') { editTarget(kind, code); }
@@ -3405,6 +3608,8 @@
     syncOverlayOffsets();
     document.querySelectorAll('[data-action="drawer"]').forEach(function (b) { b.setAttribute('aria-expanded', s.ui.drawerOpen ? 'true' : 'false'); });
     $('canvas').setAttribute('data-edit', s.ui.editHazards ? 'true' : 'false');
+    $('canvas').setAttribute('data-drawer', s.ui.drawerOpen ? 'true' : 'false');
+    document.body.setAttribute('data-drawer', s.ui.drawerOpen ? 'true' : 'false');
   }
 
   // When the sheet rises over You Are Here, pan just enough to bring it back above the sheet.
@@ -3427,7 +3632,11 @@
     if (w) { root.setProperty('--emergency-w', w + 'px'); }
     var banners = $('banners');
     var h = isMobile() && banners && banners.childNodes.length ? banners.offsetHeight + 8 : 0;
-    root.setProperty('--banner-h', h + 'px');
+    // The demo banner and the notice strip sit under the banners and push the map overlays down (docs/05 §14.3, §14.5).
+    var strips = $('nav-strips');
+    var sh = isMobile() && strips && strips.offsetHeight ? strips.offsetHeight + 8 : 0;
+    root.setProperty('--strips-offset', h + 'px');
+    root.setProperty('--banner-h', (h + sh) + 'px');
   }
 
   function onAction(ev) {
@@ -3488,6 +3697,13 @@
         t.setAttribute('aria-pressed', sos.needs.indexOf(nd) >= 0 ? 'true' : 'false');
         break;
       case 'webcam-stop': if (window.CctvDrawer) { window.CctvDrawer.stopWebcam(); } break;
+      case 'safety-toggle': ui({ safety: !s.ui.safety, assetCard: null }); renderDynamic(); break;
+      case 'asset-close': ui({ assetCard: null }); break;
+      case 'share': openShare(t.getAttribute('data-kind'), t.getAttribute('data-code')); break;
+      case 'im-here': reanchor(t.getAttribute('data-code')); break;
+      case 'bld-menu': ui({ bldMenu: !s.ui.bldMenu }); break;
+      case 'bld-pick': ui({ bldMenu: false }); switchBuilding(t.getAttribute('data-building')); break;
+      case 'notice-more': ui({ noticeOpen: s.ui.noticeOpen === t.getAttribute('data-id') ? null : t.getAttribute('data-id') }); break;
       default: break;
     }
   }
@@ -3496,6 +3712,7 @@
     var t = ev.target;
     if (t.matches('[data-profile] input[type="radio"]')) { setProfile(t.value); }
     else if (t.matches('[data-avoid]')) { store.dispatch({ avoidCrowds: t.checked }); scheduleRecompute('new'); }
+    else if (t.matches('[data-compare-alt]')) { ui({ compareAlt: t.checked }); renderDynamic(); }
     else if (t.matches('[data-audio]')) {
       store.dispatch({ audio: t.checked });
       if (!t.checked && window.VoiceController) { window.VoiceController.cancelSpeech(); }
@@ -3522,6 +3739,7 @@
     resizeTimer = window.setTimeout(function () {
       updatePortrait();
       applySheet(S());
+      renderOverlays(S());
       if (map.svg) {
         var z = map.view && map.fitView ? map.fitView.w / map.view.w : 1;
         map.fitView = computeFit();
@@ -3532,6 +3750,220 @@
     }, 150);
   }
 
+  // ================================================================ v3 platform features (docs/05 §14)
+
+  function indexExtras() {
+    var pl = S().plat;
+    return { staff: pl.staff, overrides: Object.keys(pl.overrides).map(function (k) { return pl.overrides[k]; }) };
+  }
+
+  var platTimer = 0;
+  function loadPlatform() {
+    var bid = S().building_id;
+    if (!bid) { return Promise.resolve(); }
+    var q = '?building_id=' + encodeURIComponent(bid);
+    var get = function (path, key) {
+      return BW.api(path + q, { timeoutMs: 6000, cache: 'no-store' }).then(function (r) { return r; }, function () {
+        try { return JSON.parse(BW.storeGet('bw.plat.' + key + '.' + bid, 'null')); } catch (err) { return null; }
+      }).then(function (r) { if (r) { BW.storeSet('bw.plat.' + key + '.' + bid, JSON.stringify(r)); } return r; });
+    };
+    return Promise.all([get('/api/staff', 'staff'), get('/api/room-overrides', 'ovr'), get('/api/timetable', 'tt'), get('/api/announcements', 'ann'), get('/api/safety-assets', 'sa')]).then(function (r) {
+      if (S().building_id !== bid) { return; }
+      var ovr = {};
+      ((r[1] && r[1].overrides) || []).forEach(function (o) { ovr[o.node_code] = o; });
+      var before = JSON.stringify([S().plat.staff, S().plat.overrides]);
+      store.dispatch({ plat: { staff: (r[0] && r[0].staff) || [], overrides: ovr, timetable: r[2] || null, announcements: (r[3] && r[3].announcements) || [], assets: (r[4] && r[4].assets) || [] } });
+      if (before !== JSON.stringify([S().plat.staff, S().plat.overrides]) && S().payload) { store.dispatch({ index: VI.buildIndex(S().payload, S().kb, indexExtras()) }); }
+      renderDynamic();
+    });
+  }
+  function schedulePlatform() {
+    window.clearInterval(platTimer);
+    platTimer = window.setInterval(function () { if (!document.hidden) { loadPlatform(); } }, 60000);
+  }
+
+  function isJunction(code) {
+    var n = nodeOf(code);
+    if (!n) { return false; }
+    if (n.is_qr_anchor) { return true; }
+    if (n.type !== 'CORRIDOR' && n.type !== 'LOBBY') { return false; }
+    var g = S().graph;
+    return (g.adj[code] || []).length >= 3;
+  }
+
+  // "I'm Here" on a junction step: re-anchor the route at that node, keep the destination (docs/05 §14.4).
+  function reanchor(code) {
+    if (!nodeOf(code)) { return; }
+    setStart(code, { verified: false, source: 'manual' });
+    announce(tr('step.here_done', { name: nodeName(code) }));
+  }
+
+  // Share sheet (docs/04 §8.5): WhatsApp, SMS, copy and the system share sheet; links from location.origin.
+  function openShare(kind, code) {
+    var s = S();
+    var n = nodeOf(code);
+    if (!n) { return; }
+    var msg = kind === 'meet' ? tr('share.meet_text', { name: nodeName(code) }) : tr('share.here_text', { name: nodeName(code) });
+    var links = BW.shareLinks(location.origin, kind, code, n.floor, s.building_id, msg);
+    var dlg = BW.el('dialog', { class: 'dialog share-dialog', 'aria-labelledby': 'share-title' });
+    var done = function () { dlg.close(); dlg.remove(); };
+    var item = function (label, icon, attrs) { return BW.el('li', null, BW.el(attrs.href ? 'a' : 'button', Object.assign({ class: 'btn btn--secondary btn--block share-dialog__item' }, attrs.href ? {} : { type: 'button' }, attrs), [BW.icon(icon), BW.el('span', { text: label })])); };
+    var list = BW.el('ul', { class: 'share-dialog__list' }, [
+      item(tr('share.whatsapp'), 'chat', { href: links.whatsapp, target: '_blank', rel: 'noopener noreferrer', onclick: done }),
+      item(tr('share.sms'), 'message', { href: links.sms, onclick: done }),
+      item(tr('share.copy'), 'copy', { onclick: function () {
+        var copied = navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(links.url) : Promise.reject(new Error('NO_CLIPBOARD'));
+        copied.then(function () { BW.toast(tr('share.copied'), { severity: 'success' }); }, function () { BW.toast(links.url, { severity: 'info', timeoutMs: 12000 }); });
+        done();
+      } }),
+      navigator.share ? item(tr('share.more'), 'share', { onclick: function () { navigator.share({ title: document.title, text: msg, url: links.url }).catch(function () { return null; }); done(); } }) : null
+    ]);
+    dlg.appendChild(BW.el('div', { class: 'dialog__body' }, [
+      BW.el('h2', { id: 'share-title', text: kind === 'meet' ? tr('share.meet') : tr('share.here') }),
+      BW.el('p', { class: 'small muted', text: nodeName(code) + ' · ' + floorName(n.floor) }),
+      list,
+      BW.el('div', { class: 'dialog__actions' }, btn(tr('common.close'), { class: 'btn btn--quiet', onclick: done }))
+    ]));
+    dlg.addEventListener('cancel', function (ev) { ev.preventDefault(); done(); });
+    document.body.appendChild(dlg);
+    dlg.showModal();
+  }
+
+  // Building switcher (docs/05 §14.5): every list comes from the payload; ?building= is kept in the URL.
+  function switchBuilding(id) {
+    var s = S();
+    if (!id || id === s.building_id) { return; }
+    BW.loadGraph(id).then(function (payload) {
+      clearRoute();
+      if (window.CctvDrawer && window.CctvDrawer.resetSmoke) { window.CctvDrawer.resetSmoke(); }
+      store.dispatch({ start: null, destination: null, pending: null, selected: null, floor: payload.building.default_floor, live: emptyLive(), sim: emptySim(),
+        plat: { staff: [], overrides: {}, timetable: null, announcements: [], assets: [] } });
+      ui({ assetCard: null, compareAlt: false, safety: false });
+      installGraph(payload);
+      map.floor = null;
+      showFloor(payload.building.default_floor, { fit: true });
+      var params = new URLSearchParams(location.search);
+      ['from', 'to', 'qr', 'floor', 'share'].forEach(function (k) { params.delete(k); });
+      params.set('building', id);
+      history.replaceState(null, '', location.pathname + '?' + params.toString() + location.hash);
+      render(S(), null);
+      loadPlatform();
+      pollStatus();
+    }, function () { BW.toast(tr('common.network_error'), { severity: 'danger' }); });
+  }
+
+  var ASSET_ICON = { EXTINGUISHER: 'extinguisher', HOSE_REEL: 'hose', FIRST_AID: 'first-aid' };
+  // Safety gear pins (docs/05 §14.8): always on in emergency mode, else behind the Safety Gear chip. Drawn after the labels;
+  // a pin that would cover a label, a chip or another pin waits for a closer zoom.
+  function renderAssetPins() {
+    if (!map.svg) { return; }
+    var layer = map.svg.__layers.markers;
+    var hitLayer = map.svg.__layers.hit;
+    Array.prototype.slice.call(map.svg.querySelectorAll('[data-kind="asset-pin"], [data-kind="asset"]')).forEach(function (x) { x.remove(); });
+    var s = S();
+    if (!(s.ui.safety || s.emergency) || !s.plat.assets.length) { return; }
+    var ovl = function (a, b) { return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom; };
+    var taken = [];
+    map.svg.querySelectorAll('[data-layer="labels"] text, .map-chip rect, [data-kind="refuge-marker"] circle, [data-kind="you-are-here"] circle').forEach(function (e) {
+      var r = e.getBoundingClientRect();
+      if (r.width) { taken.push(r); }
+    });
+    s.plat.assets.forEach(function (a) {
+      if (a.floor_code !== map.floor) { return; }
+      var g = markerGroup(a.x, a.y, { 'data-kind': 'asset-pin', 'data-asset': a.asset_id });
+      g.appendChild(svgEl('circle', { r: 13, fill: '#FFFFFF', stroke: a.asset_type === 'FIRST_AID' ? C.exit : C.crimson, 'stroke-width': 2.5 }));
+      g.appendChild(svgEl('use', { href: '#i-' + ASSET_ICON[a.asset_type], x: -8, y: -8, width: 16, height: 16, fill: 'none', stroke: C.ink, 'stroke-width': 1.8, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
+      // A label names the place only; the type leads wherever the card title is not shown (docs/03 §11.3).
+      g.appendChild(svgEl('title', null, tr('asset.' + a.asset_type) + ' — ' + (lang() === 'kn' && a.label_kn ? a.label_kn : a.label_en)));
+      layer.appendChild(g);
+      var pr = g.getBoundingClientRect();
+      var box = { left: pr.left - 2, right: pr.right + 2, top: pr.top - 2, bottom: pr.bottom + 2 };
+      if (s.ui.assetCard !== a.asset_id && taken.some(function (t) { return ovl(t, box); })) { g.remove(); return; }
+      taken.push(box);
+      if (hitLayer) {
+        var h = markerGroup(a.x, a.y, { 'data-kind': 'asset', 'data-asset': a.asset_id, class: 'hit-asset', role: 'button', tabindex: 0, 'aria-label': tr('asset.' + a.asset_type) + ': ' + (lang() === 'kn' && a.label_kn ? a.label_kn : a.label_en) });
+        h.appendChild(svgEl('circle', { r: 22, fill: 'transparent' }));
+        hitLayer.appendChild(h);
+      }
+    });
+  }
+
+  function renderPlatformOverlays(s) {
+    var b = s.payload ? s.payload.building : null;
+    // building switcher pill
+    // Phones: the pill joins the strips under the search bar (no floating overlay to collide with); desktop: top-left of the map.
+    var host = isMobile() ? $('bld-switch-m') : $('bld-switch');
+    var other = isMobile() ? $('bld-switch') : $('bld-switch-m');
+    if (other && !other.hidden) { BW.clear(other); other.hidden = true; other.removeAttribute('data-key'); }
+    var many = s.buildings && s.buildings.length > 1;
+    var bk = [lang(), many, b && b.building_id, s.ui.bldMenu, s.emergency].join('|');
+    if (host && host.getAttribute('data-key') !== bk) {
+      host.setAttribute('data-key', bk);
+      BW.clear(host);
+      host.hidden = !many || s.emergency;
+      if (many && b) {
+        var cur = s.buildings.filter(function (x) { return x.building_id === b.building_id; })[0] || {};
+        host.appendChild(BW.el('button', { type: 'button', class: 'bld-pill', 'data-action': 'bld-menu', 'aria-expanded': s.ui.bldMenu ? 'true' : 'false', 'aria-controls': 'bld-list', 'aria-label': tr('bld.switch', { name: cur.short_name || b.short_name }) }, [
+          BW.icon('building', 'icon--sm'), BW.el('span', { class: 'bld-pill__name', text: cur.is_demo ? tr('bld.demo_name') : tr('bld.real_name', { name: cur.short_name || b.short_name }) }), BW.icon('chevron-down', 'icon--sm')
+        ]));
+        if (s.ui.bldMenu) {
+          host.appendChild(BW.el('ul', { class: 'bld-list', id: 'bld-list' }, s.buildings.map(function (x) {
+            return BW.el('li', null, BW.el('button', { type: 'button', class: 'bld-list__item', 'data-action': 'bld-pick', 'data-building': x.building_id, 'aria-current': x.building_id === b.building_id ? 'true' : null }, [
+              BW.el('span', { text: x.is_demo ? tr('bld.demo_name') : tr('bld.real_name', { name: x.short_name }) }),
+              x.is_demo ? BW.el('span', { class: 'tag tag--demo', text: tr('dash.synthetic') }) : null
+            ]));
+          })));
+        }
+      }
+    }
+    // synthetic-demo banner
+    var demo = $('demo-banner');
+    var dk = [lang(), b && b.is_demo, s.emergency].join('|');
+    if (demo && demo.getAttribute('data-key') !== dk) {
+      demo.setAttribute('data-key', dk);
+      BW.clear(demo);
+      demo.hidden = !(b && b.is_demo);
+      if (b && b.is_demo) { demo.appendChild(BW.icon('building')); demo.appendChild(BW.el('p', { text: (lang() === 'kn' && b.demo_banner_kn) || b.demo_banner })); }
+    }
+    // announcements strip, below the emergency and incident banners; hidden in emergency mode
+    var notes = $('notices');
+    var anns = s.emergency ? [] : s.plat.announcements;
+    var nk = [lang(), s.ui.noticeOpen, JSON.stringify(anns.map(function (a) { return a.announcement_id + a.updated_at; }))].join('|');
+    if (notes && notes.getAttribute('data-key') !== nk) {
+      notes.setAttribute('data-key', nk);
+      BW.clear(notes);
+      notes.hidden = !anns.length;
+      anns.slice(0, 2).forEach(function (a) {
+        var title = (lang() === 'kn' && a.title_kn) || a.title_en;
+        var body = (lang() === 'kn' && a.body_kn) || a.body_en;
+        var open = s.ui.noticeOpen === a.announcement_id;
+        notes.appendChild(BW.el('div', { class: 'notice-strip', 'data-sev': a.severity, role: 'status' }, [
+          BW.icon(a.severity === 'NOTICE' ? 'megaphone' : 'info', 'icon--sm'),
+          BW.el('p', { class: 'notice-strip__text' }, [BW.el('strong', { text: title }), open && body ? BW.el('span', { class: 'notice-strip__body', text: ' ' + body }) : null]),
+          body ? btn(open ? tr('notice.less') : tr('notice.more'), { class: 'btn btn--quiet notice-strip__more', 'data-action': 'notice-more', 'data-id': a.announcement_id, 'aria-expanded': open ? 'true' : 'false' }) : null
+        ]));
+      });
+    }
+    // safety asset tooltip card
+    var card = $('asset-card');
+    var a = s.ui.assetCard ? s.plat.assets.filter(function (x) { return x.asset_id === s.ui.assetCard; })[0] : null;
+    var ak = [lang(), a ? a.asset_id + a.updated_at : ''].join('|');
+    if (card && card.getAttribute('data-key') !== ak) {
+      card.setAttribute('data-key', ak);
+      BW.clear(card);
+      card.hidden = !a;
+      if (a) {
+        card.appendChild(BW.el('div', { class: 'row row--between' }, [
+          BW.el('p', { class: 'asset-card__type' }, [BW.icon(ASSET_ICON[a.asset_type]), BW.el('strong', { text: tr('asset.' + a.asset_type) })]),
+          btn(tr('common.close'), { class: 'btn btn--quiet btn--icon', 'data-action': 'asset-close', 'aria-label': tr('common.close') }, 'close')
+        ]));
+        card.appendChild(BW.el('p', { text: (lang() === 'kn' && a.label_kn) || a.label_en }));
+        card.appendChild(BW.el('p', { class: 'small muted', text: floorName(a.floor_code) }));
+        if (a.survey_status === 'PENDING_SURVEY') { card.appendChild(BW.el('p', { class: 'asset-card__pending' }, [BW.icon('warning', 'icon--sm'), BW.el('span', { text: tr('asset.pending_note') })])); }
+      }
+    }
+  }
+
   // ================================================================ boot (docs/04 §8.2)
 
   function installGraph(payload) {
@@ -3539,7 +3971,7 @@
     var s = S();
     store.dispatch({
       payload: payload, graph: graph, graphVersion: payload.graph_version, building_id: payload.building.building_id,
-      index: VI.buildIndex(payload, s.kb), floor: s.floor || payload.building.default_floor
+      index: VI.buildIndex(payload, s.kb, indexExtras()), floor: s.floor || payload.building.default_floor
     });
   }
 
@@ -3618,8 +4050,9 @@
       try { return JSON.parse(BW.storeGet('bw.kb', 'null')); } catch (err) { return null; }
     }).then(function (kb) {
       var s = S();
-      store.dispatch({ kb: kb, index: s.payload ? VI.buildIndex(s.payload, kb) : null });
+      store.dispatch({ kb: kb, index: s.payload ? VI.buildIndex(s.payload, kb, indexExtras()) : null });
     });
+    BW.loadBuildings().then(function (r) { store.dispatch({ buildings: r.buildings, defaultBuilding: r.default_building_id }); }, function () { return null; });
     BW.loadGraph(params.get('building') || null).then(function (payload) {
       installGraph(payload);
       updatePortrait();
@@ -3629,6 +4062,8 @@
       applyParams(params);
       pollStatus();
       flushQueue();
+      loadPlatform();
+      schedulePlatform();
     }, function () {
       var host2 = $('panel-body');
       BW.clear(host2);

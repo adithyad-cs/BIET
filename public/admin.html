@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin · BIET CSE Wayfinding</title>
+  <meta name="description" content="Admin console of the BIET Davangere wayfinding system: announcements, staff seating, rooms, timetable, safety assets, knowledge base, live command and the Floor Map Studio.">
+  <meta name="robots" content="noindex">
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#0F172A">
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <link rel="preload" href="/fonts/PublicSans-Variable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/tokens.css">
+  <link rel="stylesheet" href="/admin.css">
+  <script src="/common.js" defer></script>
+  <script src="/lib/router.js" defer></script>
+  <script src="/admin.js" defer></script>
+  <script src="/studio.js" defer></script>
+</head>
+<body class="admin-page">
+  <a class="skip-link" href="#admin-main" data-i18n="nav.skip">Skip to main content</a>
+  <header class="app-bar surface-dark">
+    <div class="app-bar__inner">
+      <a class="app-bar__brand" href="/">
+        <span class="brand__bar" aria-hidden="true"></span>
+        <span class="app-bar__name" data-i18n="nav.brand">BIET · CSE Wayfinding</span>
+      </a>
+      <nav class="topnav" data-current="admin" data-i18n-attr="aria-label:topnav.label" aria-label="Site">
+        <button type="button" class="topnav__menu" aria-expanded="false" aria-controls="topnav-list" data-i18n-attr="aria-label:topnav.menu" aria-label="Menu"><svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg></button>
+        <ul class="topnav__list" id="topnav-list">
+          <li><a class="topnav__link" href="/navigator.html" data-nav="map"><svg class="icon" aria-hidden="true"><use href="#i-map"/></svg><span data-i18n="topnav.map">Map</span></a></li>
+          <li><a class="topnav__link" href="/dashboard.html" data-nav="dashboard"><svg class="icon" aria-hidden="true"><use href="#i-dashboard"/></svg><span data-i18n="topnav.dashboard">Dashboard</span></a></li>
+          <li><a class="topnav__link" href="/admin.html" data-nav="admin"><svg class="icon" aria-hidden="true"><use href="#i-key"/></svg><span data-i18n="topnav.admin">Admin</span></a></li>
+          <li><a class="topnav__link" href="/qr-plaques.html" data-nav="plaques"><svg class="icon" aria-hidden="true"><use href="#i-qr"/></svg><span data-i18n="topnav.plaques">QR Plaques</span></a></li>
+        </ul>
+      </nav>
+      <fieldset class="seg seg--lang" data-lang-switch>
+        <legend data-i18n="lang.label">Language</legend>
+        <label class="seg__opt"><input type="radio" name="lang" value="en" data-lang-option><span lang="en">EN</span></label>
+        <label class="seg__opt"><input type="radio" name="lang" value="kn" data-lang-option><span lang="kn">ಕನ್ನಡ</span></label>
+      </fieldset>
+    </div>
+  </header>
+
+  <main class="admin-main" id="admin-main">
+    <section class="card signin" id="signin" aria-labelledby="signin-title">
+      <h1 id="signin-title" data-i18n="admin.signin.title">Admin sign-in</h1>
+      <p class="muted" data-i18n="admin.signin.lead">Enter the admin key. It stays in this browser tab only and is cleared when the tab closes.</p>
+      <form class="signin__form" id="signin-form" novalidate>
+        <div class="field">
+          <label for="signin-key" data-i18n="admin.signin.key">Admin key</label>
+          <input id="signin-key" class="input mono" type="password" autocomplete="off" spellcheck="false" required>
+        </div>
+        <div class="field">
+          <label for="signin-actor" data-i18n="admin.signin.actor">Your name (shown in logs, optional)</label>
+          <input id="signin-actor" class="input" type="text" maxlength="60" autocomplete="name">
+        </div>
+        <p class="field__error" id="signin-error" role="alert" hidden></p>
+        <button type="submit" class="btn btn--primary btn--lg" id="signin-submit"><svg class="icon" aria-hidden="true"><use href="#i-key"/></svg><span data-i18n="admin.signin.submit">Sign in</span></button>
+      </form>
+    </section>
+
+    <section class="console" id="console" hidden aria-labelledby="console-title">
+      <div class="console__head">
+        <div>
+          <p class="overline" data-i18n="admin.overline">Admin console</p>
+          <h1 id="console-title" data-i18n="admin.title">Manage the wayfinding system</h1>
+        </div>
+        <div class="console__tools">
+          <div class="field">
+            <label for="admin-building" data-i18n="dash.building">Building</label>
+            <select id="admin-building" class="input"></select>
+          </div>
+          <button type="button" class="btn btn--secondary" id="signout"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg><span data-i18n="admin.signout">Sign out</span></button>
+        </div>
+      </div>
+      <div id="admin-demo" class="demo-banner" role="note" hidden><svg class="icon" aria-hidden="true"><use href="#i-building"/></svg><p id="admin-demo-text"></p></div>
+      <div class="tabs">
+        <div class="tabs__list" role="tablist" data-i18n-attr="aria-label:admin.tabs" aria-label="Admin sections">
+          <button type="button" role="tab" class="tabs__tab" id="tab-overview" aria-controls="panel-overview" aria-selected="false" tabindex="-1" data-tab="overview"><svg class="icon" aria-hidden="true"><use href="#i-megaphone"/></svg><span data-i18n="admin.tab.overview">Overview</span></button>
+          <button type="button" role="tab" class="tabs__tab" id="tab-staff" aria-controls="panel-staff" aria-selected="false" tabindex="-1" data-tab="staff"><svg class="icon" aria-hidden="true"><use href="#i-person"/></svg><span data-i18n="admin.tab.staff">Staff seating</span></button>
+          <button type="button" role="tab" class="tabs__tab" id="tab-rooms" aria-controls="panel-rooms" aria-selected="false" tabindex="-1" data-tab="rooms"><svg class="icon" aria-hidden="true"><use href="#i-building"/></svg><span data-i18n="admin.tab.rooms">Room details</span></button>
+          <button type="button" role="tab" class="tabs__tab" id="tab-timetable" aria-controls="panel-timetable" aria-selected="false" tabindex="-1" data-tab="timetable"><svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg><span data-i18n="admin.tab.timetable">Timetable</span></button>
+          <button type="button" role="tab" class="tabs__tab" id="tab-assets" aria-controls="panel-assets" aria-selected="false" tabindex="-1" data-tab="assets"><svg class="icon" aria-hidden="true"><use href="#i-extinguisher"/></svg><span data-i18n="admin.tab.assets">Safety assets</span></button>
+          <button type="button" role="tab" class="tabs__tab" id="tab-kb" aria-controls="panel-kb" aria-selected="false" tabindex="-1" data-tab="kb"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg><span data-i18n="admin.tab.kb">Knowledge base</span></button>
+          <button type="button" role="tab" class="tabs__tab" id="tab-live" aria-controls="panel-live" aria-selected="false" tabindex="-1" data-tab="live"><svg class="icon" aria-hidden="true"><use href="#i-sos"/></svg><span data-i18n="admin.tab.live">Live command</span></button>
+          <button type="button" role="tab" class="tabs__tab" id="tab-studio" aria-controls="panel-studio" aria-selected="false" tabindex="-1" data-tab="studio"><svg class="icon" aria-hidden="true"><use href="#i-ruler"/></svg><span data-i18n="admin.tab.studio">Map Studio</span></button>
+        </div>
+      </div>
+      <section class="tabs__panel" role="tabpanel" id="panel-overview" aria-labelledby="tab-overview" tabindex="0" hidden></section>
+      <section class="tabs__panel" role="tabpanel" id="panel-staff" aria-labelledby="tab-staff" tabindex="0" hidden></section>
+      <section class="tabs__panel" role="tabpanel" id="panel-rooms" aria-labelledby="tab-rooms" tabindex="0" hidden></section>
+      <section class="tabs__panel" role="tabpanel" id="panel-timetable" aria-labelledby="tab-timetable" tabindex="0" hidden></section>
+      <section class="tabs__panel" role="tabpanel" id="panel-assets" aria-labelledby="tab-assets" tabindex="0" hidden></section>
+      <section class="tabs__panel" role="tabpanel" id="panel-kb" aria-labelledby="tab-kb" tabindex="0" hidden></section>
+      <section class="tabs__panel" role="tabpanel" id="panel-live" aria-labelledby="tab-live" tabindex="0" hidden></section>
+      <section class="tabs__panel" role="tabpanel" id="panel-studio" aria-labelledby="tab-studio" tabindex="0" hidden></section>
+    </section>
+  </main>
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+  <noscript><p class="noscript">The admin console needs JavaScript.</p></noscript>
+</body>
+</html>

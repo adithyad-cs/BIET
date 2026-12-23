@@ -1,6 +1,6 @@
 # 02 — System Architecture
 
-**Status:** v2.0 (dataset 2.0.0, `Adm-2Flr.pdf`) · **Date:** 2026-12-22
+**Status:** v3.0 (app 3.0.0, dataset 3.0.0) · **Date:** 2026-12-23
 **Depends on:** `01_PRD.md` · **Feeds:** `03`, `04`, `07`, `08`
 
 ---
@@ -67,21 +67,27 @@ flowchart LR
 
 | Component | File(s) | Responsibility |
 |---|---|---|
-| HTTP server | `server.js` | Express app. Security headers, compression, JSON parsing (16 KB limit), rate limiting, admin auth, REST routes, static hosting, `/lib/router.js` mapping, error handler, graceful shutdown |
-| Data adapter | `db.js` | `DataStore` interface with `MySqlStore` and `JsonStore` implementations, mode selection, auto-seed, live-state cache, alert outbox |
+| HTTP server | `server.js` | Express app. Security headers, compression, JSON parsing (16 KB limit; 512 KB on the admin upload routes after authentication, §5.1), rate limiting, admin auth, REST routes, static hosting, `/lib/router.js` mapping, error handler, graceful shutdown |
+| Platform API | `services/platform-api.js` | v3 routes of `04` §11: dashboard, staff, room overrides, timetable, announcements, safety assets, KB edits, Map Studio, underlays. Mounted by `createApp` before the admin router |
+| Platform store | `services/platform-store.js` | v3 tables (`03` §3, §11): an in-memory cache used by both stores, written through to MySQL with `conn.execute` and `?` placeholders, or to `data/runtime-state.json` in JSON mode when persistence is on. Seeds `data/platform-seed.json` once by fixed id |
+| Data adapter | `db.js` | `DataStore` interface with `MySqlStore` and `JsonStore` implementations, mode selection, auto-seed, live-state cache, alert outbox, and the read-time merge of published Studio graphs (`03` §11.2) |
 | Routing engine | `services/router.js` | Graph indexing, constraint filtering, crowd-weighted Dijkstra, evacuation/refuge selection, polyline building, turn-by-turn instructions (en/kn). UMD, no Node APIs |
 | Canonical dataset | `data/campus-graph.json` | Buildings, floors (+ `plan_json`), nodes, edges, CCTV feeds, hazard presets |
-| Knowledge base | `data/knowledge-base.json` | Placement and campus facts with provenance (`06` §5) |
+| Knowledge base | `data/knowledge-base.json` | Placement and campus facts with provenance (`06` §5). Admin edits live in `kb_overrides` and are merged on read |
+| Platform seed | `data/platform-seed.json` | Demo safety-asset pins (pending survey) and the sample timetable (`03` §11.3) |
 | Seed builder | `scripts/build-seed.js` | Generates `seed.sql` from the canonical dataset. `--check` mode detects drift |
 | Graph verifier | `scripts/verify-graph.js` | Integrity rules (`03` §7) |
 | Smoke checker | `scripts/smoke.js` | Checks a running deployment from outside: health, config, graph, route, evacuation, status, security headers, manifest and service worker (`08` §3.6). Uses only Node built-ins and the app's own modules |
-| Design tokens | `public/tokens.css` | `@font-face`, colour/type/spacing tokens, base reset, focus ring and shared components (buttons, chips, toasts, banners) for all three pages (`05` §12) |
-| Shared client lib | `public/common.js` | `api()` with timeouts/retry, graph cache (memory + `localStorage` + SW), i18n dictionary, `escapeHTML`, formatters, toast, origin helpers, and the floor-plan renderer `buildFloorSVG` used by all three pages (`05` §8). Its pure helpers (`parseQrPayload`, `plaqueUrl`, formatters) are also exported UMD-style as `BW` so Node tests can load them |
+| Design tokens | `public/tokens.css` | `@font-face`, colour/type/spacing tokens, base reset, focus ring and shared components (buttons, chips, toasts, banners, the unified top navigation) for all five pages (`05` §12, §14.1) |
+| Shared client lib | `public/common.js` | `api()` with timeouts/retry, graph cache (memory + `localStorage` + SW), i18n dictionary, `escapeHTML`, formatters, toast, origin helpers, the top-navigation language toggle, the inline SVG icon set, and the floor-plan renderer `buildFloorSVG` used by every page that draws a plan (`05` §8). Its pure helpers (`parseQrPayload`, `plaqueUrl`, formatters) are also exported UMD-style as `BW` so Node tests can load them |
 | Landing | `public/index.html`, `landing.css`, `landing.js` | Hero video logic, quick-start, floor-stack explorer, health/version footer |
 | Navigator | `public/navigator.html`, `navigator.css`, `navigator.js` | App state store, SVG renderer, pan/zoom, search, QR handling, route UI, emergency UI, bottom sheet, polling |
 | Voice | `public/voice.js` | Intent engine (UMD, testable) + STT/TTS controller + voice panel UI |
 | CCTV & hazards | `public/cctv.js` | Drawer UI, COCO-SSD webcam counter, density sliders, hazard toggles, simulation/live scope, rescue queue (admin) |
 | Plaques | `public/qr-plaques.html`, `qr-plaques.css`, `qr-plaques.js` | Generates printable A4 plaques from `/api/graph`. CSS and JS are external files so the CSP never needs `'unsafe-inline'` |
+| Dashboard | `public/dashboard.html`, `dashboard.css`, `dashboard.js` | Building statistics and live counts from `GET /api/dashboard`, printable A4 report (`05` §14.2) |
+| Admin console | `public/admin.html`, `admin.css`, `admin.js` | Key sign-in, announcements, staff seating, room details, timetable, safety assets, KB editor, live command map (`05` §14.3) |
+| Map Studio | `public/studio.js`, `public/vendor/pdfjs/` | Calibrate-and-trace floor editor inside the admin console; pdf.js 6.5.438 vendored same-origin, loaded on demand (`05` §14.7) |
 | PWA | `public/manifest.json`, `public/sw.js`, `public/icons/*` | Installability, offline shell, graph caching |
 | Tests | `tests/*.test.js` | Router, API (in-process server on an ephemeral port, JSON mode; `server.js` exports `createApp({ dataset })` and listens only when run directly), voice intents, client logic (`BW`, `CctvLogic`), data verification |
 
@@ -98,6 +104,8 @@ All first-party scripts are classic scripts loaded with `defer` (no bundler, no 
 | `index.html` | `common.js`, `/lib/router.js`, `landing.js` (the live preview card and the floor inspector compute routes on the device) |
 | `navigator.html` | `common.js`, `/lib/router.js`, `voice.js`, `cctv.js`, `navigator.js` |
 | `qr-plaques.html` | `common.js`, `/lib/router.js`, `qr-plaques.js`. The router computes each plaque's emergency strip at print time (`05` §7.4.2). `qrcode@1.4.4` is loaded with a dynamic `<script>` once the graph arrives |
+| `dashboard.html` | `common.js`, `dashboard.js` |
+| `admin.html` | `common.js`, `/lib/router.js`, `admin.js`, `studio.js`. `studio.js` imports `/vendor/pdfjs/pdf.min.mjs` with a dynamic `import()` only when a PDF is opened |
 
 On-demand third-party libraries are injected by `common.loadScript(url, {integrity})` only when needed (pinned versions, `crossorigin="anonymous"`):
 
@@ -107,6 +115,8 @@ On-demand third-party libraries are injected by `common.loadScript(url, {integri
 | TensorFlow.js 4.22.0 | `https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js` | `tf` | User taps "Start webcam AI" | `sha384-vE8hbVJ4lezako5rlvE7bY0BVzWlFhZncPlckrqNwcUQpVtgbENTgZ8TBbnPjZre` |
 | COCO-SSD 2.2.3 | `https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js` | `cocoSsd` | After TF.js loads | `sha384-7qLdgfEQyO9ZQi9ArRHigK+IBto4XPk468jAqc+fnsXaZIcMAhQeLwzggRK7aESl` |
 | qrcode 1.4.4 | `https://cdn.jsdelivr.net/npm/qrcode@1.4.4/build/qrcode.min.js` | `QRCode` | Plaque page load | `sha384-0RsG1yo/crf/1Qc14sho26SXXOTngNCjgJw7fuvXBt9W/OChF/Ijx+aUuBDqQwEk` |
+
+**pdf.js (Map Studio only) is vendored, not loaded from a CDN.** `public/vendor/pdfjs/` holds `pdf.min.mjs`, `pdf.worker.min.mjs`, `standard_fonts/`, `LICENSE` (Apache-2.0) and `VERSION` from the npm tarball `pdfjs-dist@6.5.438` (fetched from registry.npmjs.org on 2026-12-23; the `VERSION` file records the SHA-384 of both scripts, computed with `openssl dgst -sha384 -binary <file> | openssl base64 -A`). Same-origin files need no SRI and no CSP change: the module is fetched from `'self'` and its worker runs from `'self'` (`worker-src 'self'`). Version 6.5.438 is newer than 4.2.67, the first release without CVE-2024-4367 (arbitrary script execution from a crafted font); the Studio also passes `disableFontFace: true` (glyphs drawn as paths, no font loading), `useWasm: false` (no WebAssembly, which the CSP does not allow) and leaves `enableXfa` off. The vendored files are third-party code: the first-party lints (UX-G1, TC-S-04, TC-Q-06, TC-D-03) scan `.js`, `.css` and `.html`, and the vendored scripts are `.mjs`.
 
 These paths were checked against the published npm tarballs on 2026-12-12, and the SRI hashes were computed from the same files (`openssl dgst -sha384 -binary <file> | openssl base64 -A`). Sizes: html5-qrcode 376,021 B, tf.min.js 1,469,843 B, coco-ssd.min.js 9,299 B, qrcode.min.js 55,131 B. A CDN that serves different bytes fails the integrity check, and the feature then reports "Could not load a required library" instead of running unverified code. `qrcode@1.5.x` **no longer ships a browser bundle**, so 1.4.4 is pinned on purpose. COCO-SSD's default base `lite_mobilenet_v2` fetches weights from `https://storage.googleapis.com/tfjs-models/savedmodel/ssdlite_mobilenet_v2/model.json`.
 
@@ -144,10 +154,10 @@ Effects (fetching, TTS, polling) subscribe to state slices. Route recomputation 
 
 | Request | Strategy |
 |---|---|
-| App shell (`/`, `/index.html`, `/navigator.html`, `/qr-plaques.html`, CSS, first-party JS, `/lib/router.js`, fonts, icons, poster) | Pre-cached on install (versioned cache `bw-shell-v<APP_VERSION>`). Network-first for HTML, cache-first for static assets |
+| App shell (`/`, `/index.html`, `/navigator.html`, `/qr-plaques.html`, `/dashboard.html`, `/admin.html`, CSS, first-party JS including `studio.js`, `/lib/router.js`, fonts, icons, poster) | Pre-cached on install (versioned cache `bw-shell-v<APP_VERSION>`). Network-first for HTML, cache-first for static assets. The vendored pdf.js is not pre-cached (1.7 MB, admin only); the browser HTTP cache keeps it |
 | `GET /api/graph` | Stale-while-revalidate (`bw-data`) |
-| `GET /api/status`, `GET /api/knowledge` | Network-first with a 3 s timeout, then cache |
-| `POST /*`, `/api/admin/*`, `/api/rescue-alerts` (any method), `/api/hazards`, `PUT /api/cctv/*` | **Never cached** (network only) |
+| `GET /api/status`, `GET /api/knowledge`, and the v3 public reads `GET /api/staff`, `/api/room-overrides`, `/api/timetable`, `/api/announcements`, `/api/safety-assets`, `/api/dashboard` | Network-first with a 3 s timeout, then cache |
+| Every non-GET request (writes and uploads), `/api/admin/*` (any method, Studio and underlay uploads included), `/api/underlays/*`, `/api/rescue-alerts` (any method), `/api/hazards`, `PUT /api/cctv/*` | **Never cached** (network only) |
 | Third-party CDN scripts and model weights | Not intercepted. The browser HTTP cache handles them |
 
 ## 5. Backend architecture
@@ -157,9 +167,9 @@ Effects (fetching, TTS, polling) subscribe to state slices. Route recomputation 
 1. `app.disable('x-powered-by')`; `app.set('trust proxy', TRUST_PROXY)`. The default `1` trusts one proxy hop in front of the app. The rate limits depend on `req.ip` being the caller's public address, so every new deployment checks it (`08` §3.6).
 2. Request ID (`crypto.randomUUID()`) plus a structured access log line on finish (`{t, id, method, path, status, ms}`). Query strings are never logged; the one exception is the anchor code of a plaque scan (§13).
 3. `helmet()` with the CSP in §10.2. `compression()`.
-4. `express.json({ limit: '16kb' })`. Invalid JSON → `400 INVALID_JSON`.
+4. `express.json({ limit: '16kb' })` for every `/api` path except the admin upload groups matched by `ADMIN_UPLOAD_PATH` (`/api/admin/underlays*`, `/api/admin/studio/*`, `/api/admin/staff/import`, `/api/admin/timetable/import`). Those run `requireAdmin` first and only then `express.json({ limit: '512kb' })`, so an unauthenticated caller is refused (`401`/`503`/`429`) before its body is read (`04` §11.0). Invalid JSON → `400 INVALID_JSON`.
 5. Rate limiters of `04` §2.3 (in-memory fixed windows per IP). Reads served from memory, including the `/api/status` poll, are never limited. Exceeding a limit → `429 RATE_LIMITED` with `Retry-After`.
-6. Routes: public API → admin API (`requireAdmin`) → `/lib/router.js` → static `public/` with cache headers (§11).
+6. Routes: public API → platform API (`services/platform-api.js`; its admin routes carry `requireAdmin`) → admin API (`requireAdmin`) → `/lib/router.js` → static `public/` with cache headers (§11).
 7. `404` JSON for unknown `/api/*`. `404` HTML page fallback for other paths (redirects to `/`).
 8. Central error handler: maps known `AppError` codes. Unknown errors → `500 INTERNAL_ERROR` without stack traces in production.
 
@@ -168,10 +178,12 @@ Effects (fetching, TTS, polling) subscribe to state slices. Route recomputation 
 ```text
 server.js ──uses──► db.js (DataStore)       ──► mysql2/promise | data/*.json
           ──uses──► services/router.js     (pure; receives graph + state)
-          ──reads─► data/knowledge-base.json (via DataStore.getKnowledge())
+          ──reads─► data/knowledge-base.json (via DataStore.getKnowledge(), KB edits merged)
+          ──mounts► services/platform-api.js ──uses──► DataStore.platform (services/platform-store.js)
+                                             ──uses──► scripts/verify-graph.js (Studio pre-flight)
 ```
 
-`server.js` never builds SQL. `router.js` never does I/O. `db.js` never knows routing rules.
+`server.js` and `platform-api.js` never build SQL. `router.js` never does I/O. `db.js` never knows routing rules.
 
 ### 5.3 Dual-mode DataStore (`db.js`)
 
@@ -181,7 +193,7 @@ server.js ──uses──► db.js (DataStore)       ──► mysql2/promise |
 |---|---|
 | `init()` | `{ mode, details }`. Connects, verifies schema, auto-seeds |
 | `getMode()` | `'mysql' \| 'json'` |
-| `listBuildings()` | `Building[]` |
+| `listBuildings()` | `Building[]`, the default building first, published Studio graphs merged in (`source: "STUDIO"`) |
 | `getGraph(buildingId)` | `{ building, floors, nodes, edges, cctv_feeds, hazard_presets, graph_version }` |
 | `getLiveState(buildingId)` | `{ densities, blockedEdges, blockedNodes, hazards[], state_version, updated_at }` |
 | `setHazards(buildingId, {blockedEdges, blockedNodes, hazardType, note, actor})` | new live state |
@@ -190,7 +202,9 @@ server.js ──uses──► db.js (DataStore)       ──► mysql2/promise |
 | `createRescueAlert(alert)` | `{ alert, persisted: 'mysql' \| 'memory' }` |
 | `listRescueAlerts({buildingId, status})` | `RescueAlert[]` |
 | `updateRescueAlert(id, {status, actor, note})` | `RescueAlert` |
-| `getKnowledge()` | KB JSON |
+| `getKnowledge()` | `{ text, data }`: the KB with the `kb_overrides` edits merged (`04` §4.11) |
+| `platform` | The `PlatformStore` of `services/platform-store.js`: `list(table, buildingId)`, `get`, `create`, `update`, `remove`, `replaceAll`, Studio (`listStudio`, `getStudio`, `saveStudioDraft`, `publishStudio`, `deleteStudio`) and underlay (`createUnderlay`, `putUnderlayChunk`, `finalizeUnderlay`, `readUnderlay`, `deleteUnderlay`) methods. Reads are synchronous from its cache; writes are async |
+| `defaultBuildingId()` | The first non-demo **dataset** building (`CSE_BLOCK`), independent of the store's sort order |
 | `health()` | `{ mode, connected, latency_ms, outbox_pending }` |
 | `close()` | graceful pool shutdown |
 
@@ -202,7 +216,9 @@ else if MYSQL_HOST is empty                  → JsonStore (reason: 'unconfigure
 else try within DB_CONNECT_TIMEOUT_MS (5000):
        create pool (ssl when MYSQL_SSL=true; minVersion TLSv1.2; rejectUnauthorized true)
        SELECT 1
-       verify tables exist (buildings, floors, nodes, edges, cctv_feeds, rescue_alerts, hazard_events)
+       verify tables exist (buildings, floors, nodes, edges, cctv_feeds, rescue_alerts, hazard_events,
+         staff_assignments, room_overrides, timetable_entries, announcements, safety_assets, kb_overrides,
+         studio_graphs, map_underlays, map_underlay_chunks)
          missing tables and DB_AUTO_MIGRATE=true → execute schema.sql statements
        for each building in data/campus-graph.json: if DB_AUTO_SEED=true and (no nodes stored for it,
          or stored graph_version ≠ dataset graph_version) → (re)seed it in one transaction (03 §4)
@@ -288,6 +304,7 @@ Engine guarantees that make this work:
 
 - The router reads only generic attributes (`type`, `is_accessible`, `is_transit`, `is_exit`, `is_refuge`, `level_index`, `distance_m`, `cctv_feed`). There are no building-specific branches.
 - The renderer draws any `plan_json` that matches the schema.
+- **Map Studio (v3)** creates a building at runtime without a release: Option B (`CUSTOM_BUILDING`) traces a new building over an underlay and publishes it to `studio_graphs`; it is served beside the dataset buildings after passing V01–V20 (`03` §11.2). Option A (`OVERLAY_FLOOR`) replaces a placeholder floor of a dataset building. Export writes a `campus-graph.json`-shaped file, so a Studio building can later become dataset data through the normal spec-first route (`08` §9.1).
 - The QR param `?qr=CODE` resolves the building automatically from the node (codes are globally unique), so plaques never need a building parameter.
 - Voice vocabulary is built at runtime from node names and aliases.
 - Inter-building connectors (Phase 2): an edge whose endpoints are in different buildings, of type `OUTDOOR` (`08` §9.2). The routing algorithm needs no change, because buildings are only node partitions. The graph payload, the route API and the UI need the Phase 2 changes listed in `08` §9.2. Phase 1 serves one building per graph, and its navigator has no building switcher (`08` §9.1).
@@ -317,7 +334,12 @@ Migration path `localhost → biet-wayfinding.onrender.com → wayfinding.bietdv
 | Malicious QR codes (phishing) | Scanner accepts only navigator URLs with a valid anchor code, or bare codes. It never navigates to arbitrary URLs (FR-Q-03) |
 | XSS via names, aliases, alert messages | All dynamic text inserted with `textContent` or `escapeHTML`. No `innerHTML` with data. Strict CSP |
 | Admin key leakage | Key kept in `sessionStorage` only (cleared when the tab closes), sent only over HTTPS in production (HSTS via helmet), never logged |
-| SQL injection | Parameterised queries only (`pool.execute` with placeholders). Identifiers never come from input |
+| SQL injection | Parameterised queries only. The v3 platform store uses `conn.execute` with `?` placeholders; the v1 queries in `db.js` use mysql2 named placeholders (`namedPlaceholders: true`) through `conn.query`, which escapes every value client-side. Table and column names come from constants in code, never from input |
+| Large-body denial of service on admin uploads | Authentication before the body is read on the 512 KB routes (§5.1); 16 KB everywhere else |
+| Script in an uploaded SVG underlay | Served with `Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'` and `nosniff`, shown only through `<img>` / `<image href>`, never inserted as markup; `<!DOCTYPE`/`<!ENTITY` refused (`04` §11.9) |
+| Malicious PDF opened in the Studio | pdf.js 6.5.438 (≥ 4.2.67, CVE-2024-4367 fixed), `disableFontFace: true`, `useWasm: false`, XFA off, runs only in the admin console |
+| Spreadsheet formula injection from a CSV export | Cells starting with `=`, `+`, `-`, `@` are prefixed with `'` on export (`04` §11.4) |
+| Personal data on public endpoints | `GET /api/dashboard` returns SOS counts only; staff entries carry name, designation and room, never phone or e-mail (no such columns exist) |
 | Clickjacking | `frame-ancestors 'none'` |
 | Webcam privacy | Frames processed in-browser. Nothing uploaded. Camera indicator and stop button always visible |
 
@@ -334,6 +356,8 @@ connect-src 'self' https://storage.googleapis.com https://cdn.jsdelivr.net https
 worker-src 'self' blob:;
 frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'
 ```
+
+The policy is identical on all five pages (`/`, `/navigator.html`, `/qr-plaques.html`, `/dashboard.html`, `/admin.html`): `server.js` exports it as `CSP_DIRECTIVES`, and smoke check S8 compares every directive of the served header with it for `/`, `/dashboard.html` and `/admin.html` (`08` §3.6). v3 needed no new source: the vendored pdf.js is same-origin. The one exception is `GET /api/underlays/:id` for an SVG, which carries its own stricter policy (§10.1).
 
 Notes: `media-src https:` permits the configurable remote hero video (`05` §7.2). TF.js may create blob workers, hence `worker-src blob:`. No inline `<script>` or `<style>` blocks and no `style=""` attributes on any page, so the CSP keeps `'self'` without `'unsafe-inline'`. Dynamic SVG geometry uses presentation attributes (`x`, `fill`, `transform`), which CSP does not restrict.
 
@@ -369,7 +393,7 @@ All configuration comes from environment variables. The full table with defaults
 | `common.js` + `navigator.js` + `voice.js` + `cctv.js` + `router.js` | ≤ 110 KB |
 | `tokens.css` + `navigator.css` | ≤ 22 KB |
 | `landing.js` + `landing.css` | ≤ 30 KB |
-| `GET /api/graph` payload (`CSE_BLOCK`, dataset 2.0.0) | ≤ 25 KB |
+| `GET /api/graph` payload (`CSE_BLOCK`, dataset 3.0.0; staff, timetables, announcements, KB, safety assets and underlays are served by their own endpoints) | ≤ 25 KB gzip (3.0.0: 18,924 B) |
 | Fonts (Public Sans variable Latin subset + Noto Sans Kannada subset) | ≤ 140 KB, `font-display: swap` |
 | Hero poster (WebP/SVG) | ≤ 180 KB |
 
@@ -391,10 +415,13 @@ All configuration comes from environment variables. The full table with defaults
 ├── db.js
 ├── server.js
 ├── services/
-│   └── router.js                  # UMD; also served at /lib/router.js
+│   ├── router.js                  # UMD; also served at /lib/router.js
+│   ├── platform-api.js            # v3 routes (04 §11)
+│   └── platform-store.js          # v3 tables, cache, seed (03 §11)
 ├── data/
-│   ├── campus-graph.json          # canonical dataset 2.0.0 (2F from Adm-2Flr.pdf)
-│   └── knowledge-base.json        # placement & campus facts with provenance
+│   ├── campus-graph.json          # canonical dataset 3.0.0 (CSE_BLOCK 2F from Adm-2Flr.pdf + synthetic DEMO_ACCESS_BLOCK)
+│   ├── knowledge-base.json        # placement & campus facts with provenance
+│   └── platform-seed.json         # demo safety-asset pins and sample timetable (03 §11.3)
 ├── scripts/
 │   ├── build-seed.js
 │   ├── verify-graph.js
@@ -404,7 +431,8 @@ All configuration comes from environment variables. The full table with defaults
 │   ├── api.test.js
 │   ├── voice-intents.test.js
 │   ├── client-logic.test.js
-│   └── data.test.js
+│   ├── data.test.js
+│   └── platform.test.js           # v3 modules (07 §6.14)
 ├── docs/
 │   └── 01_PRD.md … 08_DEPLOYMENT_AND_SCALING.md
 └── public/
@@ -417,6 +445,9 @@ All configuration comes from environment variables. The full table with defaults
     ├── voice.js
     ├── cctv.js
     ├── qr-plaques.html   qr-plaques.css   qr-plaques.js
+    ├── dashboard.html    dashboard.css    dashboard.js
+    ├── admin.html        admin.css        admin.js     studio.js
+    ├── vendor/pdfjs/  pdf.min.mjs  pdf.worker.min.mjs  standard_fonts/  LICENSE  VERSION   # pdfjs-dist 6.5.438
     ├── icons/   icon.svg  icon-192.png  icon-512.png  icon-maskable-512.png
     ├── media/   hero-poster.svg  (hero.mp4 optional, see 05 §7.2)
     └── fonts/   PublicSans-Variable.woff2  NotoSansKannada-Variable.woff2  OFL.txt
@@ -434,3 +465,6 @@ All configuration comes from environment variables. The full table with defaults
 | ADR-06 | Admin key (shared secret) | Full user auth | Phase 1 has a single operator role. Key rotation documented in `08` §2.3 |
 | ADR-07 | Globally unique node codes | Building-scoped codes | Plaque URLs stay short and never need a building parameter |
 | ADR-08 | Self-hosted fonts | Google Fonts CDN | Offline emergency use, no third-party dependency on the critical path |
+| ADR-09 | Platform data (staff, overrides, timetable, notices, safety assets, KB edits, Studio graphs) in their own tables, merged at read time | Writing them into `nodes`/`edges` or the dataset file | A reseed or a new `graph_version` can never overwrite them; `graph_version` and QR URLs stay stable when room details change; rollback to 2.0.1 ignores the new tables |
+| ADR-10 | Vendored pdf.js 6.5.438, same-origin | CDN with SRI | No CSP change, works without the CDN, version pinned in the repository |
+| ADR-11 | Calibrate-and-trace Studio | Automatic "AI" plan extraction | Honest: a person traces and the V01–V20 pre-flight checks it; nothing is guessed from pixels |

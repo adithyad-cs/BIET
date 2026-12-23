@@ -60,7 +60,8 @@ test('health, config, buildings, graph with ETag, router file, static headers an
     assert.deepEqual(c.json.emergency_numbers.map((n) => n.number), ['112', '101', '108']);
     assert.deepEqual(c.json.hero_video_sources, []);
     const b = await s.call('GET', '/api/buildings');
-    assert.deepEqual(b.json.buildings.map((x) => x.building_id), ['CSE_BLOCK']);
+    assert.deepEqual(b.json.buildings.map((x) => x.building_id), ['CSE_BLOCK', 'DEMO_ACCESS_BLOCK']);
+    assert.equal(b.json.default_building_id, 'CSE_BLOCK');
     const g = await s.call('GET', '/api/graph');
     assert.equal(g.status, 200);
     assert.equal(g.json.nodes.length, 83);
@@ -195,7 +196,7 @@ test('TC-V-06 (A) GET /api/nodes ranks exactly like the search box', async () =>
     }
     const hod = (await s.call('GET', '/api/nodes?q=hod')).json.results;
     assert.deepEqual(hod.slice(0, 4).map((r) => [r.code, r.score]), [['2F_HOD_A239', 0.95], ['2F_HOD_E_EAST', 0.85], ['2F_HOD_E_WEST', 0.85], ['2F_CLASSROOM_S_HOD', 0.75]]);
-    assert.equal((await s.call('GET', '/api/nodes?qr_only=1&limit=50')).json.results.length, 33);
+    assert.equal((await s.call('GET', '/api/nodes?qr_only=1&limit=50')).json.results.length, 5);
     const anchor = await s.call('GET', '/api/nodes/2F_HOD_A239?anchor=1');
     assert.equal(anchor.status, 404);
     assert.equal(anchor.json.error.details.reason, 'NOT_QR_ANCHOR');
@@ -310,7 +311,7 @@ test('TC-D-05 (A) a second building is served with no code changes', async () =>
   const s = await start({ app: { dataset: d } });
   try {
     const b = await s.call('GET', '/api/buildings');
-    assert.deepEqual(b.json.buildings.map((x) => x.building_id).sort(), ['CSE_BLOCK', 'TEST_ANNEX']);
+    assert.deepEqual(b.json.buildings.map((x) => x.building_id).sort(), ['CSE_BLOCK', 'DEMO_ACCESS_BLOCK', 'TEST_ANNEX']);
     const g = await s.call('GET', '/api/graph?building_id=TEST_ANNEX');
     assert.equal(g.json.building.building_id, 'TEST_ANNEX');
     assert.equal(g.json.nodes.length, 11);

@@ -10,42 +10,16 @@
   'use strict';
   // Mounting notes for the QR anchors, docs/03 §5.7 (read from Adm-2Flr.pdf; every position is confirmed on site).
   // The plaque list, titles, floors and counts come from GET /api/graph (nodes with is_qr_anchor); this keeps only
-  // what the dataset does not hold. tests/client-logic.test.js checks that both list the same anchors.
+  // what the dataset does not hold. tests/client-logic.test.js checks that both list the same anchors. The last entry is
+  // the optional SOS plaque of the refuge (not an anchor), printed only when its toggle is on.
   return [
-    ['2F_CORR_AD2_W', 'West end wall of Corr-Ad2 (the windowed end wall), facing east down the corridor, beside the Ladies Toilet door'],
-    ['2F_CORR_AD4_JN', 'South wall of the corridor at the mouth of Corr-Ad4, between Corr-Ad4 and the Staff A246 door'],
-    ['2F_CORR_AD3_JN', 'North wall of the corridor at the mouth of Corr-Ad3, facing the Class Room A247 & A248 doors'],
+    ['G_ENTRANCE', 'Ground lift lobby, wall facing the lift doors (ground CAD pending)'],
     ['2F_CORR_AD1_LIFT', 'Corr-Ad1 front wall of Staff A238, west of the lift door, facing the lobby'],
-    ['2F_CORR_AD1_STAIR', 'Corr-Ad1, on the stair-core wall east of the Central Staircase opening'],
-    ['2F_CORR_AD1_PASS', 'Corr-Ad1 courtyard wall, west of the foot of the passage steps'],
-    ['2F_CORR_HOD_E', 'Corridor north wall, west of the passage into the east H.O.D suite'],
-    ['2F_CORR_AD4_A241', 'Corr-Ad4 east wall (Staff A246 side), opposite the Class Room A241 D4 door'],
     ['2F_CORR_AD5_E', 'Corr-Ad5 east end wall between its two W2 windows, facing west'],
-    ['2F_PASSAGE_SW_N', 'North wall of the passage lobby, facing south between the Store A242 and Class Room A243 doors'],
-    ['2F_PASSAGE_N_N', 'West wall of Passage Corr-EXT., beside the Aryabhata Seminar Hall door'],
-    ['2F_CORR_E_WC', 'East wall of the east-wing Staff room, facing the G.TOILET door'],
-    ['2F_CORR_E_END', 'East corridor end, on the wall beside the Drawing Hall D4 door'],
-    ['2F_CORR_EXT2_STAIR', 'Corr-EXT.2, on the toilet screen wall facing the North Staircase opening'],
-    ['2F_LIFT', 'Beside the 2F lift call button (centre 1.20 m)'],
-    ['2F_STAIRS_C', 'Central Staircase 2F landing, wall beside the top riser'],
-    ['2F_STAIRS_A2D', 'Staircase A2d 2F landing, wall beside the top riser of the UP flight'],
-    ['2F_STAIRS_E', 'East Staircase 2F landing, wall beside the top riser'],
-    ['2F_STAIRS_N', 'North Staircase 2F landing, wall beside the top riser'],
-    ['2F_STAIRS_LIB', 'Library Staircase 2F landing inside the Central Library Books Section, wall beside the top riser'],
-    ['2F_WAIT_POINT', 'Corr-Ad1 courtyard wall inside the marked Wait Point zone. SOS-first plaque variant'],
-    ['1F_STAIRS_LIB', 'Library Staircase 1F landing, wall beside the riser (1F CAD pending)'],
-    ['1F_STAIRS_N', 'North Staircase 1F landing, wall beside the riser (1F CAD pending)'],
-    ['1F_STAIRS_C', 'Central Staircase 1F landing, wall beside the riser (1F CAD pending)'],
-    ['1F_STAIRS_A2D', 'Staircase A2d 1F landing, wall beside the riser (1F CAD pending)'],
-    ['1F_STAIRS_E', 'East Staircase 1F landing, wall beside the riser (1F CAD pending)'],
-    ['1F_LIFT', 'Beside the 1F lift call button, centre 1.20 m (1F CAD pending)'],
-    ['G_EXIT_STAIRS_LIB', 'Inside the ground discharge door of the Library Staircase (ground CAD pending)'],
-    ['G_EXIT_STAIRS_N', 'Inside the ground discharge door of the North Staircase (ground CAD pending)'],
-    ['G_EXIT_STAIRS_C', 'Inside the ground discharge of the Central Staircase, beside the lift lobby (ground CAD pending)'],
-    ['G_EXIT_STAIRS_A2D', 'Inside the ground discharge door of Staircase A2d (ground CAD pending)'],
-    ['G_EXIT_STAIRS_E', 'Inside the ground discharge door of the East Staircase (ground CAD pending)'],
-    ['G_ENTRANCE', 'Ground lift lobby, wall facing the lift doors (ground CAD pending)']
-  ].map(function (r, i) { return { n: i + 1, code: r[0], position: r[1] }; });
+    ['2F_CORR_AD1_PASS', 'Corr-Ad1 courtyard wall, west of the foot of the passage steps'],
+    ['2F_CORR_E_STAIR', 'East corridor, on the stair-core wall beside the East Staircase opening, facing west down the corridor'],
+    ['2F_WAIT_POINT', 'Corr-Ad1 courtyard wall inside the marked Wait Point zone, after Gate A4 sign-off. SOS-first plaque variant', true]
+  ].map(function (r, i) { return r[2] ? { n: null, code: r[0], position: r[1], optional: true } : { n: i + 1, code: r[0], position: r[1] }; });
 }));
 
 (function () {
@@ -61,7 +35,7 @@
   var PLAN_W_MM = 182;
   var PLAN_H_MM = 51;
   var MM_PER_M = 2.6;
-  var S = { payload: null, graph: null, config: null, base: null, floors: {}, frames: [], qrTimer: 0, libReady: false };
+  var S = { payload: null, graph: null, config: null, base: null, floors: {}, frames: [], qrTimer: 0, libReady: false, buildings: [], buildingId: null, includeSos: false };
 
   function $(id) { return document.getElementById(id); }
   function tr(key, vars) { return BW.tr(key, vars); }
@@ -291,11 +265,12 @@
     ]);
   }
 
-  // Every QR anchor in the graph, in the installer order of docs/03 §5.7; an anchor without a note goes last.
+  // Every QR anchor in the graph, in the installer order of docs/03 §5.7; an anchor without a note goes last. With the
+  // SOS toggle on, every refuge of the building adds its optional SOS-first plaque (not an anchor, docs/03 §5.7).
   function anchors() {
     var order = {};
-    REG.forEach(function (r) { order[r.code] = r; });
-    var list = S.payload.nodes.filter(function (x) { return x.is_qr_anchor; });
+    REG.forEach(function (r, i) { order[r.code] = { n: r.n || 1000 + i, position: r.position }; });
+    var list = S.payload.nodes.filter(function (x) { return x.is_qr_anchor || (S.includeSos && x.is_refuge); });
     list.sort(function (a, b) {
       var ra = order[a.code] ? order[a.code].n : 1e6; var rb = order[b.code] ? order[b.code].n : 1e6;
       return ra - rb || (a.code < b.code ? -1 : a.code > b.code ? 1 : 0);
@@ -430,6 +405,44 @@
     $('pq-print').disabled = count === 0 || !S.base || !S.libReady;
   }
 
+  // Building filter (docs/05 §7.4.1): the default building first; synthetic demo buildings in their own group.
+  function renderBuildingSelect() {
+    var sel = $('pq-building');
+    BW.clear(sel);
+    var real = S.buildings.filter(function (b) { return !b.is_demo; });
+    var demo = S.buildings.filter(function (b) { return b.is_demo; });
+    real.forEach(function (b) { sel.appendChild(el('option', { value: b.building_id, text: b.short_name })); });
+    if (demo.length) {
+      var g = el('optgroup', { label: tr('dash.demo_group') });
+      demo.forEach(function (b) { g.appendChild(el('option', { value: b.building_id, text: b.short_name + ' · ' + tr('dash.synthetic') })); });
+      sel.appendChild(g);
+    }
+    sel.value = S.buildingId;
+  }
+
+  function sosLabel() {
+    var codes = S.payload ? S.payload.nodes.filter(function (x) { return x.is_refuge; }).map(function (x) { return x.code; }) : [];
+    $('pq-sos-label').textContent = tr('plaques.sos', { codes: codes.join(', ') || '–' });
+    $('pq-sos').disabled = !codes.length;
+  }
+
+  function loadBuilding(id) {
+    S.buildingId = id;
+    $('pq-status').hidden = false;
+    return BW.loadGraph(id).then(function (payload) {
+      S.payload = payload;
+      S.graph = R.createGraph(payload);
+      S.floors = {};
+      payload.floors.forEach(function (f) { S.floors[f.floor_code] = true; });
+      renderFloorBoxes();
+      sosLabel();
+      renderAll();
+      $('pq-status').hidden = true;
+      if (S.libReady) { renderQr(); }
+      return payload;
+    });
+  }
+
   function setBase(text) {
     var r = BW.parseBaseUrl(text);
     var err = $('pq-base-error');
@@ -473,6 +486,13 @@
     $('pq-all').addEventListener('click', function () { Object.keys(S.floors).forEach(function (k) { S.floors[k] = true; }); renderFloorBoxes(); applyFilters(); });
     $('pq-none').addEventListener('click', function () { Object.keys(S.floors).forEach(function (k) { S.floors[k] = false; }); renderFloorBoxes(); applyFilters(); });
     $('pq-index').addEventListener('change', applyFilters);
+    $('pq-sos').addEventListener('change', function () { S.includeSos = $('pq-sos').checked; renderAll(); if (S.libReady) { renderQr(); } });
+    $('pq-building').addEventListener('change', function (ev) {
+      var params = new URLSearchParams(location.search);
+      params.set('building', ev.target.value);
+      history.replaceState(null, '', location.pathname + '?' + params.toString());
+      loadBuilding(ev.target.value);
+    });
     var base = $('pq-base');
     var t = 0;
     base.addEventListener('input', function () { window.clearTimeout(t); t = window.setTimeout(function () { setBase(base.value); }, 300); });
@@ -480,6 +500,8 @@
     $('pq-print').addEventListener('click', print);
     document.addEventListener('bw:lang', function () {
       if (!S.payload) { return; }
+      renderBuildingSelect();
+      sosLabel();
       renderFloorBoxes();
       applyFilters();
       setBase(base.value);
@@ -493,13 +515,13 @@
     $('pq-base').value = location.origin;
     setBase(location.origin);
     BW.loadConfig().then(function (cfg) { S.config = cfg; if (S.payload) { renderAll(); } });
-    BW.loadGraph(null).then(function (payload) {
-      S.payload = payload;
-      S.graph = R.createGraph(payload);
-      payload.floors.forEach(function (f) { if (S.floors[f.floor_code] === undefined) { S.floors[f.floor_code] = true; } });
-      renderFloorBoxes();
-      renderAll();
-      $('pq-status').hidden = true;
+    BW.loadBuildings().then(function (r) {
+      S.buildings = r.buildings;
+      var want = new URLSearchParams(location.search).get('building');
+      S.buildingId = S.buildings.some(function (b) { return b.building_id === want; }) ? want : r.default_building_id;
+      renderBuildingSelect();
+      return loadBuilding(S.buildingId);
+    }).then(function () {
       return BW.loadScript(BW.LIBS.qrcode.url, BW.LIBS.qrcode.integrity).then(function () {
         S.libReady = true;
         applyFilters();

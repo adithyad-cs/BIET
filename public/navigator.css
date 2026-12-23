@@ -246,7 +246,7 @@ body.navigator {
 }
 .ribbon--caption[data-placeholder="true"] { color: var(--c-ink); }
 .ribbon__keep { white-space: nowrap; }
-.map-badges {
+.map-left {
   position: absolute;
   top: calc(var(--safe-top) + 112px + var(--banner-h, 0px));
   left: 12px;
@@ -254,7 +254,10 @@ body.navigator {
   display: grid;
   justify-items: start;
   gap: var(--s-2);
+  max-width: calc(100% - 96px);
 }
+.map-badges { display: grid; justify-items: start; gap: var(--s-2); }
+.map-badges:empty { display: none; }
 .demo-badge {
   display: inline-flex;
   align-items: center;
@@ -529,7 +532,6 @@ body.navigator {
 .peek-title { font-size: var(--fs-h3); font-weight: 700; line-height: 1.25; }
 
 .start-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
-.start-row > .btn { flex-shrink: 0; white-space: nowrap; min-height: 48px; }
 .btn[data-action="safe"] > span { text-wrap: balance; }
 .start-row__icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--c-corridor); color: var(--c-muted); }
 .start-row[data-kind="qr"] .start-row__icon { background: var(--c-route-50); color: var(--c-route); }
@@ -718,6 +720,12 @@ dialog.dialog--picker { width: min(calc(100% - 16px), 560px); }
   box-shadow: var(--e-3);
 }
 @media (max-width: 899px) {
+  /* A sheet under the top row, so EMERGENCY EXIT (always on top) never covers the drawer's close button. */
+  .drawer { top: calc(var(--safe-top) + 72px); z-index: calc(var(--z-banner) + 1); border-inline-start: 0; border-top: 1px solid var(--c-border); border-radius: var(--r-lg) var(--r-lg) 0 0; }
+  .drawer:not([data-edit="true"]) .drawer__head { padding-top: var(--s-3); }
+  body[data-drawer="true"] .nav-strips { visibility: hidden; }
+  /* Toasts keep clear of the floor pills, map controls and mic in the right-hand column. */
+  body.navigator .toasts { inset-inline: 12px calc(12px + 56px + 8px); }
   .drawer[data-edit="true"] { top: auto; height: auto; max-height: 45dvh; }
   .drawer[data-edit="true"] .drawer__head, .drawer[data-edit="true"] .drawer__body > details, .drawer[data-edit="true"] .drawer__foot { display: none; }
   .drawer[data-edit="true"] .drawer__body { padding: 0; }
@@ -897,15 +905,31 @@ body[data-mode="emergency"] .panel { border-top: 4px solid var(--c-crimson); }
   }
   .sheet-handle { display: none; }
   .panel__body { overflow-y: auto; padding: var(--s-2) var(--s-4) var(--s-6); }
+  /* Tighter desktop cards, so a route with its compare card fits above the fold at 1440 × 900 (docs/05 §14.6). */
+  .panel__body > * + * { margin-block-start: var(--s-2); }
+  .panel__body > .psec:not(.peek):not(.live-status):not(.sheet-tools):not(:empty) { padding: var(--s-3); }
+  /* The start card and the profile card read as one card. */
+  .panel__body > .psec:empty { margin-block-start: 0; }
+  .panel__body > .psec[data-section="start"]:not(:empty) ~ .psec.controls { margin-block-start: 0; border-start-start-radius: 0; border-start-end-radius: 0; }
+  .panel__body > .psec[data-section="start"]:not(:empty):has(+ .psec[data-section="place"]:empty + .psec[data-section="pending"]:empty + .psec.controls) { border-end-start-radius: 0; border-end-end-radius: 0; border-bottom: 0; }
+  .panel__body .compare__table th, .panel__body .compare__table td { padding-block: 5px; }
+  .panel__body .compare { margin-block-start: var(--s-2); }
+  .panel__body .compare > * + * { margin-block-start: var(--s-1); }
+  .panel__body .compare__table { margin-block: var(--s-1) var(--s-2); }
+  .panel__body .compare > p.small { font-size: var(--fs-caption); line-height: 1.35; }
+  .panel__body .controls { gap: var(--s-1); }
+  .searchbar { padding-block-start: var(--s-3); }
   .canvas { grid-area: canvas; position: relative; inset: auto; min-height: 0; }
   .floor-pills { top: var(--s-4); right: var(--s-4); }
   .map-ribbons { top: var(--s-3); }
   .map-ribbons .ribbon--caption { max-width: 560px; font-size: var(--fs-caption); }
-  .map-badges { top: var(--s-4); left: var(--s-4); }
+  .map-left { top: var(--s-4); left: var(--s-4); max-width: 360px; }
   .map-controls { right: var(--s-4); bottom: var(--s-6); top: auto; }
   .map-controls__zoom { display: grid; }
   .fab-mic { display: none; }
   .map-meta { left: auto; right: calc(var(--s-4) + 48px + var(--s-4)); bottom: var(--s-6); }
+  /* Toasts sit at the foot of the side panel, never over the map controls or the CCTV drawer (docs/05 §4). */
+  body.navigator .toasts { inset-inline: var(--s-4) auto; width: calc(390px - 2 * var(--s-4)); bottom: var(--s-6); justify-items: stretch; }
   .sheet-tools { display: none; }
   .peek[data-kind="route"], .peek[data-kind="step"], .peek[data-kind="computing"], .peek[data-kind="noroute"] { display: none; }
   .drawer { inset: var(--topbar-h) 0 0 auto; width: 420px; }
@@ -930,7 +954,7 @@ body[data-mode="emergency"] .panel { border-top: 4px solid var(--c-crimson); }
 @media print {
   @page { size: A4 portrait; margin: 12mm; }
   body.navigator { display: block; height: auto; overflow: visible; }
-  .nbar, .searchbar, .banners, .floor-pills, .map-controls, .fab-mic, .map-meta, .map-ribbons, .map-badges, .step-card, .drawer, .voice-panel, .toasts, .sheet-handle, .skip-link { display: none; }
+  .nbar, .searchbar, .banners, .nav-strips, .floor-pills, .map-controls, .fab-mic, .map-meta, .map-ribbons, .map-left, .asset-card, .step-card, .drawer, .voice-panel, .toasts, .sheet-handle, .skip-link { display: none; }
   .canvas { position: relative; height: 120mm; }
   .panel { position: static; height: auto; border: 0; box-shadow: none; }
   .panel__body { overflow: visible; }
@@ -939,4 +963,139 @@ body[data-mode="emergency"] .panel { border-top: 4px solid var(--c-crimson); }
 @media (prefers-reduced-motion: reduce) {
   .yah-pulse, .voice-panel[data-state="listening"] .voice-mic::after { animation: none; }
   .route-fade, .map > svg, .panel, .map-controls, .fab-mic, .map-meta { transition: none; }
+}
+
+/* ------------------------------------------------------------ v3 (docs/05 §14): navigation, demo banner, notices, building switch, safety card */
+
+.topnav--bar { display: none; }
+.topnav--float .topnav__menu { box-shadow: var(--e-2); }
+.topnav--float[data-open="true"] .topnav__list { top: auto; bottom: calc(100% + 8px); inset-inline-end: 0; }
+.topnav--float .topnav__list .topnav__link { color: var(--c-ink); }
+.topnav--float[data-open="true"] .topnav__lang { display: block; }
+@media (min-width: 600px) and (max-width: 899px) {
+  .topnav--float .topnav__menu { display: inline-flex; }
+  .topnav--float .topnav__list { display: none; }
+  .topnav--float[data-open="true"] .topnav__list { display: grid; position: absolute; min-width: 232px; padding: var(--s-2); background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--r-md); box-shadow: var(--e-3); }
+  .topnav--float .topnav__link { padding: 0 var(--s-3); }
+}
+
+.nav-strips {
+  position: fixed;
+  top: calc(var(--safe-top) + 64px + var(--strips-offset, 0px));
+  left: 12px;
+  right: 12px;
+  z-index: var(--z-banner);
+  display: grid;
+  gap: var(--s-2);
+  pointer-events: none;
+}
+.nav-strips > * { pointer-events: auto; }
+.nav-strips .demo-banner { box-shadow: var(--e-1); }
+.notices { display: grid; gap: var(--s-1); }
+.notices[hidden], .demo-banner[hidden] { display: none; }
+.notice-strip {
+  display: flex; align-items: center; gap: var(--s-2); min-height: 40px; padding: var(--s-1) var(--s-2) var(--s-1) var(--s-3);
+  border-radius: var(--r-sm); border: 1px solid var(--c-border); border-inline-start: 4px solid var(--c-route);
+  background: #F8FAFC; color: var(--c-ink); font-size: var(--fs-caption); box-shadow: var(--e-1);
+}
+.notice-strip[data-sev="NOTICE"] { background: var(--c-amber-50); border-color: #FDE68A; border-inline-start-color: var(--c-amber-ink); }
+.notice-strip .icon { flex: none; }
+.notice-strip__text { flex: 1; min-width: 0; margin: 0; overflow-wrap: anywhere; }
+.notice-strip__more { flex: none; min-height: var(--target); }
+
+.bld-switch { position: relative; }
+.bld-switch[hidden] { display: none; }
+.bld-pill {
+  display: inline-flex; align-items: center; gap: var(--s-2); min-height: var(--target); max-width: 100%; padding: 0 var(--s-3);
+  border: 1px solid var(--c-control-border); border-radius: var(--r-pill); background: var(--c-surface); color: var(--c-ink);
+  font: inherit; font-size: var(--fs-caption); font-weight: 700; box-shadow: var(--e-2); cursor: pointer;
+}
+.bld-pill__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bld-list { position: absolute; top: calc(100% + 6px); left: 0; z-index: var(--z-modal); min-width: 260px; margin: 0; padding: var(--s-2); list-style: none; background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--r-md); box-shadow: var(--e-3); }
+.bld-list__item { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); width: 100%; min-height: var(--target); padding: 0 var(--s-3); border: 0; border-radius: var(--r-sm); background: transparent; color: var(--c-ink); font: inherit; font-size: var(--fs-small); font-weight: 600; text-align: start; cursor: pointer; }
+.bld-list__item:hover { background: var(--c-corridor); }
+.bld-list__item[aria-current="true"] { background: var(--c-route-50); color: var(--c-route-active); }
+
+.asset-card {
+  position: absolute;
+  top: calc(var(--safe-top) + 112px + var(--banner-h, 0px));
+  left: 12px;
+  right: 72px;
+  z-index: var(--z-float);
+  display: grid;
+  gap: var(--s-1);
+  max-width: 360px;
+  padding: var(--s-3) var(--s-3) var(--s-3) var(--s-4);
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  box-shadow: var(--e-3);
+}
+.asset-card[hidden] { display: none; }
+.asset-card p { margin: 0; }
+.asset-card__type { display: flex; align-items: center; gap: var(--s-2); }
+.asset-card__pending { display: flex; align-items: center; gap: var(--s-1); color: var(--c-amber-ink); font-size: var(--fs-caption); font-weight: 700; }
+.hit-asset { cursor: pointer; }
+
+.place-staff { margin-block-start: var(--s-3); }
+.place-staff__list { display: grid; gap: var(--s-1); margin: var(--s-1) 0 0; padding: 0; list-style: none; }
+.place-staff__list li { display: grid; font-size: var(--fs-small); }
+.place-tt { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); margin: var(--s-2) 0 0; }
+
+.compare { margin-block-start: var(--s-3); }
+.compare .card__title { display: flex; align-items: center; gap: var(--s-2); }
+.compare .card__title { font-size: var(--fs-body); }
+.compare__table { width: 100%; margin-block: var(--s-2); border-collapse: collapse; font-size: var(--fs-caption); line-height: 1.35; }
+.compare__table th, .compare__table td { padding: 6px var(--s-2); border-bottom: 1px solid var(--c-border); text-align: start; vertical-align: top; }
+.compare__table thead th { font-size: 0.8125rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--c-muted); }
+.compare__table tbody th { width: 1%; padding-inline-start: 0; font-weight: 600; color: var(--c-muted); white-space: nowrap; }
+.compare__table [data-kind="accessible"] { background: var(--c-access-50); }
+.compare__dist td { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--c-ink); }
+
+.share-dialog { width: min(420px, calc(100vw - 24px)); padding: 0; border: 0; border-radius: var(--r-lg); box-shadow: var(--e-4); }
+.share-dialog::backdrop { background: rgba(15, 23, 42, 0.45); }
+.share-dialog__list { display: grid; gap: var(--s-2); margin: var(--s-3) 0; padding: 0; list-style: none; }
+.share-dialog__item { justify-content: flex-start; gap: var(--s-3); }
+
+@media (min-width: 900px) {
+  body.navigator {
+    grid-template-rows: var(--topbar-h) auto auto auto 1fr;
+    grid-template-areas: "bar bar" "banners banners" "strips strips" "search canvas" "panel canvas";
+  }
+  .topnav--bar { display: flex; margin-inline-start: var(--s-3); }
+  .topnav--float { display: none; }
+  .nav-strips { grid-area: strips; position: static; padding: var(--s-2) var(--s-4); background: var(--c-panel); border-bottom: 1px solid var(--c-border); }
+  .nav-strips:not(:has(> :not([hidden]))) { display: none; }
+  .asset-card { top: 72px; left: var(--s-4); right: auto; width: 340px; }
+}
+
+/* Smoke-spread simulation block in the CCTV drawer (docs/05 §14.10). */
+.smoke { display: grid; gap: var(--s-2); margin-block-start: var(--s-4); padding-block-start: var(--s-3); border-top: 1px solid var(--c-border); }
+.smoke p { margin: 0; }
+.smoke__status { font-weight: 700; font-variant-numeric: tabular-nums; }
+
+.start-row__actions { flex: none; display: grid; justify-items: end; gap: 2px; }
+.start-row__actions .btn { min-height: var(--target); padding-inline: var(--s-2); white-space: nowrap; }
+.notice-strip__text { max-width: none; }
+@media (min-width: 900px) {
+  /* With the CCTV drawer open, centre the ribbons and move the right-hand controls into the visible part of the map. */
+  .canvas[data-drawer="true"] .map-ribbons { left: calc((100% - 420px) / 2); }
+  .canvas[data-drawer="true"] .map-ribbons .ribbon--caption { max-width: min(560px, calc(100vw - 390px - 420px - 120px)); }
+  .canvas[data-drawer="true"] .floor-pills, .canvas[data-drawer="true"] .map-controls { right: calc(420px + var(--s-4)); }
+  .canvas[data-drawer="true"] .map-meta { right: calc(420px + var(--s-4) + 48px + var(--s-4)); }
+}
+
+/* Audit fixes (docs/05 §14.5, §14.8, §14.10) */
+.bld-switch--strip .bld-pill { box-shadow: var(--e-1); }
+.bld-switch--strip .bld-list { left: 0; right: 0; min-width: 0; }
+@media (max-width: 899px) {
+  .asset-card { top: auto; bottom: calc(var(--sheet-h, 136px) + 80px); right: 72px; max-width: none; z-index: var(--z-sheet); }
+}
+@media (min-width: 900px) {
+  .canvas[data-drawer="true"] .map-ribbons { top: 76px; left: var(--s-4); transform: none; justify-items: start; max-width: calc(100% - 420px - 16px - 56px - 40px); }
+  .canvas[data-drawer="true"] .map-ribbons .ribbon--caption { max-width: 100%; }
+}
+@media (max-width: 899px) {
+  /* With the sheet fully open only a sliver of the plan would remain around the strips; it is hidden until the sheet comes down. */
+  .panel[data-sheet="full"] ~ .canvas .map { visibility: hidden; }
 }

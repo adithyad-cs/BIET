@@ -1,7 +1,7 @@
 /* Service worker (docs/02 §4.4, docs/08 §5.3): offline shell, graph caching, and network-only safety writes. */
 'use strict';
 
-const APP_VERSION = '2.0.1';
+const APP_VERSION = '3.0.0';
 const SHELL_CACHE = 'bw-shell-v' + APP_VERSION;
 const DATA_CACHE = 'bw-data';
 const NETWORK_TIMEOUT_MS = 3000;
@@ -11,17 +11,24 @@ const SHELL = [
   '/index.html',
   '/navigator.html',
   '/qr-plaques.html',
+  '/dashboard.html',
+  '/admin.html',
   '/manifest.json',
   '/tokens.css',
   '/landing.css',
   '/navigator.css',
   '/qr-plaques.css',
+  '/dashboard.css',
+  '/admin.css',
   '/common.js',
   '/landing.js',
   '/navigator.js',
   '/voice.js',
   '/cctv.js',
   '/qr-plaques.js',
+  '/dashboard.js',
+  '/admin.js',
+  '/studio.js',
   '/lib/router.js',
   '/fonts/PublicSans-Variable.woff2',
   '/fonts/NotoSansKannada-Variable.woff2',
@@ -32,7 +39,9 @@ const SHELL = [
   '/media/hero-poster.svg'
 ];
 
-const NEVER_CACHED = ['/api/admin', '/api/rescue-alerts', '/api/hazards', '/api/cctv/'];
+// Admin reads and writes, Studio and underlay uploads, live control and SOS never touch a cache (docs/02 §4.4).
+const NEVER_CACHED = ['/api/admin/', '/api/admin', '/api/underlays/', '/api/rescue-alerts', '/api/hazards', '/api/cctv/'];
+const NETWORK_FIRST = ['/api/status', '/api/knowledge', '/api/staff', '/api/room-overrides', '/api/timetable', '/api/announcements', '/api/safety-assets', '/api/dashboard'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -73,7 +82,7 @@ function staleWhileRevalidate(event) {
   }));
 }
 
-// GET /api/status and /api/knowledge: the network within 3 s, else the last stored answer.
+// GET /api/status, /api/knowledge and the v3 public reads: the network within 3 s, else the last stored answer.
 function networkFirst(req) {
   return caches.open(DATA_CACHE).then((cache) => withTimeout(fetch(req), NETWORK_TIMEOUT_MS).then((res) => {
     if (res && res.status === 200) { cache.put(req, res.clone()); }
@@ -103,7 +112,7 @@ self.addEventListener('fetch', (event) => {
   const path = url.pathname;
   if (NEVER_CACHED.some((p) => path.startsWith(p))) { return; }
   if (path === '/api/graph') { event.respondWith(staleWhileRevalidate(event)); return; }
-  if (path === '/api/status' || path === '/api/knowledge') { event.respondWith(networkFirst(req)); return; }
+  if (NETWORK_FIRST.includes(path)) { event.respondWith(networkFirst(req)); return; }
   if (path.startsWith('/api/')) { return; }
   if (req.mode === 'navigate' || path === '/' || path.endsWith('.html')) { event.respondWith(networkFirstPage(req)); return; }
   event.respondWith(cacheFirst(req));

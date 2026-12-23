@@ -118,9 +118,10 @@ function verifyDataset(dataset) {
     // V12 / V13 / V14 / V15 / V18 / V19
     for (const f of b.floors) {
       const onFloor = b.nodes.filter((n) => n.floor === f.floor_code);
-      if (!onFloor.some((n) => n.is_qr_anchor)) { err('V12', `${bid}: floor ${f.floor_code} has no QR anchor.`); }
-      // A placeholder level (plan_json.is_placeholder, docs/03 §6.1) holds only stair and lift cores, so it needs no refuge.
+      // A placeholder level (plan_json.is_placeholder, docs/03 §6.1) holds only stair and lift cores pending its CAD, so it
+      // needs neither a QR anchor nor a refuge; every mapped floor needs a QR anchor, and every mapped upper floor a refuge.
       const placeholder = !!(f.plan && f.plan.is_placeholder === true);
+      if (!placeholder && !onFloor.some((n) => n.is_qr_anchor)) { err('V12', `${bid}: floor ${f.floor_code} has no QR anchor.`); }
       if (f.level_index > 0 && !placeholder && !onFloor.some((n) => n.is_refuge)) { err('V12', `${bid}: floor ${f.floor_code} has no refuge.`); }
     }
     const exits = b.nodes.filter((n) => n.is_exit);

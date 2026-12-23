@@ -6,6 +6,7 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const { PlatformStore } = require('./services/platform-store.js');
 
 const ROOT = __dirname;
 const DATASET_PATH = path.join(ROOT, 'data', 'campus-graph.json');
@@ -20,7 +21,10 @@ const HEALTH_PING_TTL_MS = 15000;
 const OUTBOX_RETRY_MS = 15000;
 const CONNECTION_MAX_AGE_MS = 300000;
 const JSON_SAVE_INTERVAL_MS = 2000;
-const TABLES = ['buildings', 'floors', 'nodes', 'edges', 'cctv_feeds', 'rescue_alerts', 'hazard_events'];
+const TABLES = ['buildings', 'floors', 'nodes', 'edges', 'cctv_feeds', 'rescue_alerts', 'hazard_events',
+  'staff_assignments', 'room_overrides', 'timetable_entries', 'announcements', 'safety_assets', 'kb_overrides',
+  'studio_graphs', 'map_underlays', 'map_underlay_chunks'];
+const KB_EDITABLE = ['title_en', 'title_kn', 'answer_en', 'answer_kn', 'speech_en', 'speech_kn', 'facts'];
 const CONNECTION_ERRORS = new Set(['PROTOCOL_CONNECTION_LOST', 'ECONNRESET', 'EPIPE', 'ETIMEDOUT', 'ECONNREFUSED']);
 const CROCKFORD = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 const TRANSITIONS = { OPEN: ['ACKNOWLEDGED', 'RESOLVED', 'CANCELLED'], ACKNOWLEDGED: ['RESOLVED', 'CANCELLED'], RESOLVED: [], CANCELLED: [] };
@@ -157,6 +161,91 @@ function datasetMeta(dataset) {
   return { dataset_version: dataset.dataset_version, reference_model: dataset.reference_model, constants: dataset.constants };
 }
 
+// ------------------------------------------------------------------ building payload decoration and the Studio merge (docs/03 §11.2)
+
+// is_demo, source and the demo banner are read-time fields: they never enter graph_version.
+function decorate(payload, src, source) {
+  const b = payload.building;
+  b.is_demo = !!(src && src.is_demo === true);
+  b.source = source;
+  if (b.is_demo) {
+    b.demo_banner = src.demo_banner || null;
+    b.demo_banner_kn = src.demo_banner_kn || null;
+  }
+  return payload;
+}
+
+function rowsFromBuilding(b) {
+  return {
+    building: {
+      building_id: b.building_id, name: b.name, name_kn: b.name_kn, short_name: b.short_name, campus: b.campus,
+      default_floor: b.default_floor, m_per_unit: num(b.m_per_unit), viewbox: b.viewbox.map(num), north_deg: num(b.north_deg || 0),
+      assembly_point: b.assembly_point === undefined ? null : b.assembly_point
+    },
+    floors: b.floors, nodes: b.nodes, edges: b.edges, feeds: b.cctv_feeds || [], presets: b.hazard_presets || []
+  };
+}
+
+// Shared by both stores: published Studio graphs replace or join the dataset buildings at read time.
+const MergedReads = {
+  studioPayloads() {
+    const meta = datasetMeta(this.dataset);
+    const out = new Map();
+    this.platform.published().forEach((r) => {
+      const cached = this.studioCache.get(r.building_id);
+      if (cached && cached.rev === r.published_revision) { out.set(r.building_id, cached.payload); return; }
+      const payload = decorate(buildGraphPayload(meta, rowsFromBuilding(r.published)), null, 'STUDIO');
+      this.studioCache.set(r.building_id, { rev: r.published_revision, payload });
+      out.set(r.building_id, payload);
+    });
+    Array.from(this.studioCache.keys()).forEach((bid) => { if (!out.has(bid)) { this.studioCache.delete(bid); } });
+    return out;
+  },
+  defaultBuildingId() {
+    const first = this.dataset.buildings.find((b) => b.is_demo !== true);
+    return first ? first.building_id : (this.dataset.buildings[0] ? this.dataset.buildings[0].building_id : null);
+  },
+  listBuildings() {
+    const merged = new Map(Object.keys(this.payloads).map((bid) => [bid, this.payloads[bid]]));
+    this.studioPayloads().forEach((p, bid) => merged.set(bid, p));
+    const def = this.defaultBuildingId();
+    const rank = (p) => (p.building.building_id === def ? 0 : p.building.is_demo ? 2 : 1);
+    return Array.from(merged.values()).sort((a, b) => (rank(a) - rank(b)) ||
+      (a.building.building_id < b.building.building_id ? -1 : a.building.building_id > b.building.building_id ? 1 : 0));
+  },
+  getGraph(buildingId) {
+    const studio = this.studioPayloads().get(buildingId);
+    if (studio) { return studio; }
+    const p = this.payloads[buildingId];
+    if (!p) { throw new AppError(404, 'BUILDING_NOT_FOUND', `Unknown building '${buildingId}'.`); }
+    return p;
+  },
+  datasetGraph(buildingId) { return this.payloads[buildingId] || null; },
+  // The knowledge base with the admin's kb_overrides merged in (docs/04 §4.11); the file text verbatim when there are none.
+  getKnowledge() {
+    const edits = this.platform.list('kb');
+    if (!edits.length) { return this.kb; }
+    if (this.kbCache && this.kbCache.rev === this.platform.revision) { return this.kbCache.kb; }
+    const data = JSON.parse(this.kb.text);
+    const byId = new Map(edits.map((e) => [e.entry_id, e]));
+    let n = 0;
+    data.entries = data.entries.map((e) => {
+      const o = byId.get(e.id);
+      if (!o) { return e; }
+      n++;
+      const next = Object.assign({}, e);
+      KB_EDITABLE.forEach((k) => { if (o.payload_json && Object.prototype.hasOwnProperty.call(o.payload_json, k)) { next[k] = o.payload_json[k]; } });
+      next.edited = { by: o.updated_by, at: o.updated_at };
+      return next;
+    });
+    data.overrides = n;
+    const kb = { text: JSON.stringify(data, null, 2) + '\n', data };
+    this.kbCache = { rev: this.platform.revision, kb };
+    return kb;
+  },
+  fileKnowledge() { return this.kb; }
+};
+
 function loadDataset(file) {
   return JSON.parse(fs.readFileSync(file || DATASET_PATH, 'utf8'));
 }
@@ -224,6 +313,11 @@ class JsonStore {
     this.kb = o.knowledge || loadKnowledge();
     this.persist = o.persist === true;
     this.runtimePath = o.runtimePath || RUNTIME_PATH;
+    // Where the runtime state is read and written; tests pass an in-memory implementation (no file is written).
+    this.io = o.runtimeIO || {
+      read: () => fs.readFileSync(this.runtimePath, 'utf8'),
+      write: (text) => { const tmp = this.runtimePath + '.tmp'; fs.writeFileSync(tmp, text, 'utf8'); fs.renameSync(tmp, this.runtimePath); }
+    };
     this.clock = o.clock || Date.now;
     this.logger = o.logger || null;
     this.payloads = {};
@@ -233,23 +327,28 @@ class JsonStore {
     this.nextHazardId = 1;
     this.saveTimer = null;
     this.dirty = false;
+    this.studioCache = new Map();
+    this.kbCache = null;
+    this.platformSeed = o.platformSeed;
+    this.platform = new PlatformStore({ AppError, mode: 'json', clock: this.clock, logger: this.logger, onChange: () => this.scheduleSave() });
   }
 
   async init() {
     const meta = datasetMeta(this.dataset);
     this.dataset.buildings.forEach((b) => {
       const rows = rowsFromDataset(this.dataset, b.building_id);
-      this.payloads[b.building_id] = buildGraphPayload(meta, rows);
+      this.payloads[b.building_id] = decorate(buildGraphPayload(meta, rows), b, 'DATASET');
       this.live[b.building_id] = freshLive(rows, this.clock);
     });
     if (this.persist) { this.loadRuntime(); }
+    await this.platform.seed(this.platformSeed, this.dataset.buildings.map((b) => b.building_id));
     return { mode: 'json', details: { reason: this.reason } };
   }
 
   loadRuntime() {
     let saved;
     try {
-      saved = JSON.parse(fs.readFileSync(this.runtimePath, 'utf8'));
+      saved = JSON.parse(this.io.read());
     } catch (err) {
       return;
     }
@@ -265,6 +364,12 @@ class JsonStore {
     });
     this.alerts = Array.isArray(saved.alerts) ? saved.alerts : [];
     this.nextHazardId = Number(saved.next_hazard_id) || 1;
+    if (saved.platform) { this.platform.restore(saved.platform); }
+    Object.keys(saved.live || {}).forEach((bid) => {
+      if (this.live[bid] || !saved.live[bid]) { return; }
+      const s = saved.live[bid];
+      this.live[bid] = { state_version: Number(s.state_version) || 0, feeds: s.feeds || {}, hazards: Array.isArray(s.hazards) ? s.hazards : [], updated_at: s.updated_at || nowIso(this.clock) };
+    });
   }
 
   scheduleSave() {
@@ -278,11 +383,9 @@ class JsonStore {
   saveNow() {
     if (!this.persist || !this.dirty) { return; }
     this.dirty = false;
-    const body = JSON.stringify({ live: this.live, alerts: this.alerts, next_hazard_id: this.nextHazardId });
-    const tmp = this.runtimePath + '.tmp';
+    const body = JSON.stringify({ live: this.live, alerts: this.alerts, next_hazard_id: this.nextHazardId, platform: this.platform.snapshot() });
     try {
-      fs.writeFileSync(tmp, body, 'utf8');
-      fs.renameSync(tmp, this.runtimePath);
+      this.io.write(body);
     } catch (err) {
       if (this.logger) { this.logger.warn({ msg: 'runtime_state_write_failed', error: err.code || err.message }); }
     }
@@ -290,21 +393,24 @@ class JsonStore {
 
   getMode() { return 'json'; }
 
-  listBuildings() { return Object.keys(this.payloads).map((bid) => this.payloads[bid]); }
-
-  getGraph(buildingId) {
-    const p = this.payloads[buildingId];
-    if (!p) { throw new AppError(404, 'BUILDING_NOT_FOUND', `Unknown building '${buildingId}'.`); }
-    return p;
+  // Live state of a building; a published Studio building gets a fresh one on first use.
+  liveOf(buildingId) {
+    if (!this.live[buildingId]) {
+      const p = this.getGraph(buildingId);
+      const feeds = {};
+      p.cctv_feeds.forEach((f) => { feeds[f.feed_code] = { people_count: 0, crowd_density: 0, source: 'SIMULATED', updated_at: nowIso(this.clock) }; });
+      this.live[buildingId] = { state_version: 0, feeds, hazards: [], updated_at: nowIso(this.clock) };
+    }
+    return this.live[buildingId];
   }
 
   async getLiveState(buildingId) {
     this.getGraph(buildingId);
-    return liveView(this.live[buildingId], false);
+    return liveView(this.liveOf(buildingId), false);
   }
 
   async setHazards(buildingId, entries, actor) {
-    const live = this.live[buildingId];
+    const live = this.liveOf(buildingId);
     const now = nowIso(this.clock);
     live.hazards.forEach((h) => { this.hazardHistory.push(Object.assign({}, h, { cleared_at: now, cleared_by: actor })); });
     live.hazards = entries.map((e) => ({
@@ -320,7 +426,7 @@ class JsonStore {
   async clearHazards(buildingId, actor) { return this.setHazards(buildingId, [], actor); }
 
   async setFeedDensity(buildingId, feedCode, values) {
-    const live = this.live[buildingId];
+    const live = this.liveOf(buildingId);
     const now = nowIso(this.clock);
     live.feeds[feedCode] = { people_count: values.people_count, crowd_density: values.crowd_density, source: values.source, updated_at: now };
     live.state_version += 1;
@@ -370,8 +476,6 @@ class JsonStore {
     this.scheduleSave();
     return publicAlert(a);
   }
-
-  getKnowledge() { return this.kb; }
 
   async health() {
     return { mode: 'json', connected: false, latency_ms: null, durable: false, reason: this.reason, outbox_pending: 0 };
@@ -481,6 +585,10 @@ class MySqlStore {
     this.healthCache = null;
     this.refreshTimer = null;
     this.outbox = new Outbox((a) => this.insertAlertRow(a), { logger: this.logger });
+    this.studioCache = new Map();
+    this.kbCache = null;
+    this.platformSeed = d.platformSeed;
+    this.platform = new PlatformStore({ AppError, mode: 'mysql', clock: this.clock, logger: this.logger, withConnection: (fn, opts) => this.withConnection(fn, opts) });
   }
 
   log(level, obj) { if (this.logger) { this.logger[level](obj); } }
@@ -557,6 +665,7 @@ class MySqlStore {
         await this.ensureSeed(b.building_id, meta);
       }
       await this.refreshSnapshots();
+      await this.platform.seed(this.platformSeed, this.dataset.buildings.map((b) => b.building_id));
     })();
     const timeout = new Promise((resolve, reject) => {
       timer = setTimeout(() => {
@@ -652,7 +761,7 @@ class MySqlStore {
       await conn.query(
         `INSERT INTO buildings (building_id, name, name_kn, short_name, campus, default_floor, m_per_unit, viewbox_w, viewbox_h, north_deg, assembly_point, hazard_presets)
          VALUES (:b, :name, :name_kn, :short_name, :campus, :default_floor, :m, :vw, :vh, :north, :assembly, :presets)
-         ON DUPLICATE KEY UPDATE building_id = building_id`,
+         ON DUPLICATE KEY UPDATE is_active = 1`,
         buildingParams(b));
       await conn.query('SELECT state_version FROM buildings WHERE building_id = :b FOR UPDATE', { b: buildingId });
       const stored = await this.loadRows(conn, buildingId);
@@ -679,22 +788,18 @@ class MySqlStore {
       const [rows] = await conn.query('SELECT building_id FROM buildings WHERE is_active = 1 ORDER BY building_id');
       for (const r of rows) {
         const loaded = await this.loadRows(conn, r.building_id);
-        if (loaded && loaded.nodes.length) { next[r.building_id] = buildGraphPayload(meta, loaded); }
+        if (loaded && loaded.nodes.length) {
+          const src = this.dataset.buildings.find((b) => b.building_id === r.building_id) || null;
+          next[r.building_id] = decorate(buildGraphPayload(meta, loaded), src, 'DATASET');
+        }
       }
     });
     this.payloads = next;
     this.graphCheckedAt = this.clock();
+    await this.platform.load();
   }
 
   getMode() { return 'mysql'; }
-
-  listBuildings() { return Object.keys(this.payloads).sort().map((bid) => this.payloads[bid]); }
-
-  getGraph(buildingId) {
-    const p = this.payloads[buildingId];
-    if (!p) { throw new AppError(404, 'BUILDING_NOT_FOUND', `Unknown building '${buildingId}'.`); }
-    return p;
-  }
 
   async readLive(buildingId) {
     return this.withConnection(async (conn) => {
@@ -912,8 +1017,6 @@ class MySqlStore {
     return publicAlert(updated);
   }
 
-  getKnowledge() { return this.kb; }
-
   async health() {
     const now = this.clock();
     if (!this.healthCache || now - this.healthCache.at >= HEALTH_PING_TTL_MS) {
@@ -1015,7 +1118,7 @@ async function createStore(config, deps) {
   const mode = c.DB_MODE || 'auto';
   const json = (reason) => new JsonStore({
     dataset: d.dataset, knowledge: d.knowledge, persist: d.persist === true, runtimePath: d.runtimePath,
-    clock: d.clock, logger: d.logger, reason
+    clock: d.clock, logger: d.logger, platformSeed: d.platformSeed, reason
   });
   let store;
   if (mode === 'json') { store = json('forced'); }
@@ -1050,6 +1153,9 @@ async function createStore(config, deps) {
   return store;
 }
 
+Object.assign(JsonStore.prototype, MergedReads);
+Object.assign(MySqlStore.prototype, MergedReads);
+
 module.exports = {
   AppError,
   JsonStore,
@@ -1060,6 +1166,8 @@ module.exports = {
   loadKnowledge,
   buildGraphPayload,
   rowsFromDataset,
+  rowsFromBuilding,
+  decorate,
   datasetMeta,
   graphVersionOf,
   graphVersionFromRows,

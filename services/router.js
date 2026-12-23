@@ -972,8 +972,10 @@
     var key = reason;
     if (isAny && (reason === 'DESTINATION_BLOCKED' || reason === 'DESTINATION_NOT_ACCESSIBLE')) { key = reason + '_ANY'; }
     var t = NO_ROUTE_TEXT[key];
-    var fEn = factors.length ? ' (' + factors.map(function (f) { return f._label.en; }).join(', ') + ')' : '';
-    var fKn = factors.length ? ' (' + factors.map(function (f) { return f._label.kn; }).join(', ') + ')' : '';
+    // Several blocked segments of one staircase share a label; each label is named once.
+    var once = function (xs) { return xs.filter(function (x, i) { return xs.indexOf(x) === i; }); };
+    var fEn = factors.length ? ' (' + once(factors.map(function (f) { return f._label.en; })).join(', ') + ')' : '';
+    var fKn = factors.length ? ' (' + once(factors.map(function (f) { return f._label.kn; })).join(', ') + ')' : '';
     return {
       en: t.en.replace('{factors}', fEn).replace('{dest}', destNode ? destName(destNode, 'en') : ''),
       kn: t.kn.replace('{factors}', fKn).replace('{dest}', destNode ? destName(destNode, 'kn') : '')

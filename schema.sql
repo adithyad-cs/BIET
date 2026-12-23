@@ -1,4 +1,4 @@
--- schema.sql — Smart Indoor Wayfinding (BIET CSE) — schema v1
+-- schema.sql — Smart Indoor Wayfinding (BIET CSE) — schema v3 (v1 tables + v3 platform tables)
 SET NAMES utf8mb4;
 
 CREATE TABLE IF NOT EXISTS buildings (
@@ -162,4 +162,148 @@ CREATE TABLE IF NOT EXISTS rescue_alerts (
   KEY ix_alert_queue (building_id, status, created_at),
   CONSTRAINT fk_alert_building FOREIGN KEY (building_id) REFERENCES buildings (building_id) ON DELETE CASCADE,
   CONSTRAINT ck_alert_people CHECK (people_count BETWEEN 1 AND 500)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------------------------------------------
+-- schema v3 (app 3.0.0) — platform tables. Additive only: no existing table, column or row changes,
+-- so app 2.0.1 runs unchanged against a v3 database. building_id and node_code are checked by the
+-- server against the served graph (docs/03 §11), not by foreign keys, because a Map Studio building
+-- exists only in studio_graphs until it is published.
+
+CREATE TABLE IF NOT EXISTS staff_assignments (
+  staff_id        VARCHAR(40)   NOT NULL,
+  building_id     VARCHAR(32)   NOT NULL,
+  node_code       VARCHAR(40)   NOT NULL,
+  full_name       VARCHAR(120)  NOT NULL,
+  full_name_kn    VARCHAR(160)  NULL,
+  designation     VARCHAR(120)  NULL,
+  department      VARCHAR(80)   NULL,
+  seat_label      VARCHAR(60)   NULL,
+  aliases         JSON          NOT NULL,
+  is_active       TINYINT(1)    NOT NULL DEFAULT 1,
+  updated_by      VARCHAR(60)   NOT NULL,
+  created_at      TIMESTAMP(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  updated_at      TIMESTAMP(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (staff_id),
+  KEY ix_staff_room (building_id, node_code)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS room_overrides (
+  building_id     VARCHAR(32)   NOT NULL,
+  node_code       VARCHAR(40)   NOT NULL,
+  display_name    VARCHAR(120)  NULL,
+  display_name_kn VARCHAR(200)  NULL,
+  aliases         JSON          NOT NULL,
+  description     VARCHAR(400)  NULL,
+  description_kn  VARCHAR(600)  NULL,
+  updated_by      VARCHAR(60)   NOT NULL,
+  updated_at      TIMESTAMP(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (building_id, node_code)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS timetable_entries (
+  entry_id        VARCHAR(40)   NOT NULL,
+  building_id     VARCHAR(32)   NOT NULL,
+  node_code       VARCHAR(40)   NOT NULL,
+  day_of_week     TINYINT       NOT NULL,
+  start_min       SMALLINT      NOT NULL,
+  end_min         SMALLINT      NOT NULL,
+  title           VARCHAR(120)  NOT NULL,
+  title_kn        VARCHAR(160)  NULL,
+  course_code     VARCHAR(24)   NULL,
+  faculty         VARCHAR(120)  NULL,
+  batch           VARCHAR(60)   NULL,
+  is_sample       TINYINT(1)    NOT NULL DEFAULT 0,
+  is_active       TINYINT(1)    NOT NULL DEFAULT 1,
+  updated_by      VARCHAR(60)   NOT NULL,
+  updated_at      TIMESTAMP(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (entry_id),
+  KEY ix_tt_room (building_id, node_code, day_of_week),
+  CONSTRAINT ck_tt_day  CHECK (day_of_week BETWEEN 1 AND 7),
+  CONSTRAINT ck_tt_span CHECK (start_min >= 0 AND end_min <= 1440 AND start_min < end_min)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS announcements (
+  announcement_id VARCHAR(40)   NOT NULL,
+  building_id     VARCHAR(32)   NOT NULL,
+  severity        ENUM('INFO','NOTICE') NOT NULL DEFAULT 'INFO',
+  title_en        VARCHAR(120)  NOT NULL,
+  title_kn        VARCHAR(200)  NULL,
+  body_en         VARCHAR(500)  NULL,
+  body_kn         VARCHAR(800)  NULL,
+  starts_at       TIMESTAMP(3)  NULL,
+  ends_at         TIMESTAMP(3)  NULL,
+  is_active       TINYINT(1)    NOT NULL DEFAULT 1,
+  updated_by      VARCHAR(60)   NOT NULL,
+  created_at      TIMESTAMP(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  updated_at      TIMESTAMP(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (announcement_id),
+  KEY ix_ann_building (building_id, is_active)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS safety_assets (
+  asset_id        VARCHAR(40)   NOT NULL,
+  building_id     VARCHAR(32)   NOT NULL,
+  floor_code      VARCHAR(8)    NOT NULL,
+  asset_type      ENUM('EXTINGUISHER','HOSE_REEL','FIRST_AID') NOT NULL,
+  x               DECIMAL(8,2)  NOT NULL,
+  y               DECIMAL(8,2)  NOT NULL,
+  label_en        VARCHAR(120)  NOT NULL,
+  label_kn        VARCHAR(200)  NULL,
+  survey_status   ENUM('PENDING_SURVEY','VERIFIED') NOT NULL DEFAULT 'PENDING_SURVEY',
+  note            VARCHAR(200)  NULL,
+  is_active       TINYINT(1)    NOT NULL DEFAULT 1,
+  updated_by      VARCHAR(60)   NOT NULL,
+  updated_at      TIMESTAMP(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (asset_id),
+  KEY ix_asset_floor (building_id, floor_code)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS kb_overrides (
+  entry_id        VARCHAR(64)   NOT NULL,
+  payload_json    MEDIUMTEXT    NOT NULL,
+  updated_by      VARCHAR(60)   NOT NULL,
+  updated_at      TIMESTAMP(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (entry_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS studio_graphs (
+  building_id        VARCHAR(32)   NOT NULL,
+  origin             ENUM('OVERLAY_FLOOR','CUSTOM_BUILDING') NOT NULL,
+  status             ENUM('DRAFT','PUBLISHED') NOT NULL DEFAULT 'DRAFT',
+  revision           INT           NOT NULL DEFAULT 1,
+  base_graph_version CHAR(12)      NULL,
+  payload_json       MEDIUMTEXT    NOT NULL,
+  published_json     MEDIUMTEXT    NULL,
+  published_revision INT           NULL,
+  published_at       TIMESTAMP(3)  NULL,
+  updated_by         VARCHAR(60)   NOT NULL,
+  updated_at         TIMESTAMP(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (building_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS map_underlays (
+  underlay_id     VARCHAR(40)   NOT NULL,
+  building_id     VARCHAR(32)   NOT NULL,
+  floor_code      VARCHAR(8)    NOT NULL,
+  mime            ENUM('image/png','image/webp','image/jpeg','image/svg+xml') NOT NULL,
+  byte_size       INT UNSIGNED  NOT NULL,
+  sha256          CHAR(64)      NOT NULL,
+  chunk_count     SMALLINT UNSIGNED NOT NULL,
+  width_px        INT UNSIGNED  NOT NULL,
+  height_px       INT UNSIGNED  NOT NULL,
+  source_name     VARCHAR(160)  NULL,
+  status          ENUM('UPLOADING','READY') NOT NULL DEFAULT 'UPLOADING',
+  created_by      VARCHAR(60)   NOT NULL,
+  created_at      TIMESTAMP(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (underlay_id),
+  KEY ix_underlay_floor (building_id, floor_code)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS map_underlay_chunks (
+  underlay_id     VARCHAR(40)   NOT NULL,
+  chunk_index     SMALLINT UNSIGNED NOT NULL,
+  data_b64        MEDIUMTEXT    NOT NULL,
+  PRIMARY KEY (underlay_id, chunk_index),
+  CONSTRAINT fk_chunk_underlay FOREIGN KEY (underlay_id) REFERENCES map_underlays (underlay_id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

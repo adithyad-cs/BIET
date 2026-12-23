@@ -53,8 +53,8 @@ The product is a web app that needs no installation and runs on any phone or lap
 | In scope (Phase 1) | Detail |
 |---|---|
 | Building | `CSE_BLOCK`: Ground (`G`), First (`1F`), Second (`2F`) floors |
-| Graph | Dataset 2.0.0 from the CAD drawing `Adm-2Flr.pdf` (second floor) plus two placeholder levels: 83 navigation nodes, 86 physical segments (172 directed arcs), 33 QR anchors, 1 refuge (the Designated Wait Point, pending Gate A4), 6 exits (`03` §5) |
-| Pages | `index.html` (landing), `navigator.html` (map + voice + CCTV/hazard drawer), `qr-plaques.html` (A4 plaque generator) |
+| Graph | Dataset 3.0.0: `CSE_BLOCK` from the CAD drawing `Adm-2Flr.pdf` (second floor) plus two placeholder levels: 83 navigation nodes, 86 physical segments (172 directed arcs), **5 QR anchors**, 1 refuge (the Designated Wait Point, pending Gate A4), 6 exits (`03` §5); and the synthetic `DEMO_ACCESS_BLOCK` (`03` §10), clearly labelled, which illustrates 1:12 ramps and the step-free profile without inventing anything on BIET's real building |
+| Pages | `index.html` (landing), `navigator.html` (map + voice + CCTV/hazard drawer), `qr-plaques.html` (A4 plaque generator), `dashboard.html` (building statistics, v3), `admin.html` (admin console with Map Studio, v3), joined by one top navigation |
 | Backend | Node.js + Express REST API, MySQL (TiDB Cloud Starter or local) with automatic JSON fallback |
 | Languages | English (`en-IN`), Kannada (`kn-IN`), mixed Kanglish input |
 | Devices | Android/iOS phones (Chrome, Safari, Samsung Internet), desktop/laptop (Chrome, Edge, Firefox, Safari) |
@@ -161,12 +161,14 @@ Priority uses MoSCoW: **M** = Must, **S** = Should, **C** = Could. Every *Must* 
 
 | ID | Requirement | Pri |
 |---|---|---|
-| FR-Q-01 | Deep link `navigator.html?qr=<CODE>` validates the code against QR anchors, sets the start, switches to its floor, centres it, and shows a pulsing "You Are Here (QR Verified)" radar | M |
+| FR-Q-01 | Deep link `navigator.html?qr=<CODE>` validates the code against QR anchors (or refuge nodes, for the optional SOS plaque), sets the start, switches to its floor, centres it, and shows a pulsing "You Are Here (QR Verified)" radar | M |
 | FR-Q-02 | Unknown or non-anchor codes show a non-blocking error with a location picker. They never crash the page | M |
 | FR-Q-03 | In-app camera scanner modal (`html5-qrcode`, loaded only on demand) accepts (a) same-scheme navigator URLs with `qr` param, (b) bare anchor codes. Every other payload is rejected as "Not a BIET wayfinding QR" (anti-phishing) | M |
 | FR-Q-04 | Manual fallback when the camera is denied or unavailable: code entry + grouped location list | M |
 | FR-Q-05 | `?from=<code>` sets the start as "Manually selected" (no QR-verified badge) | M |
 | FR-Q-06 | All QR content and API calls resolve via `window.location.origin` and relative paths. No hostnames in code | M |
+| FR-Q-07 | `?to=` survives a QR scan (`?qr=X&to=Y`, or a scan inside the app while a destination is set): the route is drawn at once (`04` §8) | M |
+| FR-Q-08 | Share "I am here" and "Meet me here" links by WhatsApp, SMS, copy and the system share sheet (`04` §8.5) | S |
 
 ### 6.5 Voice assistant — `public/voice.js` (FR-V)
 
@@ -218,7 +220,7 @@ Priority uses MoSCoW: **M** = Must, **S** = Should, **C** = Could. Every *Must* 
 | ID | Requirement | Pri |
 |---|---|---|
 | FR-P-01 | One print-ready A4 portrait plaque per QR anchor, generated from `/api/graph`. Each has a BIET CSE header band, location name, floor badge, 80 mm QR (error-correction H) encoding `${origin}/navigator.html?qr=${code}`, bilingual scan instruction, mini "You Are Here" floor plan, emergency strip, and node code | M |
-| FR-P-02 | Filters: floor(s), select all/none, and an installer index page (checklist of code, location, mounting note) | M |
+| FR-P-02 | Filters: building (demo buildings separate), floor(s), select all/none, an unchecked "Include Refuge / Wait Point SOS plaque" toggle, and an installer index page (checklist of code, location, mounting note). Default set for `CSE_BLOCK`: 5 plaques | M |
 | FR-P-03 | Warning banner and print confirmation when the origin is `localhost`, `127.0.0.1`, `*.local`, or a private IPv4 range | M |
 | FR-P-04 | Optional "Base URL override" field (defaults to `window.location.origin`), for printing production plaques from a staging deployment | S |
 
@@ -237,6 +239,24 @@ Priority uses MoSCoW: **M** = Must, **S** = Should, **C** = Could. Every *Must* 
 | FR-D-01 | All building data keyed by `building_id`. A new building requires only rows in `buildings`, `floors`, `nodes`, `edges`, `cctv_feeds` | M |
 | FR-D-02 | `data/campus-graph.json` is the canonical dataset. `seed.sql` is generated from it. `npm run verify:data` fails on drift | M |
 | FR-D-03 | Dual-mode persistence: MySQL when reachable, else JSON/in-memory with an identical dataset. The mode is reported by `/api/health` | M |
+
+### 6.12 Platform (v3.0.0, FR-X)
+
+| ID | Requirement | Pri |
+|---|---|---|
+| FR-X-01 | Dashboard (`dashboard.html`): floors mapped vs pending, per-floor table, room types, staff rooms with faculty, exits / accessible exits / stairs / lifts / validated ramps / refuges / anchors, safety assets; live strip (hazards, SOS counts only, CCTV levels, classes in session vs free rooms, data source, `graph_version`); printable A4 report; all numbers from `GET /api/dashboard`; demo buildings never mixed into real counts (`05` §14.2) | M |
+| FR-X-02 | Admin console (`admin.html`) behind `X-Admin-Key` (session only), with the tabs of `05` §14.3 | M |
+| FR-X-03 | Staff seating with CSV template, import preview and export; reflected in navigator search, the room sheet and voice "Where is <teacher>?" | M |
+| FR-X-04 | Room details and aliases that never change `graph_version` or QR URLs | M |
+| FR-X-05 | Timetable with "In Session" / "Available Now" pills and voice "Is <room> free?" / "Find an empty classroom"; the shipped sample schedule is tagged as a sample | M |
+| FR-X-06 | Bilingual announcements shown below the emergency and incident banners | S |
+| FR-X-07 | Safety assets (extinguisher, hose reel, first aid) on their own layer; demo locations labelled "pending survey"; always on in emergency | S |
+| FR-X-08 | Knowledge-base editor that keeps each entry's provenance | S |
+| FR-X-09 | Live command map: hazards with confirmation, CCTV, SOS pins with timers and Ack/Resolve/Cancel | M |
+| FR-X-10 | Floor Map Studio: import PDF/DXF/SVG/PNG/JPEG, 2-point calibration, trace nodes/edges/rooms with 1:12 ramp indicator, V01–V20 pre-flight, draft/publish/revert/delete/export; published maps survive restarts | M |
+| FR-X-11 | `DEMO_ACCESS_BLOCK` with building switcher, "SYNTHETIC DEMO" banner and the "Compare Standard vs. Step-Free" card | M |
+| FR-X-12 | Smoke-spread simulation in the CCTV drawer (simulation scope only) | S |
+| FR-X-13 | Unified top navigation on all five pages, without overflow at 320–412 px | M |
 
 ## 7. Non-functional requirements
 
@@ -311,7 +331,7 @@ Facts that cannot be verified from this repository are **data with provenance**,
 - **RC-2** `npm test`, `npm run verify:data`, `npm run verify:graph` pass.
 - **RC-3** Lighthouse (mobile): Performance ≥ 85, Accessibility ≥ 95, Best Practices ≥ 95 on landing and navigator.
 - **RC-4** Deployed on Render with TiDB. `/api/health` reports `db_mode: "mysql"`. Fallback verified by revoking DB credentials in staging.
-- **RC-5** 33 plaques printed from the production origin. Every plaque scanned on Android and iOS during the installation walk (`08` §6.4).
+- **RC-5** The 5 default plaques (plus the Wait Point SOS plaque once Gate A4 is signed) printed from the production origin. Every plaque scanned on Android and iOS during the installation walk (`08` §6.4).
 - **RC-6** Verification gates A1–A9 signed off, or explicitly waived in writing by the HoD for a pilot.
 
 ## 12. Glossary

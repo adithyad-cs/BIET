@@ -1,5 +1,5 @@
 'use strict';
-// Routing and evacuation (docs/07 §6.1, §6.2, §6.5, §6.12): TC-R-01…10, TC-E-01…08/11/13, TC-C-02/03/06, TC-NF-01 (dataset 2.0.0).
+// Routing and evacuation (docs/07 §6.1, §6.2, §6.5, §6.12): TC-R-01…10, TC-E-01…08/11/13, TC-C-02/03/06, TC-NF-01 (dataset 3.0.0).
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const R = require('../services/router.js');
@@ -44,7 +44,10 @@ test('TC-R-01 dataset counts after createGraph', () => {
   assert.equal(arcs, 172);
   const anchors = {};
   graph.nodes.filter((n) => n.is_qr_anchor).forEach((n) => { anchors[n.floor] = (anchors[n.floor] || 0) + 1; });
-  assert.deepEqual(anchors, { G: 6, '1F': 6, '2F': 21 });
+  assert.deepEqual(anchors, { G: 1, '2F': 4 });
+  assert.deepEqual(graph.nodes.filter((n) => n.is_qr_anchor).map((n) => n.code).sort(),
+    ['2F_CORR_AD1_LIFT', '2F_CORR_AD1_PASS', '2F_CORR_AD5_E', '2F_CORR_E_STAIR', 'G_ENTRANCE']);
+  assert.equal(graph.nodes.filter((n) => n.type === 'RAMP').length + graph.edges.filter((e) => e.type === 'RAMP').length, 0, 'no ramp on the real building');
   assert.deepEqual(graph.nodes.filter((n) => n.is_exit).map((n) => n.code).sort(),
     ['G_ENTRANCE', 'G_EXIT_STAIRS_A2D', 'G_EXIT_STAIRS_C', 'G_EXIT_STAIRS_E', 'G_EXIT_STAIRS_LIB', 'G_EXIT_STAIRS_N']);
   assert.deepEqual(graph.nodes.filter((n) => n.is_refuge).map((n) => n.code), ['2F_WAIT_POINT']);
