@@ -1,7 +1,7 @@
 # 03 — Database Schema and Navigation Graph
 
-**Status:** v2.0 · **Date:** 2026-12-22
-**Dataset:** Administrative Block, Computer Science Department — **dataset 2.0.0**. `2F` comes from the CAD drawing `Adm-2Flr.pdf`; `G` and `1F` are placeholder levels that hold only the stacked stair and lift cores until their CAD arrives (Gate A1)
+**Status:** v3.0 · **Date:** 2026-12-23
+**Dataset:** Administrative Block, Computer Science Department — **dataset 3.0.0** (the 2.0.0 topology with **5** QR anchors, §5.7) plus the synthetic `DEMO_ACCESS_BLOCK` (§10). `2F` comes from the CAD drawing `Adm-2Flr.pdf`; `G` and `1F` are placeholder levels that hold only the stacked stair and lift cores until their CAD arrives (Gate A1)
 **Depends on:** `01`, `02` · **Feeds:** `04`, `05`, `06`, `07`
 
 > Every coordinate and area in §5–§6 was extracted programmatically from the vectors of `Adm-2Flr.pdf` (§5.0), and every route figure was produced by the routing engine over this exact dataset (2026-12-22), not calculated by hand. `07` repeats the same figures as acceptance values.
@@ -307,7 +307,153 @@ CREATE TABLE IF NOT EXISTS rescue_alerts (
   CONSTRAINT fk_alert_building FOREIGN KEY (building_id) REFERENCES buildings (building_id) ON DELETE CASCADE,
   CONSTRAINT ck_alert_people CHECK (people_count BETWEEN 1 AND 500)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------------------------------------------
+-- schema v3 (app 3.0.0) — platform tables. Additive only: no existing table, column or row changes,
+-- so app 2.0.1 runs unchanged against a v3 database. building_id and node_code are checked by the
+-- server against the served graph (docs/03 §11), not by foreign keys, because a Map Studio building
+-- exists only in studio_graphs until it is published.
+
+CREATE TABLE IF NOT EXISTS staff_assignments (
+  staff_id        VARCHAR(40)   NOT NULL,
+  building_id     VARCHAR(32)   NOT NULL,
+  node_code       VARCHAR(40)   NOT NULL,
+  full_name       VARCHAR(120)  NOT NULL,
+  full_name_kn    VARCHAR(160)  NULL,
+  designation     VARCHAR(120)  NULL,
+  department      VARCHAR(80)   NULL,
+  seat_label      VARCHAR(60)   NULL,
+  aliases         JSON          NOT NULL,
+  is_active       TINYINT(1)    NOT NULL DEFAULT 1,
+  updated_by      VARCHAR(60)   NOT NULL,
+  created_at      TIMESTAMP(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  updated_at      TIMESTAMP(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (staff_id),
+  KEY ix_staff_room (building_id, node_code)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS room_overrides (
+  building_id     VARCHAR(32)   NOT NULL,
+  node_code       VARCHAR(40)   NOT NULL,
+  display_name    VARCHAR(120)  NULL,
+  display_name_kn VARCHAR(200)  NULL,
+  aliases         JSON          NOT NULL,
+  description     VARCHAR(400)  NULL,
+  description_kn  VARCHAR(600)  NULL,
+  updated_by      VARCHAR(60)   NOT NULL,
+  updated_at      TIMESTAMP(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (building_id, node_code)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS timetable_entries (
+  entry_id        VARCHAR(40)   NOT NULL,
+  building_id     VARCHAR(32)   NOT NULL,
+  node_code       VARCHAR(40)   NOT NULL,
+  day_of_week     TINYINT       NOT NULL,
+  start_min       SMALLINT      NOT NULL,
+  end_min         SMALLINT      NOT NULL,
+  title           VARCHAR(120)  NOT NULL,
+  title_kn        VARCHAR(160)  NULL,
+  course_code     VARCHAR(24)   NULL,
+  faculty         VARCHAR(120)  NULL,
+  batch           VARCHAR(60)   NULL,
+  is_sample       TINYINT(1)    NOT NULL DEFAULT 0,
+  is_active       TINYINT(1)    NOT NULL DEFAULT 1,
+  updated_by      VARCHAR(60)   NOT NULL,
+  updated_at      TIMESTAMP(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (entry_id),
+  KEY ix_tt_room (building_id, node_code, day_of_week),
+  CONSTRAINT ck_tt_day  CHECK (day_of_week BETWEEN 1 AND 7),
+  CONSTRAINT ck_tt_span CHECK (start_min >= 0 AND end_min <= 1440 AND start_min < end_min)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS announcements (
+  announcement_id VARCHAR(40)   NOT NULL,
+  building_id     VARCHAR(32)   NOT NULL,
+  severity        ENUM('INFO','NOTICE') NOT NULL DEFAULT 'INFO',
+  title_en        VARCHAR(120)  NOT NULL,
+  title_kn        VARCHAR(200)  NULL,
+  body_en         VARCHAR(500)  NULL,
+  body_kn         VARCHAR(800)  NULL,
+  starts_at       TIMESTAMP(3)  NULL,
+  ends_at         TIMESTAMP(3)  NULL,
+  is_active       TINYINT(1)    NOT NULL DEFAULT 1,
+  updated_by      VARCHAR(60)   NOT NULL,
+  created_at      TIMESTAMP(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  updated_at      TIMESTAMP(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (announcement_id),
+  KEY ix_ann_building (building_id, is_active)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS safety_assets (
+  asset_id        VARCHAR(40)   NOT NULL,
+  building_id     VARCHAR(32)   NOT NULL,
+  floor_code      VARCHAR(8)    NOT NULL,
+  asset_type      ENUM('EXTINGUISHER','HOSE_REEL','FIRST_AID') NOT NULL,
+  x               DECIMAL(8,2)  NOT NULL,
+  y               DECIMAL(8,2)  NOT NULL,
+  label_en        VARCHAR(120)  NOT NULL,
+  label_kn        VARCHAR(200)  NULL,
+  survey_status   ENUM('PENDING_SURVEY','VERIFIED') NOT NULL DEFAULT 'PENDING_SURVEY',
+  note            VARCHAR(200)  NULL,
+  is_active       TINYINT(1)    NOT NULL DEFAULT 1,
+  updated_by      VARCHAR(60)   NOT NULL,
+  updated_at      TIMESTAMP(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (asset_id),
+  KEY ix_asset_floor (building_id, floor_code)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS kb_overrides (
+  entry_id        VARCHAR(64)   NOT NULL,
+  payload_json    MEDIUMTEXT    NOT NULL,
+  updated_by      VARCHAR(60)   NOT NULL,
+  updated_at      TIMESTAMP(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (entry_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS studio_graphs (
+  building_id        VARCHAR(32)   NOT NULL,
+  origin             ENUM('OVERLAY_FLOOR','CUSTOM_BUILDING') NOT NULL,
+  status             ENUM('DRAFT','PUBLISHED') NOT NULL DEFAULT 'DRAFT',
+  revision           INT           NOT NULL DEFAULT 1,
+  base_graph_version CHAR(12)      NULL,
+  payload_json       MEDIUMTEXT    NOT NULL,
+  published_json     MEDIUMTEXT    NULL,
+  published_revision INT           NULL,
+  published_at       TIMESTAMP(3)  NULL,
+  updated_by         VARCHAR(60)   NOT NULL,
+  updated_at         TIMESTAMP(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (building_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS map_underlays (
+  underlay_id     VARCHAR(40)   NOT NULL,
+  building_id     VARCHAR(32)   NOT NULL,
+  floor_code      VARCHAR(8)    NOT NULL,
+  mime            ENUM('image/png','image/webp','image/jpeg','image/svg+xml') NOT NULL,
+  byte_size       INT UNSIGNED  NOT NULL,
+  sha256          CHAR(64)      NOT NULL,
+  chunk_count     SMALLINT UNSIGNED NOT NULL,
+  width_px        INT UNSIGNED  NOT NULL,
+  height_px       INT UNSIGNED  NOT NULL,
+  source_name     VARCHAR(160)  NULL,
+  status          ENUM('UPLOADING','READY') NOT NULL DEFAULT 'UPLOADING',
+  created_by      VARCHAR(60)   NOT NULL,
+  created_at      TIMESTAMP(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (underlay_id),
+  KEY ix_underlay_floor (building_id, floor_code)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS map_underlay_chunks (
+  underlay_id     VARCHAR(40)   NOT NULL,
+  chunk_index     SMALLINT UNSIGNED NOT NULL,
+  data_b64        MEDIUMTEXT    NOT NULL,
+  PRIMARY KEY (underlay_id, chunk_index),
+  CONSTRAINT fk_chunk_underlay FOREIGN KEY (underlay_id) REFERENCES map_underlays (underlay_id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 ```
+
+The v3 tables are created by the same `CREATE TABLE IF NOT EXISTS` run as the v1 tables (`db.js` `ensureSchema`, whose `TABLES` list now names all 16 tables, so an existing v2 database gains the nine new tables on the first v3 boot). No statement alters, drops or rewrites an existing table, and none uses stored procedures, triggers, events, spatial types or JSON column defaults, so the file runs unchanged on MySQL 8.4 and TiDB v7.5+.
 
 ### 3.1 Column semantics that matter to the engine
 
@@ -317,7 +463,7 @@ CREATE TABLE IF NOT EXISTS rescue_alerts (
 | `nodes.is_accessible` | 0 = step-free users must not start, pass or end here (e.g., `2F_ARYABHATA_HALL`, reached only over the 3 passage steps) |
 | `nodes.is_exit` | Final exit to open air (evacuation target) |
 | `nodes.is_refuge` | Fire-rated area of rescue assistance (`NO_SAFE_ROUTE` target) |
-| `nodes.is_qr_anchor` | A plaque exists. `?qr=` accepted only for these |
+| `nodes.is_qr_anchor` | A default plaque exists (§5.7). `?qr=` is accepted for these and for refuge nodes (`is_refuge = 1`), which may carry an optional SOS plaque (`04` §8.2) |
 | `edges.is_accessible` | 0 for `STAIRS` and `STEPS`. 1 otherwise |
 | `edges.rise_m` | Signed level change in metres from `from_node` to `to_node` **within a floor** (`STEPS`, `RAMP`). Used for "up/down" wording and riser count (`04` §6.11). 0 for every other type. Dataset 2.0.0: 0 on every edge, including both `STEPS` edges, because `Adm-2Flr.pdf` prints no levels; the router then words them without direction or count (`04` §6.11, Gate A1) |
 | `edges.waypoints` | Intermediate plan points `[[x,y],…]` for same-floor rendering and length. `[]` for straight or vertical edges |
@@ -353,6 +499,30 @@ VALUES (:reference, :client_ref, :b, :node, :floor, :x, :y, :source, :people, :n
 -- on ER_DUP_ENTRY for client_ref: SELECT … WHERE client_ref = :client_ref and return it (200, not 201)
 ```
 
+### 3.3 Platform queries (`services/platform-store.js`, MySQL mode)
+
+Every v3 statement goes through `conn.execute(sql, params)` with positional `?` placeholders. Every statement's text is fixed once at module load (`STMT`, frozen, built only from the constant specification `PLATFORM_TABLES`); no request value ever becomes part of SQL text, and every value is a bound parameter. The v1 queries above keep their named-placeholder `conn.query` form.
+
+```sql
+-- load one table at boot and on every snapshot refresh (5 min); inactive rows are filtered in memory
+SELECT staff_id, building_id, node_code, full_name, … FROM staff_assignments;
+-- create
+INSERT INTO safety_assets (asset_id, building_id, floor_code, asset_type, x, y, label_en, label_kn, survey_status, note, is_active, updated_by)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+-- update: one fixed statement per table writes every writable column from the merged row
+UPDATE safety_assets SET building_id = ?, floor_code = ?, asset_type = ?, x = ?, y = ?, label_en = ?, label_kn = ?, survey_status = ?,
+  note = ?, is_active = ?, updated_by = ? WHERE asset_id = ?;
+-- delete: soft for staff, timetable, announcements and safety assets; hard for overrides
+UPDATE timetable_entries SET is_active = 0, updated_by = ? WHERE entry_id = ?;
+DELETE FROM room_overrides WHERE building_id = ? AND node_code = ?;
+-- seed rows (§11.3): insert once by fixed id; a soft-deleted seed row is never re-inserted
+INSERT IGNORE INTO safety_assets (asset_id, …) VALUES (?, …);
+-- underlay chunks
+INSERT INTO map_underlay_chunks (underlay_id, chunk_index, data_b64) VALUES (?, ?, ?)
+  ON DUPLICATE KEY UPDATE data_b64 = ?;                                  -- the value is bound twice; no VALUES()
+SELECT chunk_index, data_b64 FROM map_underlay_chunks WHERE underlay_id = ? ORDER BY chunk_index;
+```
+
 ## 4. Seeding strategy
 
 - **Source of truth:** `data/campus-graph.json` (§8).
@@ -376,7 +546,10 @@ FROM nodes a JOIN nodes b ON a.code = '2F_CORR_AD1_PASS' AND b.code = '2F_PASSAG
 - **Auto-seed at boot** (`DB_AUTO_SEED=true`, default): `db.js` runs the same logic in code for each building of the dataset when `nodes` has no rows for it, or when the topology stored in the database has a different `graph_version` from the dataset (`02` §11). A fresh TiDB instance therefore works on first deploy, and a dataset change reaches the database with the next deploy, without manual SQL (`08` §3.5).
 - **Reseed details.** The transaction first locks the building row (`SELECT … FOR UPDATE`), so instances that boot together reseed one after another, and the second finds nothing to do. The `buildings` upsert sets `state_version = state_version + 1`, so polling clients notice the change. When `db.js` reseeds, it carries each feed's live values (`people_count`, `crowd_density`, `source`) over by `feed_code`. Active hazards are kept; one whose element code no longer exists has no effect on routing and stays listed until it is cleared.
 
-## 5. Navigation graph manifest — Administrative Block, Computer Science Department (Adm-2Flr.pdf, dataset 2.0.0)
+- **Platform rows are never touched by the dataset seed.** `ensureSeed` deletes and reinserts only `floors`, `cctv_feeds`, `nodes` and `edges` of a dataset building. Staff, room overrides, timetables, announcements, safety assets, KB overrides, Studio graphs and underlays live in the v3 tables (§3), keyed by node **code**, so a reseed, a restart or a new `graph_version` leaves them in place. A row whose `node_code` no longer exists in the served graph is kept in the table and reported by the admin page as "orphaned" (it is not served to the navigator).
+- **Published Studio graphs are merged at read time** (§11.2): the seed never writes them into `nodes`/`edges`, and a reseed can never overwrite them.
+
+## 5. Navigation graph manifest — Administrative Block, Computer Science Department (Adm-2Flr.pdf, dataset 3.0.0)
 
 ### 5.0 Source drawing and extraction
 
@@ -431,7 +604,7 @@ The library's CAD area includes the UPS bay, which has no wall on its library si
 | Physical segments (rows in `edges`) | **86** → **172 directed arcs** in the router |
 | Segment types | CORRIDOR 37 · DOORWAY 31 · STEPS 2 · STAIRS 10 · LIFT 2 · OUTDOOR 4 |
 | Node types | CORRIDOR 33 · OFFICE 14 · STAIRS 10 · CLASSROOM 7 · AMENITY 6 · EXIT 5 · LIFT 3 · HALL 2 · REFUGE 1 · LIBRARY 1 · ENTRANCE 1 |
-| QR anchors | **33** (2F = 21, 1F = 6, G = 6) |
+| QR anchors | **5** (G = 1: `G_ENTRANCE`; 2F = 4; 1F = 0, a placeholder level — §5.7). Dataset 2.0.0 had 33 |
 | Exits | 6: `G_ENTRANCE` (accessible) and one discharge per staircase: `G_EXIT_STAIRS_LIB`, `G_EXIT_STAIRS_N`, `G_EXIT_STAIRS_C`, `G_EXIT_STAIRS_A2D`, `G_EXIT_STAIRS_E` (not flagged accessible: ground conditions unknown) |
 | Refuges | 1: `2F_WAIT_POINT` — Designated Wait Point in Corr-Ad1 beside the Central Staircase, **pending safety officer sign-off (Gate A4)** |
 | Vertical cores | 5 staircases (Library, North, Central, A2d south-west, East) + 1 lift, stacked 1-to-1 on `1F` and `G` |
@@ -453,46 +626,46 @@ Coordinates are plan units (§1.1). `Acc` = `is_accessible`, `QR` = `is_qr_ancho
 
 | # | Code | Floor | Type | Name (EN) | Name (KN) | Room | x | y | Exit | Acc | Refuge | QR | Transit |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 1 | `2F_CORR_AD2_W` | 2F | CORRIDOR | Corridor Corr-Ad2 – west end | ಕಾರಿಡಾರ್ Corr-Ad2 – ಪಶ್ಚಿಮ ತುದಿ | – | 216.3 | 460.9 | – | ✔ | – | ✔ | ✔ |
-| 2 | `2F_CORR_AD4_JN` | 2F | CORRIDOR | Corridor Corr-Ad2 – Corr-Ad4 junction | ಕಾರಿಡಾರ್ Corr-Ad2 – Corr-Ad4 ಸಂಧಿ | – | 239.2 | 460.9 | – | ✔ | – | ✔ | ✔ |
+| 1 | `2F_CORR_AD2_W` | 2F | CORRIDOR | Corridor Corr-Ad2 – west end | ಕಾರಿಡಾರ್ Corr-Ad2 – ಪಶ್ಚಿಮ ತುದಿ | – | 216.3 | 460.9 | – | ✔ | – | – | ✔ |
+| 2 | `2F_CORR_AD4_JN` | 2F | CORRIDOR | Corridor Corr-Ad2 – Corr-Ad4 junction | ಕಾರಿಡಾರ್ Corr-Ad2 – Corr-Ad4 ಸಂಧಿ | – | 239.2 | 460.9 | – | ✔ | – | – | ✔ |
 | 3 | `2F_CORR_AD2_A246` | 2F | CORRIDOR | Corridor Corr-Ad2 – by Staff A246 | ಕಾರಿಡಾರ್ Corr-Ad2 – A246 ಬಳಿ | – | 262 | 460.9 | – | ✔ | – | – | ✔ |
 | 4 | `2F_CORR_AD2_A240` | 2F | CORRIDOR | Corridor Corr-Ad2 – by Staff A240 | ಕಾರಿಡಾರ್ Corr-Ad2 – A240 ಬಳಿ | – | 294.8 | 460.9 | – | ✔ | – | – | ✔ |
-| 5 | `2F_CORR_AD3_JN` | 2F | CORRIDOR | Corridor Corr-Ad2 – Corr-Ad3 junction | ಕಾರಿಡಾರ್ Corr-Ad2 – Corr-Ad3 ಸಂಧಿ | – | 370.2 | 460.9 | – | ✔ | – | ✔ | ✔ |
+| 5 | `2F_CORR_AD3_JN` | 2F | CORRIDOR | Corridor Corr-Ad2 – Corr-Ad3 junction | ಕಾರಿಡಾರ್ Corr-Ad2 – Corr-Ad3 ಸಂಧಿ | – | 370.2 | 460.9 | – | ✔ | – | – | ✔ |
 | 6 | `2F_CORR_AD2_A247` | 2F | CORRIDOR | Corridor Corr-Ad2 – by Class Room A247 & A248 | ಕಾರಿಡಾರ್ Corr-Ad2 – A247 ಬಳಿ | – | 386.6 | 460.9 | – | ✔ | – | – | ✔ |
 | 7 | `2F_CORR_AD3` | 2F | CORRIDOR | Corridor Corr-Ad3 | ಕಾರಿಡಾರ್ Corr-Ad3 | – | 370.2 | 438 | – | ✔ | – | – | ✔ |
 | 8 | `2F_CORR_AD1_LIFT` | 2F | CORRIDOR | Corridor Corr-Ad1 – Lift lobby | ಕಾರಿಡಾರ್ Corr-Ad1 – ಲಿಫ್ಟ್ ಲಾಬಿ | – | 435.8 | 460.9 | – | ✔ | – | ✔ | ✔ |
 | 9 | `2F_CORR_AD1_C1` | 2F | CORRIDOR | Corridor Corr-Ad1 – by Staff cubicle 1 | ಕಾರಿಡಾರ್ Corr-Ad1 – ಸಿಬ್ಬಂದಿ ಕ್ಯೂಬಿಕಲ್ 1 ಬಳಿ | – | 445.7 | 460.9 | – | ✔ | – | – | ✔ |
 | 10 | `2F_CORR_AD1_C2` | 2F | CORRIDOR | Corridor Corr-Ad1 – by Staff cubicle 2 | ಕಾರಿಡಾರ್ Corr-Ad1 – ಸಿಬ್ಬಂದಿ ಕ್ಯೂಬಿಕಲ್ 2 ಬಳಿ | – | 457 | 460.9 | – | ✔ | – | – | ✔ |
-| 11 | `2F_CORR_AD1_STAIR` | 2F | CORRIDOR | Corridor Corr-Ad1 – Central Staircase | ಕಾರಿಡಾರ್ Corr-Ad1 – ಕೇಂದ್ರ ಮೆಟ್ಟಿಲು | – | 468.5 | 460.9 | – | ✔ | – | ✔ | ✔ |
+| 11 | `2F_CORR_AD1_STAIR` | 2F | CORRIDOR | Corridor Corr-Ad1 – Central Staircase | ಕಾರಿಡಾರ್ Corr-Ad1 – ಕೇಂದ್ರ ಮೆಟ್ಟಿಲು | – | 468.5 | 460.9 | – | ✔ | – | – | ✔ |
 | 12 | `2F_CORR_AD1_WAIT` | 2F | CORRIDOR | Corridor Corr-Ad1 – by the Wait Point | ಕಾರಿಡಾರ್ Corr-Ad1 – ಕಾಯುವ ಸ್ಥಳದ ಬಳಿ | – | 501.7 | 460.9 | – | ✔ | – | – | ✔ |
 | 13 | `2F_CORR_AD1_C3` | 2F | CORRIDOR | Corridor Corr-Ad1 – by Staff cubicle 3 | ಕಾರಿಡಾರ್ Corr-Ad1 – ಸಿಬ್ಬಂದಿ ಕ್ಯೂಬಿಕಲ್ 3 ಬಳಿ | – | 511.2 | 460.9 | – | ✔ | – | – | ✔ |
 | 14 | `2F_CORR_AD1_C4` | 2F | CORRIDOR | Corridor Corr-Ad1 – by Staff cubicle 4 | ಕಾರಿಡಾರ್ Corr-Ad1 – ಸಿಬ್ಬಂದಿ ಕ್ಯೂಬಿಕಲ್ 4 ಬಳಿ | – | 522.7 | 460.9 | – | ✔ | – | – | ✔ |
 | 15 | `2F_CORR_AD1_PASS` | 2F | CORRIDOR | Corridor Corr-Ad1 – Passage steps | ಕಾರಿಡಾರ್ Corr-Ad1 – ಪ್ಯಾಸೇಜ್ ಮೆಟ್ಟಿಲುಗಳು | – | 534.1 | 460.9 | – | ✔ | – | ✔ | ✔ |
 | 16 | `2F_CORR_AD1_C5` | 2F | CORRIDOR | Corridor Corr-Ad1 – by Staff cubicle 5 | ಕಾರಿಡಾರ್ Corr-Ad1 – ಸಿಬ್ಬಂದಿ ಕ್ಯೂಬಿಕಲ್ 5 ಬಳಿ | – | 555.4 | 460.9 | – | ✔ | – | – | ✔ |
-| 17 | `2F_CORR_HOD_E` | 2F | CORRIDOR | Corridor – by the east H.O.D suite | ಕಾರಿಡಾರ್ – ಪೂರ್ವ ವಿಭಾಗ ಮುಖ್ಯಸ್ಥರ ಕೊಠಡಿಗಳ ಬಳಿ | – | 632.4 | 460.9 | – | ✔ | – | ✔ | ✔ |
+| 17 | `2F_CORR_HOD_E` | 2F | CORRIDOR | Corridor – by the east H.O.D suite | ಕಾರಿಡಾರ್ – ಪೂರ್ವ ವಿಭಾಗ ಮುಖ್ಯಸ್ಥರ ಕೊಠಡಿಗಳ ಬಳಿ | – | 632.4 | 460.9 | – | ✔ | – | – | ✔ |
 | 18 | `2F_HOD_E_PASS` | 2F | CORRIDOR | Passage – east H.O.D suite | ಪ್ಯಾಸೇಜ್ – ಪೂರ್ವ ವಿಭಾಗ ಮುಖ್ಯಸ್ಥರ ಕೊಠಡಿಗಳು | – | 632.4 | 438 | – | ✔ | – | – | ✔ |
-| 19 | `2F_CORR_AD4_A241` | 2F | CORRIDOR | Corridor Corr-Ad4 – by Class Room A241 | ಕಾರಿಡಾರ್ Corr-Ad4 – A241 ಬಳಿ | – | 239.2 | 526.1 | – | ✔ | – | ✔ | ✔ |
+| 19 | `2F_CORR_AD4_A241` | 2F | CORRIDOR | Corridor Corr-Ad4 – by Class Room A241 | ಕಾರಿಡಾರ್ Corr-Ad4 – A241 ಬಳಿ | – | 239.2 | 526.1 | – | ✔ | – | – | ✔ |
 | 20 | `2F_CORR_AD5_E` | 2F | CORRIDOR | Corridor Corr-Ad5 – east | ಕಾರಿಡಾರ್ Corr-Ad5 – ಪೂರ್ವ | – | 239.2 | 608.3 | – | ✔ | – | ✔ | ✔ |
 | 21 | `2F_CORR_AD5_W` | 2F | CORRIDOR | Corridor Corr-Ad5 – west | ಕಾರಿಡಾರ್ Corr-Ad5 – ಪಶ್ಚಿಮ | – | 180.1 | 608.3 | – | ✔ | – | – | ✔ |
-| 22 | `2F_PASSAGE_SW_N` | 2F | CORRIDOR | Passage – north end (Store A242, A243) | ಪ್ಯಾಸೇಜ್ – ಉತ್ತರ ತುದಿ | – | 180.1 | 657.5 | – | ✔ | – | ✔ | ✔ |
+| 22 | `2F_PASSAGE_SW_N` | 2F | CORRIDOR | Passage – north end (Store A242, A243) | ಪ್ಯಾಸೇಜ್ – ಉತ್ತರ ತುದಿ | – | 180.1 | 657.5 | – | ✔ | – | – | ✔ |
 | 23 | `2F_PASSAGE_SW_S` | 2F | CORRIDOR | Passage – south end (A244) | ಪ್ಯಾಸೇಜ್ – ದಕ್ಷಿಣ ತುದಿ | – | 180.1 | 761.1 | – | ✔ | – | – | ✔ |
 | 24 | `2F_PASSAGE_N_S` | 2F | CORRIDOR | 10'0" Wide Passage Corr-EXT. – south | ಪ್ಯಾಸೇಜ್ Corr-EXT. – ದಕ್ಷಿಣ | – | 534.1 | 393.8 | – | – | – | – | ✔ |
-| 25 | `2F_PASSAGE_N_N` | 2F | CORRIDOR | 10'0" Wide Passage Corr-EXT. – Aryabhata foyer | ಪ್ಯಾಸೇಜ್ Corr-EXT. – ಆರ್ಯಭಟ ಮುಂಭಾಗ | – | 534.1 | 227 | – | – | – | ✔ | ✔ |
+| 25 | `2F_PASSAGE_N_N` | 2F | CORRIDOR | 10'0" Wide Passage Corr-EXT. – Aryabhata foyer | ಪ್ಯಾಸೇಜ್ Corr-EXT. – ಆರ್ಯಭಟ ಮುಂಭಾಗ | – | 534.1 | 227 | – | – | – | – | ✔ |
 | 26 | `2F_CORR_E_STAFF` | 2F | CORRIDOR | East Corridor – by Staff room | ಪೂರ್ವ ಕಾರಿಡಾರ್ – ಸಿಬ್ಬಂದಿ ಕೊಠಡಿ ಬಳಿ | – | 720.1 | 460.9 | – | – | – | – | ✔ |
 | 27 | `2F_CORR_E_CR` | 2F | CORRIDOR | East Corridor – by Class Room | ಪೂರ್ವ ಕಾರಿಡಾರ್ – ತರಗತಿ ಕೊಠಡಿ ಬಳಿ | – | 763.5 | 460.9 | – | – | – | – | ✔ |
-| 28 | `2F_CORR_E_WC` | 2F | CORRIDOR | East Corridor – toilets | ಪೂರ್ವ ಕಾರಿಡಾರ್ – ಶೌಚಾಲಯಗಳು | – | 796.3 | 460.9 | – | – | – | ✔ | ✔ |
-| 29 | `2F_CORR_E_STAIR` | 2F | CORRIDOR | East Corridor – East Staircase | ಪೂರ್ವ ಕಾರಿಡಾರ್ – ಪೂರ್ವ ಮೆಟ್ಟಿಲು | – | 861.7 | 460.9 | – | – | – | – | ✔ |
-| 30 | `2F_CORR_E_END` | 2F | CORRIDOR | East Corridor – Drawing Hall | ಪೂರ್ವ ಕಾರಿಡಾರ್ – ಡ್ರಾಯಿಂಗ್ ಹಾಲ್ | – | 894.6 | 460.9 | – | – | – | ✔ | ✔ |
+| 28 | `2F_CORR_E_WC` | 2F | CORRIDOR | East Corridor – toilets | ಪೂರ್ವ ಕಾರಿಡಾರ್ – ಶೌಚಾಲಯಗಳು | – | 796.3 | 460.9 | – | – | – | – | ✔ |
+| 29 | `2F_CORR_E_STAIR` | 2F | CORRIDOR | East Corridor – East Staircase | ಪೂರ್ವ ಕಾರಿಡಾರ್ – ಪೂರ್ವ ಮೆಟ್ಟಿಲು | – | 861.7 | 460.9 | – | – | – | ✔ | ✔ |
+| 30 | `2F_CORR_E_END` | 2F | CORRIDOR | East Corridor – Drawing Hall | ಪೂರ್ವ ಕಾರಿಡಾರ್ – ಡ್ರಾಯಿಂಗ್ ಹಾಲ್ | – | 894.6 | 460.9 | – | – | – | – | ✔ |
 | 31 | `2F_CORR_EXT2_W` | 2F | CORRIDOR | Corridor Corr-EXT.2 – west (IGNOU) | ಕಾರಿಡಾರ್ Corr-EXT.2 – ಪಶ್ಚಿಮ | – | 370.2 | 198.6 | – | – | – | – | ✔ |
-| 32 | `2F_CORR_EXT2_STAIR` | 2F | CORRIDOR | Corridor Corr-EXT.2 – North Staircase | ಕಾರಿಡಾರ್ Corr-EXT.2 – ಉತ್ತರ ಮೆಟ್ಟಿಲು | – | 403 | 198.6 | – | – | – | ✔ | ✔ |
+| 32 | `2F_CORR_EXT2_STAIR` | 2F | CORRIDOR | Corridor Corr-EXT.2 – North Staircase | ಕಾರಿಡಾರ್ Corr-EXT.2 – ಉತ್ತರ ಮೆಟ್ಟಿಲು | – | 403 | 198.6 | – | – | – | – | ✔ |
 | 33 | `2F_CORR_EXT2_E` | 2F | CORRIDOR | Corridor Corr-EXT.2 – east | ಕಾರಿಡಾರ್ Corr-EXT.2 – ಪೂರ್ವ | – | 468.5 | 198.6 | – | – | – | – | ✔ |
-| 34 | `2F_LIFT` | 2F | LIFT | Lift | ಲಿಫ್ಟ್ | – | 435.8 | 398.3 | – | ✔ | – | ✔ | ✔ |
-| 35 | `2F_STAIRS_C` | 2F | STAIRS | Central Staircase (by the Lift) | ಕೇಂದ್ರ ಮೆಟ್ಟಿಲು (ಲಿಫ್ಟ್ ಪಕ್ಕ) | – | 468.5 | 394.9 | – | ✔ | – | ✔ | ✔ |
-| 36 | `2F_STAIRS_A2D` | 2F | STAIRS | Staircase A2d (south-west) | ಮೆಟ್ಟಿಲು A2d (ನೈಋತ್ಯ) | – | 108.8 | 608.3 | – | ✔ | – | ✔ | ✔ |
-| 37 | `2F_STAIRS_E` | 2F | STAIRS | East Staircase | ಪೂರ್ವ ಮೆಟ್ಟಿಲು | – | 861.7 | 411.7 | – | – | – | ✔ | ✔ |
-| 38 | `2F_STAIRS_N` | 2F | STAIRS | North Staircase | ಉತ್ತರ ಮೆಟ್ಟಿಲು | – | 403 | 235.3 | – | – | – | ✔ | ✔ |
-| 39 | `2F_STAIRS_LIB` | 2F | STAIRS | Library Staircase (far west) | ಗ್ರಂಥಾಲಯ ಮೆಟ್ಟಿಲು (ಪಶ್ಚಿಮ) | – | 49.8 | 198.6 | – | – | – | ✔ | ✔ |
-| 40 | `2F_WAIT_POINT` | 2F | REFUGE | Designated Wait Point – Corr-Ad1 (pending Gate A4 sign-off) | ನಿಗದಿತ ಕಾಯುವ ಸ್ಥಳ – Corr-Ad1 (ಗೇಟ್ A4 ಅನುಮೋದನೆ ಬಾಕಿ) | – | 501.7 | 427.1 | – | ✔ | ✔ | ✔ | – |
+| 34 | `2F_LIFT` | 2F | LIFT | Lift | ಲಿಫ್ಟ್ | – | 435.8 | 398.3 | – | ✔ | – | – | ✔ |
+| 35 | `2F_STAIRS_C` | 2F | STAIRS | Central Staircase (by the Lift) | ಕೇಂದ್ರ ಮೆಟ್ಟಿಲು (ಲಿಫ್ಟ್ ಪಕ್ಕ) | – | 468.5 | 394.9 | – | ✔ | – | – | ✔ |
+| 36 | `2F_STAIRS_A2D` | 2F | STAIRS | Staircase A2d (south-west) | ಮೆಟ್ಟಿಲು A2d (ನೈಋತ್ಯ) | – | 108.8 | 608.3 | – | ✔ | – | – | ✔ |
+| 37 | `2F_STAIRS_E` | 2F | STAIRS | East Staircase | ಪೂರ್ವ ಮೆಟ್ಟಿಲು | – | 861.7 | 411.7 | – | – | – | – | ✔ |
+| 38 | `2F_STAIRS_N` | 2F | STAIRS | North Staircase | ಉತ್ತರ ಮೆಟ್ಟಿಲು | – | 403 | 235.3 | – | – | – | – | ✔ |
+| 39 | `2F_STAIRS_LIB` | 2F | STAIRS | Library Staircase (far west) | ಗ್ರಂಥಾಲಯ ಮೆಟ್ಟಿಲು (ಪಶ್ಚಿಮ) | – | 49.8 | 198.6 | – | – | – | – | ✔ |
+| 40 | `2F_WAIT_POINT` | 2F | REFUGE | Designated Wait Point – Corr-Ad1 (pending Gate A4 sign-off) | ನಿಗದಿತ ಕಾಯುವ ಸ್ಥಳ – Corr-Ad1 (ಗೇಟ್ A4 ಅನುಮೋದನೆ ಬಾಕಿ) | – | 501.7 | 427.1 | – | ✔ | ✔ | – | – |
 | 41 | `2F_CENTRAL_LIBRARY` | 2F | LIBRARY | Central Library Books Section | ಕೇಂದ್ರ ಗ್ರಂಥಾಲಯ – ಪುಸ್ತಕ ವಿಭಾಗ | – | 85 | 198.6 | – | – | – | – | – |
 | 42 | `2F_IGNOU` | 2F | OFFICE | IGNOU | ಇಗ್ನೋ (IGNOU) | – | 347.4 | 161.1 | – | – | – | – | – |
 | 43 | `2F_WC_N_GENTS` | 2F | AMENITY | Gents Toilet – North wing | ಪುರುಷರ ಶೌಚಾಲಯ – ಉತ್ತರ ವಿಭಾಗ | – | 407.6 | 140.3 | – | – | – | – | – |
@@ -523,17 +696,17 @@ Coordinates are plan units (§1.1). `Acc` = `is_accessible`, `QR` = `is_qr_ancho
 | 68 | `2F_CLASSROOM_A243` | 2F | CLASSROOM | Class Room A243 | ತರಗತಿ ಕೊಠಡಿ A243 | A243 | 165.2 | 695 | – | ✔ | – | – | – |
 | 69 | `2F_CLASSROOM_A245` | 2F | CLASSROOM | Class Room A245 | ತರಗತಿ ಕೊಠಡಿ A245 | A245 | 239.2 | 662.3 | – | ✔ | – | – | – |
 | 70 | `2F_CLASSROOM_A244` | 2F | CLASSROOM | Class Room A244 | ತರಗತಿ ಕೊಠಡಿ A244 | A244 | 180.1 | 793.3 | – | ✔ | – | – | – |
-| 71 | `1F_STAIRS_LIB` | 1F | STAIRS | Library Staircase – First Floor landing | ಗ್ರಂಥಾಲಯ ಮೆಟ್ಟಿಲು – ಮೊದಲ ಮಹಡಿ ತಂಗುದಾಣ | – | 49.8 | 198.6 | – | – | – | ✔ | ✔ |
-| 72 | `1F_STAIRS_N` | 1F | STAIRS | North Staircase – First Floor landing | ಉತ್ತರ ಮೆಟ್ಟಿಲು – ಮೊದಲ ಮಹಡಿ ತಂಗುದಾಣ | – | 403 | 235.3 | – | – | – | ✔ | ✔ |
-| 73 | `1F_STAIRS_C` | 1F | STAIRS | Central Staircase – First Floor landing | ಕೇಂದ್ರ ಮೆಟ್ಟಿಲು – ಮೊದಲ ಮಹಡಿ ತಂಗುದಾಣ | – | 468.5 | 394.9 | – | – | – | ✔ | ✔ |
-| 74 | `1F_STAIRS_A2D` | 1F | STAIRS | Staircase A2d – First Floor landing | ಮೆಟ್ಟಿಲು A2d – ಮೊದಲ ಮಹಡಿ ತಂಗುದಾಣ | – | 108.8 | 608.3 | – | – | – | ✔ | ✔ |
-| 75 | `1F_STAIRS_E` | 1F | STAIRS | East Staircase – First Floor landing | ಪೂರ್ವ ಮೆಟ್ಟಿಲು – ಮೊದಲ ಮಹಡಿ ತಂಗುದಾಣ | – | 861.7 | 411.7 | – | – | – | ✔ | ✔ |
-| 76 | `1F_LIFT` | 1F | LIFT | Lift – First Floor | ಲಿಫ್ಟ್ – ಮೊದಲ ಮಹಡಿ | – | 435.8 | 398.3 | – | ✔ | – | ✔ | ✔ |
-| 77 | `G_EXIT_STAIRS_LIB` | G | EXIT | Library Staircase (ground exit) | ಗ್ರಂಥಾಲಯ ಮೆಟ್ಟಿಲು (ನೆಲ ಮಹಡಿ ನಿರ್ಗಮನ) | – | 49.8 | 198.6 | ✔ | – | – | ✔ | ✔ ¹ |
-| 78 | `G_EXIT_STAIRS_N` | G | EXIT | North Staircase (ground exit) | ಉತ್ತರ ಮೆಟ್ಟಿಲು (ನೆಲ ಮಹಡಿ ನಿರ್ಗಮನ) | – | 403 | 235.3 | ✔ | – | – | ✔ | ✔ ¹ |
-| 79 | `G_EXIT_STAIRS_C` | G | EXIT | Central Staircase (ground exit) | ಕೇಂದ್ರ ಮೆಟ್ಟಿಲು (ನೆಲ ಮಹಡಿ ನಿರ್ಗಮನ) | – | 468.5 | 394.9 | ✔ | – | – | ✔ | ✔ ¹ |
-| 80 | `G_EXIT_STAIRS_A2D` | G | EXIT | Staircase A2d (ground exit) | ಮೆಟ್ಟಿಲು A2d (ನೆಲ ಮಹಡಿ ನಿರ್ಗಮನ) | – | 108.8 | 608.3 | ✔ | – | – | ✔ | ✔ ¹ |
-| 81 | `G_EXIT_STAIRS_E` | G | EXIT | East Staircase (ground exit) | ಪೂರ್ವ ಮೆಟ್ಟಿಲು (ನೆಲ ಮಹಡಿ ನಿರ್ಗಮನ) | – | 861.7 | 411.7 | ✔ | – | – | ✔ | ✔ ¹ |
+| 71 | `1F_STAIRS_LIB` | 1F | STAIRS | Library Staircase – First Floor landing | ಗ್ರಂಥಾಲಯ ಮೆಟ್ಟಿಲು – ಮೊದಲ ಮಹಡಿ ತಂಗುದಾಣ | – | 49.8 | 198.6 | – | – | – | – | ✔ |
+| 72 | `1F_STAIRS_N` | 1F | STAIRS | North Staircase – First Floor landing | ಉತ್ತರ ಮೆಟ್ಟಿಲು – ಮೊದಲ ಮಹಡಿ ತಂಗುದಾಣ | – | 403 | 235.3 | – | – | – | – | ✔ |
+| 73 | `1F_STAIRS_C` | 1F | STAIRS | Central Staircase – First Floor landing | ಕೇಂದ್ರ ಮೆಟ್ಟಿಲು – ಮೊದಲ ಮಹಡಿ ತಂಗುದಾಣ | – | 468.5 | 394.9 | – | – | – | – | ✔ |
+| 74 | `1F_STAIRS_A2D` | 1F | STAIRS | Staircase A2d – First Floor landing | ಮೆಟ್ಟಿಲು A2d – ಮೊದಲ ಮಹಡಿ ತಂಗುದಾಣ | – | 108.8 | 608.3 | – | – | – | – | ✔ |
+| 75 | `1F_STAIRS_E` | 1F | STAIRS | East Staircase – First Floor landing | ಪೂರ್ವ ಮೆಟ್ಟಿಲು – ಮೊದಲ ಮಹಡಿ ತಂಗುದಾಣ | – | 861.7 | 411.7 | – | – | – | – | ✔ |
+| 76 | `1F_LIFT` | 1F | LIFT | Lift – First Floor | ಲಿಫ್ಟ್ – ಮೊದಲ ಮಹಡಿ | – | 435.8 | 398.3 | – | ✔ | – | – | ✔ |
+| 77 | `G_EXIT_STAIRS_LIB` | G | EXIT | Library Staircase (ground exit) | ಗ್ರಂಥಾಲಯ ಮೆಟ್ಟಿಲು (ನೆಲ ಮಹಡಿ ನಿರ್ಗಮನ) | – | 49.8 | 198.6 | ✔ | – | – | – | ✔ ¹ |
+| 78 | `G_EXIT_STAIRS_N` | G | EXIT | North Staircase (ground exit) | ಉತ್ತರ ಮೆಟ್ಟಿಲು (ನೆಲ ಮಹಡಿ ನಿರ್ಗಮನ) | – | 403 | 235.3 | ✔ | – | – | – | ✔ ¹ |
+| 79 | `G_EXIT_STAIRS_C` | G | EXIT | Central Staircase (ground exit) | ಕೇಂದ್ರ ಮೆಟ್ಟಿಲು (ನೆಲ ಮಹಡಿ ನಿರ್ಗಮನ) | – | 468.5 | 394.9 | ✔ | – | – | – | ✔ ¹ |
+| 80 | `G_EXIT_STAIRS_A2D` | G | EXIT | Staircase A2d (ground exit) | ಮೆಟ್ಟಿಲು A2d (ನೆಲ ಮಹಡಿ ನಿರ್ಗಮನ) | – | 108.8 | 608.3 | ✔ | – | – | – | ✔ ¹ |
+| 81 | `G_EXIT_STAIRS_E` | G | EXIT | East Staircase (ground exit) | ಪೂರ್ವ ಮೆಟ್ಟಿಲು (ನೆಲ ಮಹಡಿ ನಿರ್ಗಮನ) | – | 861.7 | 411.7 | ✔ | – | – | – | ✔ ¹ |
 | 82 | `G_LIFT` | G | LIFT | Lift – Ground Floor | ಲಿಫ್ಟ್ – ನೆಲ ಮಹಡಿ | – | 435.8 | 398.3 | – | ✔ | – | – | ✔ |
 | 83 | `G_ENTRANCE` | G | ENTRANCE | Ground Entrance – Lift Lobby | ನೆಲ ಮಹಡಿ ಪ್ರವೇಶ – ಲಿಫ್ಟ್ ಲಾಬಿ | – | 452.1 | 432.3 | ✔ | ✔ | – | ✔ | ✔ ¹ |
 
@@ -726,45 +899,23 @@ G:   EXIT_STAIRS_LIB ┐  EXIT_STAIRS_N ┐  EXIT_STAIRS_C ──E82── ENTRA
                      └────────────────┴──────── OUTDOOR E83–E86 to ENTRANCE ───────┴──────────────────┘
 ```
 
-### 5.7 QR anchor registry (33 plaques)
+### 5.7 QR anchor registry (5 default plaques)
 
-Plaque centre **1.30 m** above finished floor, so it can be scanned standing or seated (lift call plaques 1.20 m). Plaques are never mounted on doors. The plaques page builds its list, floor filters and counts from `GET /api/graph` (every node with `is_qr_anchor = 1`); `qr-plaques.js` keeps only the mounting notes below as `PlaqueRegistry`, and `tests/client-logic.test.js` checks that the registry and the dataset list the same anchors.
+Dataset 3.0.0 keeps exactly **five** `is_qr_anchor = 1` nodes on `CSE_BLOCK`. Fewer, better-placed plaques are cheaper to install and audit, and every one of them sits at a decision point a first-time visitor actually reaches. The other 28 nodes that were anchors in dataset 2.0.0 are `is_qr_anchor = 0`; their codes are unchanged. No 2.0.0 plaque was installed (RC-5 was still open); a 2.0.0 test print for one of those nodes now shows "That location code isn't recognised" and the location picker (`04` §8.2), so test prints must be regenerated from 3.0.0. The placeholder `1F` has no anchor (V12 exempts placeholder floors, §7).
 
-| # | Code | Floor | Plaque title | Mounting position (from `Adm-2Flr.pdf`; confirm on site) |
-|---|---|---|---|---|
-| 1 | `2F_CORR_AD2_W` | 2F | Corridor Corr-Ad2 – west end | West end wall of Corr-Ad2 (the windowed end wall), facing east down the corridor, beside the Ladies Toilet door |
-| 2 | `2F_CORR_AD4_JN` | 2F | Corridor Corr-Ad2 – Corr-Ad4 junction | South wall of the corridor at the mouth of Corr-Ad4, between Corr-Ad4 and the Staff A246 door |
-| 3 | `2F_CORR_AD3_JN` | 2F | Corridor Corr-Ad2 – Corr-Ad3 junction | North wall of the corridor at the mouth of Corr-Ad3, facing the Class Room A247 & A248 doors |
-| 4 | `2F_CORR_AD1_LIFT` | 2F | Corridor Corr-Ad1 – Lift lobby | Corr-Ad1 front wall of Staff A238, west of the lift door, facing the lobby |
-| 5 | `2F_CORR_AD1_STAIR` | 2F | Corridor Corr-Ad1 – Central Staircase | Corr-Ad1, on the stair-core wall east of the Central Staircase opening |
-| 6 | `2F_CORR_AD1_PASS` | 2F | Corridor Corr-Ad1 – Passage steps | Corr-Ad1 courtyard wall, west of the foot of the passage steps |
-| 7 | `2F_CORR_HOD_E` | 2F | Corridor – by the east H.O.D suite | Corridor north wall, west of the passage into the east H.O.D suite |
-| 8 | `2F_CORR_AD4_A241` | 2F | Corridor Corr-Ad4 – by Class Room A241 | Corr-Ad4 east wall (Staff A246 side), opposite the Class Room A241 D4 door |
-| 9 | `2F_CORR_AD5_E` | 2F | Corridor Corr-Ad5 – east | Corr-Ad5 east end wall between its two W2 windows, facing west |
-| 10 | `2F_PASSAGE_SW_N` | 2F | Passage – north end (Store A242, A243) | North wall of the passage lobby, facing south between the Store A242 and Class Room A243 doors |
-| 11 | `2F_PASSAGE_N_N` | 2F | 10'0" Wide Passage Corr-EXT. – Aryabhata foyer | West wall of Passage Corr-EXT., beside the Aryabhata Seminar Hall door |
-| 12 | `2F_CORR_E_WC` | 2F | East Corridor – toilets | East wall of the east-wing Staff room, facing the G.TOILET door |
-| 13 | `2F_CORR_E_END` | 2F | East Corridor – Drawing Hall | East corridor end, on the wall beside the Drawing Hall D4 door |
-| 14 | `2F_CORR_EXT2_STAIR` | 2F | Corridor Corr-EXT.2 – North Staircase | Corr-EXT.2, on the toilet screen wall facing the North Staircase opening |
-| 15 | `2F_LIFT` | 2F | Lift | Beside the 2F lift call button (centre 1.20 m) |
-| 16 | `2F_STAIRS_C` | 2F | Central Staircase (by the Lift) | Central Staircase 2F landing, wall beside the top riser |
-| 17 | `2F_STAIRS_A2D` | 2F | Staircase A2d (south-west) | Staircase A2d 2F landing, wall beside the top riser of the UP flight |
-| 18 | `2F_STAIRS_E` | 2F | East Staircase | East Staircase 2F landing, wall beside the top riser |
-| 19 | `2F_STAIRS_N` | 2F | North Staircase | North Staircase 2F landing, wall beside the top riser |
-| 20 | `2F_STAIRS_LIB` | 2F | Library Staircase (far west) | Library Staircase 2F landing inside the Central Library Books Section, wall beside the top riser |
-| 21 | `2F_WAIT_POINT` | 2F | Designated Wait Point – Corr-Ad1 (pending Gate A4 sign-off) | Corr-Ad1 courtyard wall inside the marked Wait Point zone. **SOS-first plaque variant** |
-| 22 | `1F_STAIRS_LIB` | 1F | Library Staircase – First Floor landing | Library Staircase 1F landing, wall beside the riser (1F CAD pending) |
-| 23 | `1F_STAIRS_N` | 1F | North Staircase – First Floor landing | North Staircase 1F landing, wall beside the riser (1F CAD pending) |
-| 24 | `1F_STAIRS_C` | 1F | Central Staircase – First Floor landing | Central Staircase 1F landing, wall beside the riser (1F CAD pending) |
-| 25 | `1F_STAIRS_A2D` | 1F | Staircase A2d – First Floor landing | Staircase A2d 1F landing, wall beside the riser (1F CAD pending) |
-| 26 | `1F_STAIRS_E` | 1F | East Staircase – First Floor landing | East Staircase 1F landing, wall beside the riser (1F CAD pending) |
-| 27 | `1F_LIFT` | 1F | Lift – First Floor | Beside the 1F lift call button, centre 1.20 m (1F CAD pending) |
-| 28 | `G_EXIT_STAIRS_LIB` | G | Library Staircase (ground exit) | Inside the ground discharge door of the Library Staircase (ground CAD pending) |
-| 29 | `G_EXIT_STAIRS_N` | G | North Staircase (ground exit) | Inside the ground discharge door of the North Staircase (ground CAD pending) |
-| 30 | `G_EXIT_STAIRS_C` | G | Central Staircase (ground exit) | Inside the ground discharge of the Central Staircase, beside the lift lobby (ground CAD pending) |
-| 31 | `G_EXIT_STAIRS_A2D` | G | Staircase A2d (ground exit) | Inside the ground discharge door of Staircase A2d (ground CAD pending) |
-| 32 | `G_EXIT_STAIRS_E` | G | East Staircase (ground exit) | Inside the ground discharge door of the East Staircase (ground CAD pending) |
-| 33 | `G_ENTRANCE` | G | Ground Entrance – Lift Lobby | Ground lift lobby, wall facing the lift doors (ground CAD pending) |
+Plaque centre **1.30 m** above finished floor, so it can be scanned standing or seated. Plaques are never mounted on doors. The plaques page builds its list, floor filters and counts from `GET /api/graph` (every node with `is_qr_anchor = 1`); `qr-plaques.js` keeps only the mounting notes below as `PlaqueRegistry`, and `tests/client-logic.test.js` checks that the registry and the dataset list the same anchors.
+
+| # | Code | Floor | Plaque title | Why this node | Mounting position (from `Adm-2Flr.pdf`; confirm on site) |
+|---|---|---|---|---|---|
+| 1 | `G_ENTRANCE` | G | Ground Entrance – Lift Lobby | Arrival point of every visitor; start of the smoke check S4 | Ground lift lobby, wall facing the lift doors (ground CAD pending) |
+| 2 | `2F_CORR_AD1_LIFT` | 2F | Corridor Corr-Ad1 – Lift lobby | Central stair/lift core junction: where the lift opens on 2F, next to the Central Staircase, Staff A238/A239/A240 | Corr-Ad1 front wall of Staff A238, west of the lift door, facing the lobby |
+| 3 | `2F_CORR_AD5_E` | 2F | Corridor Corr-Ad5 – east | South-west wing junction: between Class Room A241 (via Corr-Ad4) and A245, on the way to Staircase A2d and the passage to A242–A244 | Corr-Ad5 east end wall between its two W2 windows, facing west |
+| 4 | `2F_CORR_AD1_PASS` | 2F | Corridor Corr-Ad1 – Passage steps | North approach: foot of the 10'0" passage to the Aryabhata foyer. The Central Library and the north-west wing have **no 2F corridor link** (each is reached only by its own staircase, §5.0), so no corridor node can serve them; of the candidate hubs this one gives the lowest mean walking distance from any 2F node to its nearest anchor (25.5 m, against 26.1 m for `2F_CORR_AD2_W`) | Corr-Ad1 courtyard wall, west of the foot of the passage steps |
+| 5 | `2F_CORR_E_STAIR` | 2F | East Corridor – East Staircase | East junction: the East Staircase, the east-wing classrooms, the east H.O.D suite and the Drawing Hall approach | East corridor, on the stair-core wall beside the East Staircase opening, facing west down the corridor |
+
+**Optional SOS plaque.** `2F_WAIT_POINT` (the refuge, §5.8) is **not** a QR anchor. The plaques page offers an unchecked toggle "Include Refuge / Wait Point SOS plaque (2F_WAIT_POINT)"; when it is on, the page adds the SOS-first plaque variant for every refuge node of the selected building. `?qr=` accepts refuge codes (`04` §8.2), so that plaque opens the navigator at the Wait Point with the SOS card. Mount it on the Corr-Ad1 courtyard wall inside the marked Wait Point zone, only after Gate A4 sign-off.
+
+**Plaque URL.** `${baseUrl}/navigator.html?qr=${encodeURIComponent(code)}` (`04` §8.4). Synthetic buildings (`is_demo = true`, §10) are listed only when the page's building filter selects them, never mixed into the default `CSE_BLOCK` print set.
 
 ### 5.8 Exits, refuges and emergency semantics
 
@@ -930,7 +1081,7 @@ Run by `npm run verify:graph` and `tests/data.test.js`. **E** = error (fails CI)
 | V09 | Standard profile: graph is connected | E |
 | V10 | Accessible profile: all accessible nodes are mutually reachable | E |
 | V11 | Standard evacuation from every node (no hazards) returns `SAFE_ROUTE` | E |
-| V12 | Every floor has ≥ 1 QR anchor. Every non-ground floor has ≥ 1 refuge, **except a placeholder floor** (`plan_json.is_placeholder = true`, §6.1), which holds only stair and lift cores. A real (non-placeholder) upper floor without a refuge still fails | E |
+| V12 | Every **mapped** floor (one whose `plan_json.is_placeholder` is not `true`, §6.1) has ≥ 1 QR anchor, and every mapped non-ground floor has ≥ 1 refuge. A placeholder floor holds only stair and lift cores pending its CAD and needs neither. A mapped floor without an anchor, or a mapped upper floor without a refuge, fails (`tests/data.test.js` carries a failing fixture for each) | E |
 | V13 | Every building has ≥ 2 exits, ≥ 1 of them accessible | E |
 | V14 | `is_qr_anchor = 1` only for types ENTRANCE, EXIT, LOBBY, CORRIDOR, STAIRS, LIFT, REFUGE | E |
 | V15 | `is_transit` defaults hold (transit ⇔ type ∈ {LOBBY, CORRIDOR, STAIRS, LIFT, RAMP}) unless the node carries `"transit_override": {"value": 0\|1, "reason": "…"}` in the dataset (dataset 2.0.0: the five ground stair exits and `G_ENTRANCE`, §5.3) | E |
@@ -945,9 +1096,9 @@ Run by `npm run verify:graph` and `tests/data.test.js`. **E** = error (fails CI)
 ```json
 {
   "schema_version": "bw-dataset/1",
-  "dataset_version": "2.0.0",
+  "dataset_version": "3.0.0",
   "reference_model": true,
-  "notes": "2F sourced from Adm-2Flr.pdf CAD (vector extraction, 0.1604 m per PDF point); G/1F CAD, east-wing room numbers, step heights and safety sign-offs pending verification (Gates A1/A2/A4).",
+  "notes": "CSE_BLOCK: 2F sourced from Adm-2Flr.pdf CAD (vector extraction, 0.1604 m per PDF point); G/1F CAD, east-wing room numbers, step heights and safety sign-offs pending verification (Gates A1/A2/A4). DEMO_ACCESS_BLOCK is a synthetic universal-design model (is_demo) and describes no BIET building.",
   "constants": { "stair_equiv_m": 18.0, "lift_equiv_m": 30.0, "walk_speed_mps": 1.2, "accessible_speed_mps": 0.8 },
   "buildings": [
     {
@@ -994,3 +1145,245 @@ Presets are one-tap bundles in the hazard drawer. Each still resolves to explici
 `DRILL_ALL_2F_STAIRS` blocks the top flight of all five staircases: standard evacuation from any 2F node then returns `NO_SAFE_ROUTE` (lifts are never used in an emergency), which exercises the Wait Point and Rescue SOS path (`04` §7, `07` TC-E-06).
 
 Individual edges and nodes can also be toggled directly by tapping them on the map while the drawer is in "Edit hazards" mode (`05` §7.3.4).
+
+## 10. `DEMO_ACCESS_BLOCK` — synthetic universal-design reference model
+
+> **SYNTHETIC DEMO — Illustrates 1:12 Universal Design ramps (not BIET's real Admin Block).** Nothing in this section describes a BIET building. It exists because the real Administrative Block has **no ramp** (`CSE_BLOCK` keeps zero ramps, §5.1), yet the step-free profile, ramp gradients, the "Compare Standard vs. Step-Free" card (`05` §14.6) and the lift-exclusion rule in emergencies need a building in which they can be shown and tested.
+
+### 10.1 Flags and identity
+
+| Field | Value |
+|---|---|
+| `building_id` | `DEMO_ACCESS_BLOCK` (codes prefixed `DA_`, edges `DA_E01`…`DA_E67`, feed `DA-CAM-01`) |
+| `is_demo` | `true` — excluded from the dashboard's real counts unless it is selected (`04` §11.1), never in the default plaque set (§5.7), always shown with the demo banner |
+| `reference_model` | `true` |
+| `short_name` | Access Demo Block |
+| `demo_banner` / `demo_banner_kn` | "SYNTHETIC DEMO — Illustrates 1:12 Universal Design ramps (not BIET's real Admin Block)" / Kannada equivalent |
+| `campus` | Synthetic demo (not a BIET building) |
+| `m_per_unit` | 0.05 (viewbox 1000 × 640 units = 50 m × 32 m) |
+| Floors | `G` (0, 0.00 m), `1F` (1, 3.60 m), `2F` (2, 7.20 m); all three are mapped (`bw-plan/1`) |
+| Nodes / segments | 62 nodes, 67 segments (134 directed arcs) |
+| Node types | CORRIDOR 24 · CLASSROOM 7 · STAIRS 6 · LOBBY 4 · OFFICE 4 · AMENITY 3 · LIFT 3 · LAB 2 · EXIT 2 · RAMP 2 · REFUGE 2 · ENTRANCE 1 · HALL 1 · LIBRARY 1 |
+| Segment types | CORRIDOR 35 · DOORWAY 20 · STAIRS 4 · STEPS 3 · RAMP 3 · LIFT 2 |
+| QR anchors | 6: `DA_G_MAIN_ENT`, `DA_G_LOBBY`, `DA_1F_LOBBY`, `DA_1F_REFUGE`, `DA_2F_LOBBY`, `DA_2F_REFUGE` (every floor has one) |
+| Exits | 3: `DA_G_MAIN_ENT` (step-free by the front ramp), `DA_G_EXIT_W` (step-free, 1:15.8 discharge ramp), `DA_G_EXIT_E` (3 external steps, **not** accessible) |
+| Refuges | `DA_1F_REFUGE`, `DA_2F_REFUGE` (fire-rated refuge rooms on the lobby) |
+
+### 10.2 Level changes on the ground floor
+
+| Segment | What it is | rise_m | Horizontal run | Gradient | Risers (rise ÷ 0.15, `04` §6.11) |
+|---|---|---|---|---|---|
+| `DA_E01` | Front steps, entrance → foyer | +0.45 | 9.00 m | — (STEPS) | 3 |
+| `DA_E03` | Front ramp beside the steps | +0.45 | 6.00 m | **1:13.3** (0.075) | — |
+| `DA_E05` | Split-level steps, foyer → central lobby | +0.35 | 9.00 m | — (STEPS) | 2 |
+| `DA_E07` | Interior split-level ramp | +0.35 | 4.20 m | **1:12.0** (0.0833, the V05 limit) | — |
+| `DA_E09` | West discharge ramp, corridor → `DA_G_EXIT_W` | −0.30 | 4.75 m | **1:15.8** (0.0632) | — |
+| `DA_E10` | East external steps, corridor → `DA_G_EXIT_E` | −0.45 | 1.75 m | — (STEPS) | 3 |
+
+Every ramp passes V05 (|rise| ÷ run ≤ 1/12). The demo's plan (`bw-plan/1`) draws the ramps, the steps (`plan.steps[].risers`, linked to their segment by `plan.steps[].edge`), both staircases and the lift on every floor.
+
+### 10.3 Reference routes (router output over dataset 3.0.0; acceptance values in `07` §6.14)
+
+| From → To | Standard | Step-free (accessible) | Steps avoided |
+|---|---|---|---|
+| `DA_G_MAIN_ENT` → `DA_G_LOBBY` | 18.0 m, 15 s (front steps + split-level steps) | 36.0 m, 45 s (front ramp + split-level ramp) | 5 risers |
+| `DA_G_MAIN_ENT` → `DA_2F_LAB` | 77.8 m, 65 s (front steps, split-level ramp, West Staircase 2 flights) | 130.3 m, 163 s (both ramps, lift G → 2F) | 3 risers + 2 stair flights |
+| `DA_G_MAIN_ENT` → `DA_1F_CLASS_SE` | 67.5 m, 56 s | 90.5 m, 113 s (lift G → 1F) | 5 risers + 1 stair flight |
+
+| Evacuation (no hazards) | Standard | Accessible |
+|---|---|---|
+| from `DA_2F_LAB` | `SAFE_ROUTE` 62.5 m via the West Staircase to `DA_G_EXIT_W` | `NO_SAFE_ROUTE` / `NO_ACCESSIBLE_EXIT` → shelter at `DA_2F_REFUGE` (22.3 m): the lift is never used in an emergency (`04` §7.2) |
+| from `DA_1F_CLASS_SE` | `SAFE_ROUTE` | `NO_SAFE_ROUTE` → `DA_1F_REFUGE` (22.0 m) |
+| from `DA_G_SEMINAR` | `SAFE_ROUTE` | `SAFE_ROUTE` 7.8 m over the west discharge ramp |
+
+With the preset `DA_RAMP_CLOSED` (front ramp blocked), the accessible route `DA_G_MAIN_ENT` → `DA_G_LOBBY` returns `NO_ROUTE` / `NO_ACCESSIBLE_PATH`: the steps are never offered to a step-free user.
+
+### 10.4 Hazard presets
+
+| Preset code | Label (EN) | hazard_type | Edges |
+|---|---|---|---|
+| `DA_SMOKE_STAIR_W` | Smoke — Demo West Staircase | SMOKE | DA_E62, DA_E63 |
+| `DA_LIFT_OUT` | Demo lift out of service | OUT_OF_SERVICE | DA_E66, DA_E67 |
+| `DA_RAMP_CLOSED` | Demo front ramp closed | BLOCKED | DA_E03 |
+
+### 10.5 Node manifest (62 nodes)
+
+| Code | Floor | Type | Name (EN) | Name (KN) | Room | x | y | Exit | Acc | Refuge | QR |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| `DA_G_MAIN_ENT` | G | ENTRANCE | Demo Main Entrance | ಪ್ರದರ್ಶನ ಮುಖ್ಯ ಪ್ರವೇಶ | – | 500 | 590 | ✔ | ✔ | – | ✔ |
+| `DA_G_RAMP` | G | RAMP | Front Ramp (1:13.3) | ಮುಂಭಾಗದ ಇಳಿಜಾರು (1:13.3) | – | 600 | 590 | – | ✔ | – | – |
+| `DA_G_RAMP_TOP` | G | CORRIDOR | Front Ramp – top landing | ಮುಂಭಾಗದ ಇಳಿಜಾರು – ಮೇಲಿನ ತಂಗುದಾಣ | – | 600 | 470 | – | ✔ | – | – |
+| `DA_G_FOYER` | G | LOBBY | Demo Foyer | ಪ್ರದರ್ಶನ ಮುಂಭಾಗದ ಕೋಣೆ | – | 500 | 410 | – | ✔ | – | – |
+| `DA_G_IRAMP_FOOT` | G | RAMP | Split-level Ramp (1:12) | ಒಳಗಿನ ಇಳಿಜಾರು (1:12) | – | 420 | 410 | – | ✔ | – | – |
+| `DA_G_IRAMP_TOP` | G | CORRIDOR | Split-level Ramp – top landing | ಒಳಗಿನ ಇಳಿಜಾರು – ಮೇಲಿನ ತಂಗುದಾಣ | – | 420 | 326 | – | ✔ | – | – |
+| `DA_G_EXIT_W` | G | EXIT | Demo West Exit (ramp 1:15.8) | ಪ್ರದರ್ಶನ ಪಶ್ಚಿಮ ನಿರ್ಗಮನ (ಇಳಿಜಾರು) | – | 75 | 230 | ✔ | ✔ | – | – |
+| `DA_G_EXIT_E` | G | EXIT | Demo East Exit (3 steps) | ಪ್ರದರ್ಶನ ಪೂರ್ವ ನಿರ್ಗಮನ (3 ಮೆಟ್ಟಿಲು) | – | 935 | 230 | ✔ | – | – | – |
+| `DA_G_LOBBY` | G | LOBBY | Demo Central Lobby | ಪ್ರದರ್ಶನ ಕೇಂದ್ರ ಲಾಬಿ | – | 500 | 230 | – | ✔ | – | ✔ |
+| `DA_G_CORR_170` | G | CORRIDOR | Demo Corridor – G x170 | ಪ್ರದರ್ಶನ ಕಾರಿಡಾರ್ – ನೆಲ x170 | – | 170 | 230 | – | ✔ | – | – |
+| `DA_G_CORR_315` | G | CORRIDOR | Demo Corridor – G x315 | ಪ್ರದರ್ಶನ ಕಾರಿಡಾರ್ – ನೆಲ x315 | – | 315 | 230 | – | ✔ | – | – |
+| `DA_G_CORR_455` | G | CORRIDOR | Demo Corridor – G x455 | ಪ್ರದರ್ಶನ ಕಾರಿಡಾರ್ – ನೆಲ x455 | – | 455 | 230 | – | ✔ | – | – |
+| `DA_G_CORR_595` | G | CORRIDOR | Demo Corridor – G x595 | ಪ್ರದರ್ಶನ ಕಾರಿಡಾರ್ – ನೆಲ x595 | – | 595 | 230 | – | ✔ | – | – |
+| `DA_G_CORR_705` | G | CORRIDOR | Demo Corridor – G x705 | ಪ್ರದರ್ಶನ ಕಾರಿಡಾರ್ – ನೆಲ x705 | – | 705 | 230 | – | ✔ | – | – |
+| `DA_G_CORR_820` | G | CORRIDOR | Demo Corridor – G x820 | ಪ್ರದರ್ಶನ ಕಾರಿಡಾರ್ – ನೆಲ x820 | – | 820 | 230 | – | ✔ | – | – |
+| `DA_G_CORR_900` | G | CORRIDOR | Demo Corridor – G x900 | ಪ್ರದರ್ಶನ ಕಾರಿಡಾರ್ – ನೆಲ x900 | – | 900 | 230 | – | ✔ | – | – |
+| `DA_G_STAIR_W` | G | STAIRS | Demo West Staircase | ಪ್ರದರ್ಶನ ಪಶ್ಚಿಮ ಮೆಟ್ಟಿಲು | – | 315 | 185 | – | ✔ | – | – |
+| `DA_G_STAIR_E` | G | STAIRS | Demo East Staircase | ಪ್ರದರ್ಶನ ಪೂರ್ವ ಮೆಟ್ಟಿಲು | – | 900 | 185 | – | ✔ | – | – |
+| `DA_G_LIFT` | G | LIFT | Demo Lift | ಪ್ರದರ್ಶನ ಲಿಫ್ಟ್ | – | 595 | 175 | – | ✔ | – | – |
+| `DA_1F_CORR_170` | 1F | CORRIDOR | Demo Corridor – 1F x170 | ಪ್ರದರ್ಶನ ಕಾರಿಡಾರ್ – 1ನೇ ಮಹಡಿ x170 | – | 170 | 230 | – | ✔ | – | – |
+| `DA_1F_CORR_315` | 1F | CORRIDOR | Demo Corridor – 1F x315 | ಪ್ರದರ್ಶನ ಕಾರಿಡಾರ್ – 1ನೇ ಮಹಡಿ x315 | – | 315 | 230 | – | ✔ | – | – |
+| `DA_1F_CORR_455` | 1F | CORRIDOR | Demo Corridor – 1F x455 | ಪ್ರದರ್ಶನ ಕಾರಿಡಾರ್ – 1ನೇ ಮಹಡಿ x455 | – | 455 | 230 | – | ✔ | – | – |
+| `DA_1F_CORR_595` | 1F | CORRIDOR | Demo Corridor – 1F x595 | ಪ್ರದರ್ಶನ ಕಾರಿಡಾರ್ – 1ನೇ ಮಹಡಿ x595 | – | 595 | 230 | – | ✔ | – | – |
+| `DA_1F_CORR_705` | 1F | CORRIDOR | Demo Corridor – 1F x705 | ಪ್ರದರ್ಶನ ಕಾರಿಡಾರ್ – 1ನೇ ಮಹಡಿ x705 | – | 705 | 230 | – | ✔ | – | – |
+| `DA_1F_CORR_820` | 1F | CORRIDOR | Demo Corridor – 1F x820 | ಪ್ರದರ್ಶನ ಕಾರಿಡಾರ್ – 1ನೇ ಮಹಡಿ x820 | – | 820 | 230 | – | ✔ | – | – |
+| `DA_1F_CORR_900` | 1F | CORRIDOR | Demo Corridor – 1F x900 | ಪ್ರದರ್ಶನ ಕಾರಿಡಾರ್ – 1ನೇ ಮಹಡಿ x900 | – | 900 | 230 | – | ✔ | – | – |
+| `DA_1F_STAIR_W` | 1F | STAIRS | Demo West Staircase – 1F | ಪ್ರದರ್ಶನ ಪಶ್ಚಿಮ ಮೆಟ್ಟಿಲು – 1ನೇ ಮಹಡಿ | – | 315 | 185 | – | ✔ | – | – |
+| `DA_1F_STAIR_E` | 1F | STAIRS | Demo East Staircase – 1F | ಪ್ರದರ್ಶನ ಪೂರ್ವ ಮೆಟ್ಟಿಲು – 1ನೇ ಮಹಡಿ | – | 900 | 185 | – | ✔ | – | – |
+| `DA_1F_LIFT` | 1F | LIFT | Demo Lift – 1F | ಪ್ರದರ್ಶನ ಲಿಫ್ಟ್ – 1ನೇ ಮಹಡಿ | – | 595 | 175 | – | ✔ | – | – |
+| `DA_1F_LOBBY` | 1F | LOBBY | Demo Lobby – 1F | ಪ್ರದರ್ಶನ ಲಾಬಿ – 1ನೇ ಮಹಡಿ | – | 500 | 230 | – | ✔ | – | ✔ |
+| `DA_2F_CORR_170` | 2F | CORRIDOR | Demo Corridor – 2F x170 | ಪ್ರದರ್ಶನ ಕಾರಿಡಾರ್ – 2ನೇ ಮಹಡಿ x170 | – | 170 | 230 | – | ✔ | – | – |
+| `DA_2F_CORR_315` | 2F | CORRIDOR | Demo Corridor – 2F x315 | ಪ್ರದರ್ಶನ ಕಾರಿಡಾರ್ – 2ನೇ ಮಹಡಿ x315 | – | 315 | 230 | – | ✔ | – | – |
+| `DA_2F_CORR_455` | 2F | CORRIDOR | Demo Corridor – 2F x455 | ಪ್ರದರ್ಶನ ಕಾರಿಡಾರ್ – 2ನೇ ಮಹಡಿ x455 | – | 455 | 230 | – | ✔ | – | – |
+| `DA_2F_CORR_595` | 2F | CORRIDOR | Demo Corridor – 2F x595 | ಪ್ರದರ್ಶನ ಕಾರಿಡಾರ್ – 2ನೇ ಮಹಡಿ x595 | – | 595 | 230 | – | ✔ | – | – |
+| `DA_2F_CORR_705` | 2F | CORRIDOR | Demo Corridor – 2F x705 | ಪ್ರದರ್ಶನ ಕಾರಿಡಾರ್ – 2ನೇ ಮಹಡಿ x705 | – | 705 | 230 | – | ✔ | – | – |
+| `DA_2F_CORR_820` | 2F | CORRIDOR | Demo Corridor – 2F x820 | ಪ್ರದರ್ಶನ ಕಾರಿಡಾರ್ – 2ನೇ ಮಹಡಿ x820 | – | 820 | 230 | – | ✔ | – | – |
+| `DA_2F_CORR_900` | 2F | CORRIDOR | Demo Corridor – 2F x900 | ಪ್ರದರ್ಶನ ಕಾರಿಡಾರ್ – 2ನೇ ಮಹಡಿ x900 | – | 900 | 230 | – | ✔ | – | – |
+| `DA_2F_STAIR_W` | 2F | STAIRS | Demo West Staircase – 2F | ಪ್ರದರ್ಶನ ಪಶ್ಚಿಮ ಮೆಟ್ಟಿಲು – 2ನೇ ಮಹಡಿ | – | 315 | 185 | – | ✔ | – | – |
+| `DA_2F_STAIR_E` | 2F | STAIRS | Demo East Staircase – 2F | ಪ್ರದರ್ಶನ ಪೂರ್ವ ಮೆಟ್ಟಿಲು – 2ನೇ ಮಹಡಿ | – | 900 | 185 | – | ✔ | – | – |
+| `DA_2F_LIFT` | 2F | LIFT | Demo Lift – 2F | ಪ್ರದರ್ಶನ ಲಿಫ್ಟ್ – 2ನೇ ಮಹಡಿ | – | 595 | 175 | – | ✔ | – | – |
+| `DA_2F_LOBBY` | 2F | LOBBY | Demo Lobby – 2F | ಪ್ರದರ್ಶನ ಲಾಬಿ – 2ನೇ ಮಹಡಿ | – | 500 | 230 | – | ✔ | – | ✔ |
+| `DA_G_CLASS` | G | CLASSROOM | Demo Classroom DG-01 | ಪ್ರದರ್ಶನ ತರಗತಿ DG-01 | DG-01 | 170 | 175 | – | ✔ | – | – |
+| `DA_G_READING` | G | LIBRARY | Demo Reading Room | ಪ್ರದರ್ಶನ ವಾಚನಾಲಯ | DG-02 | 455 | 175 | – | ✔ | – | – |
+| `DA_G_WC` | G | AMENITY | Demo Accessible Washroom – G | ಪ್ರದರ್ಶನ ಸುಗಮ್ಯ ಶೌಚಾಲಯ – ನೆಲ | – | 705 | 175 | – | ✔ | – | – |
+| `DA_G_HELP` | G | OFFICE | Demo Help Desk | ಪ್ರದರ್ಶನ ಸಹಾಯ ಕೇಂದ್ರ | DG-03 | 820 | 175 | – | ✔ | – | – |
+| `DA_G_SEMINAR` | G | HALL | Demo Seminar Hall | ಪ್ರದರ್ಶನ ಸೆಮಿನಾರ್ ಸಭಾಂಗಣ | DG-04 | 170 | 290 | – | ✔ | – | – |
+| `DA_G_RECEPTION` | G | OFFICE | Demo Reception | ಪ್ರದರ್ಶನ ಸ್ವಾಗತ ಕಚೇರಿ | DG-05 | 820 | 290 | – | ✔ | – | – |
+| `DA_1F_LAB` | 1F | LAB | Demo Computer Lab D1-01 | ಪ್ರದರ್ಶನ ಕಂಪ್ಯೂಟರ್ ಲ್ಯಾಬ್ D1-01 | D1-01 | 170 | 175 | – | ✔ | – | – |
+| `DA_1F_CLASS_N` | 1F | CLASSROOM | Demo Classroom D1-02 | ಪ್ರದರ್ಶನ ತರಗತಿ D1-02 | D1-02 | 455 | 175 | – | ✔ | – | – |
+| `DA_1F_WC` | 1F | AMENITY | Demo Accessible Washroom – 1F | ಪ್ರದರ್ಶನ ಸುಗಮ್ಯ ಶೌಚಾಲಯ – 1ನೇ ಮಹಡಿ | – | 705 | 175 | – | ✔ | – | – |
+| `DA_1F_STAFF` | 1F | OFFICE | Demo Staff Room D1-03 | ಪ್ರದರ್ಶನ ಸಿಬ್ಬಂದಿ ಕೊಠಡಿ D1-03 | D1-03 | 820 | 175 | – | ✔ | – | – |
+| `DA_1F_CLASS_SW` | 1F | CLASSROOM | Demo Classroom D1-04 | ಪ್ರದರ್ಶನ ತರಗತಿ D1-04 | D1-04 | 170 | 290 | – | ✔ | – | – |
+| `DA_1F_REFUGE` | 1F | REFUGE | Demo Fire-rated Refuge Room – 1F | ಪ್ರದರ್ಶನ ಅಗ್ನಿ-ನಿರೋಧಕ ಆಶ್ರಯ ಕೊಠಡಿ – 1ನೇ ಮಹಡಿ | D1-RF | 500 | 290 | – | ✔ | ✔ | ✔ |
+| `DA_1F_CLASS_SE` | 1F | CLASSROOM | Demo Classroom D1-05 | ಪ್ರದರ್ಶನ ತರಗತಿ D1-05 | D1-05 | 820 | 290 | – | ✔ | – | – |
+| `DA_2F_LAB` | 2F | LAB | Demo Computer Lab D2-01 | ಪ್ರದರ್ಶನ ಕಂಪ್ಯೂಟರ್ ಲ್ಯಾಬ್ D2-01 | D2-01 | 170 | 175 | – | ✔ | – | – |
+| `DA_2F_CLASS_N` | 2F | CLASSROOM | Demo Classroom D2-02 | ಪ್ರದರ್ಶನ ತರಗತಿ D2-02 | D2-02 | 455 | 175 | – | ✔ | – | – |
+| `DA_2F_WC` | 2F | AMENITY | Demo Accessible Washroom – 2F | ಪ್ರದರ್ಶನ ಸುಗಮ್ಯ ಶೌಚಾಲಯ – 2ನೇ ಮಹಡಿ | – | 705 | 175 | – | ✔ | – | – |
+| `DA_2F_STAFF` | 2F | OFFICE | Demo Staff Room D2-03 | ಪ್ರದರ್ಶನ ಸಿಬ್ಬಂದಿ ಕೊಠಡಿ D2-03 | D2-03 | 820 | 175 | – | ✔ | – | – |
+| `DA_2F_CLASS_SW` | 2F | CLASSROOM | Demo Classroom D2-04 | ಪ್ರದರ್ಶನ ತರಗತಿ D2-04 | D2-04 | 170 | 290 | – | ✔ | – | – |
+| `DA_2F_REFUGE` | 2F | REFUGE | Demo Fire-rated Refuge Room – 2F | ಪ್ರದರ್ಶನ ಅಗ್ನಿ-ನಿರೋಧಕ ಆಶ್ರಯ ಕೊಠಡಿ – 2ನೇ ಮಹಡಿ | D2-RF | 500 | 290 | – | ✔ | ✔ | ✔ |
+| `DA_2F_CLASS_SE` | 2F | CLASSROOM | Demo Classroom D2-05 | ಪ್ರದರ್ಶನ ತರಗತಿ D2-05 | D2-05 | 820 | 290 | – | ✔ | – | – |
+| `DA_G_CORR_420` | G | CORRIDOR | Demo Corridor – G x420 | ಪ್ರದರ್ಶನ ಕಾರಿಡಾರ್ – ನೆಲ x420 | – | 420 | 230 | – | ✔ | – | – |
+
+### 10.6 Segment manifest (67 segments)
+
+| Code | From | To | Type | distance_m | rise_m | Acc | CCTV |
+|---|---|---|---|---|---|---|---|
+| `DA_E01` | `DA_G_MAIN_ENT` | `DA_G_FOYER` | STEPS | 9.00 | 0.45 | – | – |
+| `DA_E02` | `DA_G_MAIN_ENT` | `DA_G_RAMP` | CORRIDOR | 5.00 | 0.00 | ✔ | – |
+| `DA_E03` | `DA_G_RAMP` | `DA_G_RAMP_TOP` | RAMP | 6.00 | 0.45 | ✔ | – |
+| `DA_E04` | `DA_G_RAMP_TOP` | `DA_G_FOYER` | CORRIDOR | 8.00 | 0.00 | ✔ | – |
+| `DA_E05` | `DA_G_FOYER` | `DA_G_LOBBY` | STEPS | 9.00 | 0.35 | – | – |
+| `DA_E06` | `DA_G_FOYER` | `DA_G_IRAMP_FOOT` | CORRIDOR | 4.00 | 0.00 | ✔ | – |
+| `DA_E07` | `DA_G_IRAMP_FOOT` | `DA_G_IRAMP_TOP` | RAMP | 4.20 | 0.35 | ✔ | – |
+| `DA_E08` | `DA_G_IRAMP_TOP` | `DA_G_CORR_420` | CORRIDOR | 4.80 | 0.00 | ✔ | – |
+| `DA_E09` | `DA_G_CORR_170` | `DA_G_EXIT_W` | RAMP | 4.75 | -0.30 | ✔ | – |
+| `DA_E10` | `DA_G_CORR_900` | `DA_G_EXIT_E` | STEPS | 1.75 | -0.45 | – | – |
+| `DA_E11` | `DA_G_CORR_170` | `DA_G_CORR_315` | CORRIDOR | 7.25 | 0.00 | ✔ | – |
+| `DA_E12` | `DA_G_CORR_315` | `DA_G_CORR_420` | CORRIDOR | 5.25 | 0.00 | ✔ | DA-CAM-01 |
+| `DA_E13` | `DA_G_CORR_420` | `DA_G_CORR_455` | CORRIDOR | 1.75 | 0.00 | ✔ | DA-CAM-01 |
+| `DA_E14` | `DA_G_CORR_455` | `DA_G_LOBBY` | CORRIDOR | 2.25 | 0.00 | ✔ | DA-CAM-01 |
+| `DA_E15` | `DA_G_LOBBY` | `DA_G_CORR_595` | CORRIDOR | 4.75 | 0.00 | ✔ | – |
+| `DA_E16` | `DA_G_CORR_595` | `DA_G_CORR_705` | CORRIDOR | 5.50 | 0.00 | ✔ | – |
+| `DA_E17` | `DA_G_CORR_705` | `DA_G_CORR_820` | CORRIDOR | 5.75 | 0.00 | ✔ | – |
+| `DA_E18` | `DA_G_CORR_820` | `DA_G_CORR_900` | CORRIDOR | 4.00 | 0.00 | ✔ | – |
+| `DA_E19` | `DA_1F_CORR_170` | `DA_1F_CORR_315` | CORRIDOR | 7.25 | 0.00 | ✔ | – |
+| `DA_E20` | `DA_1F_CORR_315` | `DA_1F_CORR_455` | CORRIDOR | 7.00 | 0.00 | ✔ | – |
+| `DA_E21` | `DA_1F_CORR_455` | `DA_1F_LOBBY` | CORRIDOR | 2.25 | 0.00 | ✔ | – |
+| `DA_E22` | `DA_1F_LOBBY` | `DA_1F_CORR_595` | CORRIDOR | 4.75 | 0.00 | ✔ | – |
+| `DA_E23` | `DA_1F_CORR_595` | `DA_1F_CORR_705` | CORRIDOR | 5.50 | 0.00 | ✔ | – |
+| `DA_E24` | `DA_1F_CORR_705` | `DA_1F_CORR_820` | CORRIDOR | 5.75 | 0.00 | ✔ | – |
+| `DA_E25` | `DA_1F_CORR_820` | `DA_1F_CORR_900` | CORRIDOR | 4.00 | 0.00 | ✔ | – |
+| `DA_E26` | `DA_2F_CORR_170` | `DA_2F_CORR_315` | CORRIDOR | 7.25 | 0.00 | ✔ | – |
+| `DA_E27` | `DA_2F_CORR_315` | `DA_2F_CORR_455` | CORRIDOR | 7.00 | 0.00 | ✔ | – |
+| `DA_E28` | `DA_2F_CORR_455` | `DA_2F_LOBBY` | CORRIDOR | 2.25 | 0.00 | ✔ | – |
+| `DA_E29` | `DA_2F_LOBBY` | `DA_2F_CORR_595` | CORRIDOR | 4.75 | 0.00 | ✔ | – |
+| `DA_E30` | `DA_2F_CORR_595` | `DA_2F_CORR_705` | CORRIDOR | 5.50 | 0.00 | ✔ | – |
+| `DA_E31` | `DA_2F_CORR_705` | `DA_2F_CORR_820` | CORRIDOR | 5.75 | 0.00 | ✔ | – |
+| `DA_E32` | `DA_2F_CORR_820` | `DA_2F_CORR_900` | CORRIDOR | 4.00 | 0.00 | ✔ | – |
+| `DA_E33` | `DA_G_STAIR_W` | `DA_G_CORR_315` | CORRIDOR | 2.25 | 0.00 | ✔ | – |
+| `DA_E34` | `DA_G_STAIR_E` | `DA_G_CORR_900` | CORRIDOR | 2.25 | 0.00 | ✔ | – |
+| `DA_E35` | `DA_G_LIFT` | `DA_G_CORR_595` | CORRIDOR | 2.75 | 0.00 | ✔ | – |
+| `DA_E36` | `DA_1F_STAIR_W` | `DA_1F_CORR_315` | CORRIDOR | 2.25 | 0.00 | ✔ | – |
+| `DA_E37` | `DA_1F_STAIR_E` | `DA_1F_CORR_900` | CORRIDOR | 2.25 | 0.00 | ✔ | – |
+| `DA_E38` | `DA_1F_LIFT` | `DA_1F_CORR_595` | CORRIDOR | 2.75 | 0.00 | ✔ | – |
+| `DA_E39` | `DA_2F_STAIR_W` | `DA_2F_CORR_315` | CORRIDOR | 2.25 | 0.00 | ✔ | – |
+| `DA_E40` | `DA_2F_STAIR_E` | `DA_2F_CORR_900` | CORRIDOR | 2.25 | 0.00 | ✔ | – |
+| `DA_E41` | `DA_2F_LIFT` | `DA_2F_CORR_595` | CORRIDOR | 2.75 | 0.00 | ✔ | – |
+| `DA_E42` | `DA_G_CLASS` | `DA_G_CORR_170` | DOORWAY | 2.75 | 0.00 | ✔ | – |
+| `DA_E43` | `DA_G_READING` | `DA_G_CORR_455` | DOORWAY | 2.75 | 0.00 | ✔ | – |
+| `DA_E44` | `DA_G_WC` | `DA_G_CORR_705` | DOORWAY | 2.75 | 0.00 | ✔ | – |
+| `DA_E45` | `DA_G_HELP` | `DA_G_CORR_820` | DOORWAY | 2.75 | 0.00 | ✔ | – |
+| `DA_E46` | `DA_G_SEMINAR` | `DA_G_CORR_170` | DOORWAY | 3.00 | 0.00 | ✔ | – |
+| `DA_E47` | `DA_G_RECEPTION` | `DA_G_CORR_820` | DOORWAY | 3.00 | 0.00 | ✔ | – |
+| `DA_E48` | `DA_1F_LAB` | `DA_1F_CORR_170` | DOORWAY | 2.75 | 0.00 | ✔ | – |
+| `DA_E49` | `DA_1F_CLASS_N` | `DA_1F_CORR_455` | DOORWAY | 2.75 | 0.00 | ✔ | – |
+| `DA_E50` | `DA_1F_WC` | `DA_1F_CORR_705` | DOORWAY | 2.75 | 0.00 | ✔ | – |
+| `DA_E51` | `DA_1F_STAFF` | `DA_1F_CORR_820` | DOORWAY | 2.75 | 0.00 | ✔ | – |
+| `DA_E52` | `DA_1F_CLASS_SW` | `DA_1F_CORR_170` | DOORWAY | 3.00 | 0.00 | ✔ | – |
+| `DA_E53` | `DA_1F_REFUGE` | `DA_1F_LOBBY` | DOORWAY | 3.00 | 0.00 | ✔ | – |
+| `DA_E54` | `DA_1F_CLASS_SE` | `DA_1F_CORR_820` | DOORWAY | 3.00 | 0.00 | ✔ | – |
+| `DA_E55` | `DA_2F_LAB` | `DA_2F_CORR_170` | DOORWAY | 2.75 | 0.00 | ✔ | – |
+| `DA_E56` | `DA_2F_CLASS_N` | `DA_2F_CORR_455` | DOORWAY | 2.75 | 0.00 | ✔ | – |
+| `DA_E57` | `DA_2F_WC` | `DA_2F_CORR_705` | DOORWAY | 2.75 | 0.00 | ✔ | – |
+| `DA_E58` | `DA_2F_STAFF` | `DA_2F_CORR_820` | DOORWAY | 2.75 | 0.00 | ✔ | – |
+| `DA_E59` | `DA_2F_CLASS_SW` | `DA_2F_CORR_170` | DOORWAY | 3.00 | 0.00 | ✔ | – |
+| `DA_E60` | `DA_2F_REFUGE` | `DA_2F_LOBBY` | DOORWAY | 3.00 | 0.00 | ✔ | – |
+| `DA_E61` | `DA_2F_CLASS_SE` | `DA_2F_CORR_820` | DOORWAY | 3.00 | 0.00 | ✔ | – |
+| `DA_E62` | `DA_G_STAIR_W` | `DA_1F_STAIR_W` | STAIRS | 18.00 | 0.00 | – | – |
+| `DA_E63` | `DA_1F_STAIR_W` | `DA_2F_STAIR_W` | STAIRS | 18.00 | 0.00 | – | – |
+| `DA_E64` | `DA_G_STAIR_E` | `DA_1F_STAIR_E` | STAIRS | 18.00 | 0.00 | – | – |
+| `DA_E65` | `DA_1F_STAIR_E` | `DA_2F_STAIR_E` | STAIRS | 18.00 | 0.00 | – | – |
+| `DA_E66` | `DA_G_LIFT` | `DA_1F_LIFT` | LIFT | 30.00 | 0.00 | ✔ | – |
+| `DA_E67` | `DA_1F_LIFT` | `DA_2F_LIFT` | LIFT | 30.00 | 0.00 | ✔ | – |
+
+## 11. Platform data (v3.0.0)
+
+### 11.1 What lives where
+
+| Data | Table | Keyed by | Served by | Changes `graph_version`? |
+|---|---|---|---|---|
+| Staff seating | `staff_assignments` | `staff_id` (`st_` + 16 hex), room by `node_code` | `GET /api/staff` | No |
+| Room details and aliases | `room_overrides` | (`building_id`, `node_code`) | `GET /api/room-overrides` | **No** — the graph and its QR URLs stay byte-identical; the client and the server search index merge the override at read time |
+| Timetable | `timetable_entries` | `entry_id`; day 1–7 (ISO, Monday = 1); minutes after local midnight, campus time zone `Asia/Kolkata` | `GET /api/timetable` | No |
+| Announcements | `announcements` | `announcement_id` | `GET /api/announcements` | No |
+| Safety assets | `safety_assets` | `asset_id`; plan coordinates on a floor | `GET /api/safety-assets` (never inside `/api/graph`, so its gzip budget is unchanged) | No |
+| Knowledge-base edits | `kb_overrides` | KB `entry_id` | merged into `GET /api/knowledge` | No |
+| Map Studio graphs | `studio_graphs` | `building_id` | merged into `/api/buildings` and `/api/graph` once published | Yes, for that building only (its own hash) |
+| Map underlays | `map_underlays` + `map_underlay_chunks` | `underlay_id` (`ul_` + 16 hex) | `GET /api/underlays/:id` | No |
+
+Every write records `updated_by` (the `X-Admin-Actor` header, else `admin`). The server validates `building_id` against the served buildings and `node_code` against that building's served graph before it writes.
+
+### 11.2 Studio graphs and the read-time merge
+
+- `payload_json` holds the **draft**: one complete building in dataset form (`building_id`, names, `m_per_unit`, `viewbox`, `floors` with `plan`, `nodes`, `edges`, `cctv_feeds`, `hazard_presets`) plus `base_graph_version`, the dataset graph it started from. `published_json` holds the last published copy; `status` is `PUBLISHED` when the draft equals it, else `DRAFT`.
+- **Origin `OVERLAY_FLOOR`** (Option A) starts from a dataset building and replaces one floor (typically a placeholder such as `CSE_BLOCK` `G` or `1F`) with a traced plan (`bw-plan/1`, spaces as rectangles). The building keeps its `building_id`, its other floors, its feeds and its presets. **Origin `CUSTOM_BUILDING`** (Option B) is a new building with a new `building_id`, no feeds and no presets.
+- **Publish** runs V01–V20 (§7) on the candidate together with every other served building (codes stay globally unique), refuses on any error, then stores `published_json`. Both stores then serve the published copy in `listBuildings()` and `getGraph()` with `source: "STUDIO"` in place of the dataset building of the same id (`source: "DATASET"`), recomputing its `graph_version` from its own rows. The dataset seed never sees it, so restarts and reseeds keep it.
+- In MySQL mode a `CUSTOM_BUILDING` publish also upserts its `buildings` row (metadata only, `hazard_presets = '[]'`) so that hazards and SOS alerts in it satisfy their foreign keys; deleting the Studio building sets that row's `is_active = 0` and never deletes `hazard_events` or `rescue_alerts` rows.
+- **Revert / Delete** (`DELETE /api/admin/studio/:buildingId`) removes the Studio record: an overlay falls back to the dataset building; a custom building disappears.
+- If the dataset building changed after an overlay was published (its current dataset `graph_version` differs from `base_graph_version`), the admin page shows "Dataset changed since publish" with Revert.
+
+### 11.3 Seed rows
+
+The repository ships `data/platform-seed.json`. At boot each store inserts its rows **once, by fixed id** (`INSERT IGNORE`); a row an admin soft-deletes stays deleted, and an edited seed row is never overwritten.
+
+| Seed | Building | Rows | Marking |
+|---|---|---|---|
+| Safety assets | `CSE_BLOCK` 2F | 6 (3 extinguishers, 1 hose reel, 2 first-aid boxes) at corridor junctions | `survey_status = PENDING_SURVEY`; each label names the place only ("Corr-Ad2, by Staff A240"), because the card already shows the type as its title and the amber "Demo location — pending survey" badge (`05` §14.8) on every pin until an admin marks it `VERIFIED`. Lists and pin tooltips put the type first ("Fire extinguisher — Corr-Ad2, by Staff A240") |
+| Safety assets | `DEMO_ACCESS_BLOCK` | 6 | `PENDING_SURVEY`, synthetic building |
+| Timetable | `CSE_BLOCK` 2F classrooms | 8 sample sessions | `is_sample = 1`, title "Sample session (demo — edit in Admin)", no course codes and no faculty names; the navigator shows a "Sample" badge on them |
+| Timetable | `DEMO_ACCESS_BLOCK` | 8 sample sessions | `is_sample = 1` |
+
+No staff names, announcements or room overrides are seeded: the department enters real staff seating itself (CSV template, `04` §11.4).
+
+### 11.4 Underlays
+
+An underlay is the background image an admin traces over in the Studio (PNG, WebP, JPEG or SVG; a PDF is rasterised in the browser by pdf.js to at most 2400 px on the long side and uploaded as PNG or WebP). Limits: ≤ 6 MB decoded, split into ≤ 24 chunks of ≤ 256 KB decoded each, sent base64 in JSON. `finalize` reassembles the chunks, checks the count, the byte size and the SHA-256, sniffs the bytes against the declared MIME type and marks the row `READY`. Underlays are working files: the navigator never shows them.

@@ -1,6 +1,6 @@
 # 04 — REST API Contracts and Routing Specification
 
-**Status:** v2.0 · **Date:** 2026-12-22 · dataset 2.0.0 (`Adm-2Flr.pdf`), router 1.1.0
+**Status:** v3.0 · **Date:** 2026-12-23 · app 3.0.0 · dataset 3.0.0 (`Adm-2Flr.pdf` + synthetic `DEMO_ACCESS_BLOCK`), router 1.1.0
 **Depends on:** `02`, `03` · **Verified by:** `07` (every numeric example here is a prototype-engine output over the `03` dataset)
 
 ---
@@ -26,7 +26,7 @@
 |---|---|---|
 | `Content-Type: application/json` | → | Required on POST/PUT/PATCH |
 | `X-Admin-Key: <secret>` | → | Admin endpoints only |
-| `X-Admin-Actor: <label ≤ 60 chars>` | → | Optional human label written to `hazard_events.set_by` / alert notes (default `"admin"`) |
+| `X-Admin-Actor: <label ≤ 60 chars>` | → | Optional human label written to `hazard_events.set_by`, alert notes and every v3 table's `updated_by` (default `"admin"`) |
 | `If-None-Match` | → | `GET /api/graph` conditional request |
 | `ETag`, `Cache-Control` | ← | See `02` §11 |
 | `Retry-After` | ← | With `429` and `503` |
@@ -41,7 +41,7 @@ Many people reach the server from one public IP: everyone on the campus Wi-Fi, a
 
 | Scope | Limit per IP | When exceeded |
 |---|---|---|
-| Reads served from memory: `GET /api/health`, `/api/config`, `/api/buildings`, `/api/graph`, `/api/status`, `/api/cctv`, `/api/knowledge` | None | — |
+| Reads served from memory: `GET /api/health`, `/api/config`, `/api/buildings`, `/api/graph`, `/api/status`, `/api/cctv`, `/api/knowledge`, and the v3 reads `/api/dashboard`, `/api/staff`, `/api/room-overrides`, `/api/timetable`, `/api/announcements`, `/api/safety-assets`, `/api/underlays/:id` | None | — |
 | Computed requests: `GET /api/nodes`, `GET /api/nodes/:code`, `POST /api/route`, `POST /api/evacuate` | 600 / 60 s | `429`. The navigator then computes the route on the device (`02` §6) |
 | `POST /api/rescue-alerts`: accepted new alerts | 20 / 10 min, or 200 / 10 min while the alert's building has an active incident (§4.9). Replays of a known `client_ref` are not counted | `429`. The browser keeps the alert queued and sends it again after `Retry-After` (`05` §7.3.10) |
 | Admin endpoints | None for requests with the correct key. Failed authentications: 10 / 15 min (§2.2) | `429` for requests without the correct key until the window ends |
@@ -63,7 +63,12 @@ Every `429` carries `Retry-After` and the error envelope of §2.4. Counters are 
 | 404 | `BUILDING_NOT_FOUND`, `NODE_NOT_FOUND`, `FEED_NOT_FOUND`, `ALERT_NOT_FOUND` | Referenced entity does not exist |
 | 409 | `INVALID_TRANSITION` | Rescue-alert status change not allowed (§5.6) |
 | 409 | `BUILDING_MISMATCH` | Codes in one request belong to different buildings |
-| 413 | `PAYLOAD_TOO_LARGE` | Body > 16 KB |
+| 413 | `PAYLOAD_TOO_LARGE` | Body > 16 KB; > 512 KB on the admin upload routes of §11.0 |
+| 409 | `REVISION_CONFLICT` | Studio draft or publish sent with a stale `revision` (§11.8) |
+| 409 | `UNDERLAY_INCOMPLETE` | `finalize` before every chunk arrived (§11.9) |
+| 422 | `GRAPH_INVALID` | Studio publish refused: V01–V20 errors in `details` (§11.8) |
+| 422 | `UNDERLAY_REJECTED` | Size, checksum or file signature does not match the declared underlay (§11.9) |
+| 404 | `ENTITY_NOT_FOUND` | Unknown staff, timetable, announcement, safety-asset, KB entry, Studio or underlay id |
 | 415 | `UNSUPPORTED_MEDIA_TYPE` | Body without `application/json` |
 | 429 | `RATE_LIMITED` | §2.3 |
 | 500 | `INTERNAL_ERROR` | Unhandled error (no stack trace in production) |
@@ -95,6 +100,17 @@ Every `429` carries `Retry-After` and the error envelope of §2.4. Counters are 
 | 5.4 | `PUT /api/cctv/:feedCode` | Admin | Set live headcount/density |
 | 5.5 | `GET /api/rescue-alerts?building_id=&status=&limit=` | Admin | Rescue queue |
 | 5.6 | `PATCH /api/rescue-alerts/:reference` | Admin | Acknowledge / resolve / cancel |
+| 11.1 | `GET /api/dashboard?building_id=&include_demo=` | — | Building statistics and live counts (no SOS messages) |
+| 11.2 | `GET /api/staff?building_id=` | — | Staff seating |
+| 11.3 | `POST /api/admin/staff`, `PUT /api/admin/staff/:id`, `DELETE /api/admin/staff/:id` | Admin | Staff CRUD |
+| 11.4 | `POST /api/admin/staff/import` | Admin (512 KB) | Staff CSV preview / commit |
+| 11.5 | `GET /api/room-overrides?building_id=`; `PUT`, `DELETE /api/admin/room-overrides/:nodeCode?building_id=` | — / Admin | Room details and aliases |
+| 11.6 | `GET /api/timetable?building_id=&now=`; `POST /api/admin/timetable`, `PUT`, `DELETE /api/admin/timetable/:id`; `POST /api/admin/timetable/import` | — / Admin (import 512 KB) | "Is it free?" |
+| 11.7 | `GET /api/announcements?building_id=`; `POST /api/admin/announcements`, `PUT`, `DELETE /api/admin/announcements/:id` | — / Admin | Notices |
+| 11.7 | `GET /api/safety-assets?building_id=`; `POST /api/admin/safety-assets`, `PUT`, `DELETE /api/admin/safety-assets/:id` | — / Admin | Extinguishers, hose reels, first-aid boxes |
+| 11.7 | `PUT`, `DELETE /api/admin/knowledge/:entryId` | Admin | KB edits merged into `GET /api/knowledge` |
+| 11.8 | `GET /api/admin/studio`, `PUT /api/admin/studio/draft`, `POST /api/admin/studio/validate`, `POST /api/admin/studio/publish`, `DELETE /api/admin/studio/:buildingId`, `GET /api/admin/studio/export?building_id=` | Admin (512 KB) | Floor Map Studio |
+| 11.9 | `POST /api/admin/underlays/init`, `PUT /api/admin/underlays/:id/chunks/:idx`, `POST /api/admin/underlays/:id/finalize`, `DELETE /api/admin/underlays/:id`; `GET /api/underlays/:id` | Admin (512 KB) / — | Studio trace images |
 
 Static mappings (not JSON): `GET /lib/router.js` → `services/router.js`; `GET /` → `public/index.html`; everything else from `public/`.
 
@@ -146,8 +162,14 @@ In JSON mode: `"db_mode": "json", "db": { "connected": false, "latency_ms": null
 ### 4.3 `GET /api/buildings`
 
 ```json
-{ "buildings": [ { "building_id": "CSE_BLOCK", "name": "Administrative Block — Computer Science Department", "short_name": "Admin Block · CSE", "campus": "BIET Davanagere", "default_floor": "2F", "floors": ["G", "1F", "2F"] } ] }
+{ "default_building_id": "CSE_BLOCK",
+  "buildings": [
+    { "building_id": "CSE_BLOCK", "name": "Administrative Block — Computer Science Department", "short_name": "Admin Block · CSE", "campus": "BIET Davanagere", "default_floor": "2F", "floors": ["G", "1F", "2F"], "is_demo": false, "source": "DATASET" },
+    { "building_id": "DEMO_ACCESS_BLOCK", "name": "Access Demo Block — Synthetic Universal Design Model", "short_name": "Access Demo Block", "campus": "Synthetic demo (not a BIET building)", "default_floor": "G", "floors": ["G", "1F", "2F"], "is_demo": true, "source": "DATASET",
+      "demo_banner": "SYNTHETIC DEMO — Illustrates 1:12 Universal Design ramps (not BIET's real Admin Block)", "demo_banner_kn": "…" } ] }
 ```
+
+The order is fixed: the default building first (`CSE_BLOCK`, the first non-demo dataset building, whatever the store's sort order), then the other real buildings by id, then demo buildings. `is_demo`, `source` (`DATASET` | `STUDIO`, `03` §11.2) and the banner fields are additive: a v2 client ignores them. `default_building_id` is what every endpoint uses when `building_id` is omitted. `GET /api/graph` carries the same three fields inside `building`.
 
 ### 4.4 `GET /api/graph?building_id=CSE_BLOCK`
 
@@ -156,7 +178,7 @@ In JSON mode: `"db_mode": "json", "db": { "connected": false, "latency_ms": null
 ```json
 {
   "graph_version": "3f9a1c0b7d2e",
-  "dataset_version": "2.0.0",
+  "dataset_version": "3.0.0",
   "reference_model": true,
   "constants": { "alpha": 1.5, "stair_equiv_m": 18.0, "lift_equiv_m": 30.0, "walk_speed_mps": 1.2, "accessible_speed_mps": 0.8 },
   "building": {
@@ -289,7 +311,7 @@ With `to_any`, the response adds `"candidates": [{ "code", "cost", "distance_m",
 }
 ```
 
-`reason` ∈ `NO_PATH` | `NO_ACCESSIBLE_PATH` | `DESTINATION_BLOCKED` | `ORIGIN_BLOCKED` | `DESTINATION_NOT_ACCESSIBLE`, decided in this order: `ORIGIN_BLOCKED` when `from ∈ B_N`; `DESTINATION_BLOCKED` when `to` (or every `to_any` member) is in `B_N`; `DESTINATION_NOT_ACCESSIBLE` when the profile is accessible and `to` (or every `to_any` member) has `is_accessible = 0`; `NO_ACCESSIBLE_PATH` when the profile is accessible and the same request in the standard profile finds a path; otherwise `NO_PATH`. `blocking_factors` lists active hazards whose removal would restore a path (computed by re-running once without hazards; omitted when none). A factor is a hazard preset whose elements are all blocked (`{ "kind": "HAZARD", "preset_code", "edges", "nodes" }`, `nodes` only when non-empty), or a single blocked element that no fully blocked preset covers (`preset_code: null`). Only factors with an element on the hazard-free path are listed, presets first in preset order, then single elements by code.
+`reason` ∈ `NO_PATH` | `NO_ACCESSIBLE_PATH` | `DESTINATION_BLOCKED` | `ORIGIN_BLOCKED` | `DESTINATION_NOT_ACCESSIBLE`, decided in this order: `ORIGIN_BLOCKED` when `from ∈ B_N`; `DESTINATION_BLOCKED` when `to` (or every `to_any` member) is in `B_N`; `DESTINATION_NOT_ACCESSIBLE` when the profile is accessible and `to` (or every `to_any` member) has `is_accessible = 0`; `NO_ACCESSIBLE_PATH` when the profile is accessible and the same request in the standard profile finds a path; otherwise `NO_PATH`. `blocking_factors` lists active hazards whose removal would restore a path (computed by re-running once without hazards; omitted when none). A factor is a hazard preset whose elements are all blocked (`{ "kind": "HAZARD", "preset_code", "edges", "nodes" }`, `nodes` only when non-empty), or a single blocked element that no fully blocked preset covers (`preset_code: null`). Only factors with an element on the hazard-free path are listed, presets first in preset order, then single elements by code. The `message` names each distinct factor label once (two blocked segments of one staircase read "Central Staircase blocked" once).
 
 | `reason` | `message_en` | `message_kn` |
 |---|---|---|
@@ -394,7 +416,7 @@ Level thresholds: `CLEAR` ρ < 0.40 ≤ `MODERATE` < 0.70 ≤ `HEAVY`.
 
 ### 4.11 `GET /api/knowledge`
 
-Returns `data/knowledge-base.json` verbatim (schema in `06` §5.2). `Cache-Control: public, max-age=3600`.
+Returns `data/knowledge-base.json` (schema in `06` §5.2) with the admin edits of `kb_overrides` merged in (§11.7). Without edits the body is the file verbatim. An edited entry keeps its `id`, `intent`, `facet` and `source` (so its provenance line is unchanged) and gains `"edited": { "by": "…", "at": "…" }`; the top level gains `"overrides": <count>`. `Cache-Control: public, max-age=300`.
 
 ### 4.12 `POST /api/rescue-alerts`
 
@@ -737,22 +759,23 @@ sos_recommended = true
 
 | Param | Value | Effect |
 |---|---|---|
-| `qr` | QR-anchor code | Verified start: floor switch, centre, pulsing "You Are Here (QR Verified)" |
+| `qr` | QR-anchor code, or a refuge code (optional SOS plaque, `03` §5.7) | Verified start: floor switch, centre, pulsing "You Are Here (QR Verified)"; a refuge start also opens the SOS card |
 | `from` | node code | Manual start (no verified badge) |
-| `to` | node code | Destination; routes immediately when a start exists |
+| `to` | node code | Destination; routes immediately when a start exists. **Preserved across a QR scan**: `?qr=X&to=Y` and a scan made inside the app while `to` is set both keep `Y` and draw the route at once |
 | `floor` | floor code | Initial floor when no start is given |
 | `profile` | `standard` \| `accessible` | Initial profile |
 | `emergency` | `1` | Enter emergency mode (after start resolution) |
 | `voice` | `1` | Open the voice panel (microphone still requires a tap) |
 | `lang` | `en` \| `kn` | UI and speech language |
 | `demo` | `1` | "DEMO" badge; drawer opens in simulation scope |
-| `building` | building id | Only needed when neither `qr` nor `from` identifies the building |
+| `building` | building id | Selects the building (the switcher pill, `05` §14.5). Only needed when neither `qr`, `from` nor `to` identifies it; a code from another building wins |
+| `share` | `here` \| `meet` | Set by the share links of §8.5 only: shows "Shared location" on the start or destination chip |
 
 ### 8.2 Resolution algorithm
 
 1. Load `/api/graph` (cache-first via SW/localStorage, revalidate).
-2. Start: `qr` wins over `from`. Validate against the loaded graph (`is_qr_anchor = 1` for `qr`; any node for `from`). Invalid → non-blocking toast "That location code isn't recognised" + location picker; never an exception.
-3. On success with `qr`: set `start.verified = true`, `start.verifiedAt = now`, then `history.replaceState` rewrites the URL to `?from=<code>` (+ other params) so a later reload does not falsely re-assert a fresh QR verification. The badge reads "QR verified · just now" and ages to "Scanned 12 min ago" after 10 minutes.
+2. Start: `qr` wins over `from`. Validate against the loaded graph (`is_qr_anchor = 1` **or** `is_refuge = 1` for `qr`; any node for `from`). Any other code — including a node that is neither, such as a 2.0.0 test print for a node that is no longer an anchor — is invalid → non-blocking toast "That location code isn't recognised" + location picker; never an exception.
+3. On success with `qr`: set `start.verified = true`, `start.verifiedAt = now`, then `history.replaceState` rewrites the URL to `?from=<code>` (+ other params, `to` included) so a later reload does not falsely re-assert a fresh QR verification. The badge reads "QR verified · just now" and ages to "Scanned 12 min ago" after 10 minutes.
 4. Apply `profile`, `lang`, `to`, `emergency`, `voice`, `demo` in that order.
 5. Unknown parameters are ignored silently.
 
@@ -766,13 +789,26 @@ else try url = new URL(payload):
      require url.pathname ends with "/navigator.html"
      code = url.searchParams.get("qr")
 else reject: "Not a BIET wayfinding QR code."
-require graph.nodes[code].is_qr_anchor = 1                           else reject
+require graph.nodes[code].is_qr_anchor = 1 or graph.nodes[code].is_refuge = 1   else reject
+keep the current destination; if the scanned URL carries to=<node code> of the same building, that becomes the destination
 apply in place (no navigation, even if url.origin ≠ location.origin) → no redirect-based phishing
+then route at once when a destination is set
 ```
 
 ### 8.4 QR payload format
 
 `${origin}/navigator.html?qr=${encodeURIComponent(code)}` — e.g. `https://wayfinding.bietdvg.edu/navigator.html?qr=2F_CORR_AD1_LIFT` (QR version ≈ 7 at error-correction level H; 45 modules).
+
+### 8.5 Share links (`05` §14.4)
+
+Built from `location.origin`, never a hard-coded host (TC-Q-06):
+
+| Link | URL |
+|---|---|
+| "I am here" | `${origin}/navigator.html?from=${code}&floor=${floor}&building=${building}&share=here` |
+| "Meet me here" | `${origin}/navigator.html?to=${code}&building=${building}&share=meet` |
+
+Each is offered through four actions: WhatsApp (`https://wa.me/?text=` + the encoded message and link), SMS (`sms:?body=` + the same), Copy (clipboard, then a toast) and the system share sheet (`navigator.share`, shown only where it exists). The message text is bilingual-aware (the current UI language).
 
 ## 9. Isomorphic router module contract (`services/router.js` ≡ `/lib/router.js`)
 
@@ -801,3 +837,125 @@ UMD export: `module.exports` in Node, `window.WayfindingRouter` in browsers. No 
 | Recompute origin | The active route's start or, in step mode, the node of the current step (`06` §7.3) |
 | Reroute decision | A recomputation caused by a state change goes through `shouldReroute` (`06` §7.3): the shown path is kept unless it became invalid, the status changed, or the new path is cheaper by more than `max(2.0, 3 %)` of its current cost. A kept path still gets its cost, crowd summary and warnings refreshed from `pathCost`. A new destination, a new start, a profile change or entering emergency mode always takes the optimal path |
 | Reroute notice | Only when a different path is adopted (not for a status change, where the shelter card or route card replaces the other): toast, live-region text (polite; assertive in emergency mode, `05` §10) and, with audio on, speech: "Rerouted: {reason}. Via {via}, {±Δd} m", with the reason texts of `06` §7.3 |
+
+## 11. Platform endpoints (v3.0.0)
+
+Implemented in `services/platform-api.js` (routes, validation) over `services/platform-store.js` (storage, `03` §3.3, §11). Every response uses the envelope and codes of §2.4. Admin routes send `Cache-Control: no-store`. Every `building_id` defaults to `default_building_id` (§4.3) and must be a served building; every `node_code` must exist in that building's served graph.
+
+### 11.0 Body limits and authentication order
+
+| Route group | Order of middleware | Body limit |
+|---|---|---|
+| All `/api` routes except the five upload groups below | 415 check → `express.json({ limit: '16kb' })` → route (→ `requireAdmin` for admin routes) | 16 KB |
+| `/api/admin/underlays*`, `/api/admin/studio/*`, `/api/admin/staff/import`, `/api/admin/timetable/import` | 415 check → **`requireAdmin`** → `express.json({ limit: '512kb' })` → validation | 512 KB |
+
+A path matcher (`ADMIN_UPLOAD_PATH = /^\/api\/admin\/(?:underlays(?:\/|$)|studio(?:\/|$)|staff\/import$|timetable\/import$)/`) makes the global 16 KB parser skip the upload groups. Their route-level `requireAdmin` runs **before any byte of the body is read**, so a caller without the key gets `401 ADMIN_KEY_INVALID` (or `503 ADMIN_DISABLED` when `ADMIN_API_KEY` is unset, or `429` after 10 failures) whatever it sends; only an authenticated request is buffered, up to 512 KB. A public route still answers `413 PAYLOAD_TOO_LARGE` above 16 KB.
+
+### 11.1 `GET /api/dashboard?building_id=CSE_BLOCK&include_demo=0`
+
+Statistics computed from the served graph and the platform tables; nothing is hard-coded. `include_demo=1` adds demo buildings to `buildings` (the selector list); the numbers always describe the one selected building, so a demo building never mixes into the real counts.
+
+```json
+{
+  "building": { "building_id": "CSE_BLOCK", "short_name": "Admin Block · CSE", "is_demo": false, "source": "DATASET" },
+  "buildings": [ { "building_id": "CSE_BLOCK", "short_name": "Admin Block · CSE", "is_demo": false } ],
+  "graph_version": "05862c736ad4", "dataset_version": "3.0.0", "data_source": "json", "generated_at": "2026-12-23T09:00:00.000Z",
+  "floors": [ { "floor_code": "2F", "name": "Second Floor", "level_index": 2, "mapped": true, "nodes": 70, "rooms": 31,
+               "room_types": { "OFFICE": 14, "CLASSROOM": 7, "AMENITY": 6, "HALL": 2, "LIBRARY": 1, "REFUGE": 1 },
+               "exits": 0, "refuges": 1, "qr_anchors": 4, "stairs": 5, "lifts": 1, "safety_assets": 6 } ],
+  "totals": { "floors": 3, "floors_mapped": 1, "floors_pending": 2, "nodes": 83, "segments": 86, "rooms": 31,
+              "room_types": { "OFFICE": 14, "CLASSROOM": 7, "AMENITY": 6, "HALL": 2, "LIBRARY": 1, "REFUGE": 1 },
+              "exits": 6, "accessible_exits": 1, "stairs": 5, "lifts": 1, "ramps_validated": 0, "refuges": 1, "qr_anchors": 5,
+              "staff_rooms": 14, "staff_rooms_with_faculty": 0, "staff_assigned": 0,
+              "safety_assets": { "EXTINGUISHER": 3, "HOSE_REEL": 1, "FIRST_AID": 2, "pending_survey": 6 } },
+  "live": { "state_version": 0, "incident": false, "hazards_active": 0, "sos_open": 0, "sos_acknowledged": 0,
+            "cctv": [ { "feed_code": "CAM-01", "name": "2F — 10'0\" Wide Corridor Corr-Ad2", "name_kn": "…", "level": "CLEAR", "people_count": 0, "source": "SIMULATED" }, … ],
+            "timetable": { "has_timetable": true, "in_session": 0, "available": 7 } }
+}
+```
+
+Definitions: a **room** is a node of type CLASSROOM, LAB, OFFICE, HALL, LIBRARY, AMENITY or REFUGE; `stairs` and `lifts` count vertical cores (distinct staircases / lift shafts, i.e. stair and lift nodes on the floor, and for `totals` the largest per-floor count); `ramps_validated` counts RAMP segments whose gradient passes V05; `staff_rooms` are OFFICE nodes; `staff_rooms_with_faculty` are those with ≥ 1 active staff row. `live.sos_open` / `sos_acknowledged` are **counts only**: no reference, message, needs or location leaves this public endpoint.
+
+### 11.2 `GET /api/staff?building_id=`
+
+```json
+{ "building_id": "CSE_BLOCK", "staff": [ { "staff_id": "st_3f9a0c1d2e4b5a69", "node_code": "2F_STAFF_A238", "room_no": "A238", "floor": "2F",
+  "room_name": "Staff Room A238", "full_name": "…", "full_name_kn": null, "designation": "Assistant Professor", "department": "CSE",
+  "seat_label": "Cubicle 3", "aliases": [], "updated_at": "…" } ] }
+```
+
+Only active rows whose node exists in the served graph. Sorted by floor level, room, name.
+
+### 11.3 Staff CRUD (admin)
+
+`POST /api/admin/staff` → `201 { "staff": {…} }`. Body: `building_id`, `node_code` (a node of type OFFICE, CLASSROOM, LAB, HALL or LIBRARY), `full_name` (1–120 chars), optional `full_name_kn` (≤ 160), `designation` (≤ 120), `department` (≤ 80), `seat_label` (≤ 60), `aliases` (≤ 8 strings of ≤ 40 chars). Control characters are stripped; text is stored as given and always rendered as text, never as HTML. `PUT /api/admin/staff/:id` takes the same fields (all optional, at least one) → `200`. `DELETE /api/admin/staff/:id` → `200 { "deleted": true }` (soft delete).
+
+### 11.4 `POST /api/admin/staff/import` (CSV)
+
+Body `{ "building_id": "CSE_BLOCK", "csv": "<text ≤ 400 000 chars>", "mode": "preview" | "commit", "replace": false }`.
+
+CSV (RFC 4180: comma-separated, `"` quoting, CRLF or LF, UTF-8, optional BOM), header row required, ≤ 500 data rows:
+
+```text
+full_name,full_name_kn,designation,department,room,seat_label,aliases
+```
+
+`room` is a node code (`2F_STAFF_A238`) or a room number (`A238`) of that building; `aliases` are separated by `;`. `preview` returns `200 { "rows": [ { "line": 2, "ok": true, "staff": {…} } | { "line": 3, "ok": false, "errors": [ { "field": "room", "rule": "unknown room 'A999'" } ] } ], "valid": n, "invalid": m }` and writes nothing. `commit` writes only when every row is valid (else `400 VALIDATION_ERROR` with the row errors in `details`); `replace: true` first soft-deletes the building's existing staff rows. → `200 { "imported": n, "replaced": m }`. The admin page's CSV export prefixes any cell that starts with `=`, `+`, `-` or `@` with `'` (spreadsheet formula injection).
+
+### 11.5 Room details and aliases
+
+`GET /api/room-overrides?building_id=` → `{ "building_id": "…", "overrides": [ { "node_code", "display_name", "display_name_kn", "aliases", "description", "description_kn", "updated_by", "updated_at" } ] }`.
+
+`PUT /api/admin/room-overrides/:nodeCode?building_id=` with any of `display_name` (≤ 120), `display_name_kn` (≤ 200), `aliases` (≤ 12 × ≤ 40 chars), `description` (≤ 400), `description_kn` (≤ 600) → `200 { "override": {…} }` (upsert). `DELETE` → `200 { "deleted": true }`. **Non-destructive:** `/api/graph` (body, `graph_version`, `ETag`) is unchanged; the navigator shows the override name with the original name beneath it and adds the aliases to search and voice; the server's search index (`/api/nodes`) includes them too.
+
+### 11.6 Timetable — "Is it free?"
+
+`GET /api/timetable?building_id=&now=2026-12-23T10:15:00+05:30` (`now` optional, ISO 8601; default: server time). Times are campus local time, `Asia/Kolkata`.
+
+```json
+{ "building_id": "CSE_BLOCK", "now": "2026-12-23T04:45:00.000Z", "time_zone": "Asia/Kolkata", "day_of_week": 3, "time": "10:15",
+  "has_timetable": true,
+  "entries": [ { "entry_id": "seed-tt-cse-01", "node_code": "2F_CLASSROOM_A245", "day_of_week": 3, "start": "10:00", "end": "11:00",
+                 "title": "Sample session (demo — edit in Admin)", "title_kn": "…", "course_code": null, "faculty": null, "batch": null, "is_sample": true } ],
+  "rooms": [ { "node_code": "2F_CLASSROOM_A245", "state": "IN_SESSION", "current": { "entry_id": "…", "start": "10:00", "end": "11:00" }, "next": null },
+             { "node_code": "2F_CLASSROOM_A241", "state": "AVAILABLE", "current": null, "next": { "start": "14:00", "end": "15:00" } } ] }
+```
+
+`rooms` lists every CLASSROOM, LAB and HALL node of the building when the building has at least one active entry (`has_timetable`), else it is empty and the navigator shows no pills. A session is in progress when `start ≤ time < end` on that weekday. `next` is the next session later the same day.
+
+Admin: `POST /api/admin/timetable` (`building_id`, `node_code` of type CLASSROOM, LAB or HALL, `day_of_week` 1–7, `start`/`end` `HH:MM` with start < end, `title` 1–120, optional `title_kn`, `course_code` ≤ 24, `faculty` ≤ 120, `batch` ≤ 60) → `201`; an overlap with another session of the same room and day → `409 TIMETABLE_OVERLAP`. `PUT …/:id` → `200`; `DELETE …/:id` → `200` (soft delete). `POST /api/admin/timetable/import` works like §11.4 with the header `room,day,start,end,title,title_kn,course_code,faculty,batch` (`day` = `Mon`…`Sun` or `1`…`7`); `replace: true` replaces the building's non-sample entries; sample rows are kept unless the admin deletes them.
+
+### 11.7 Announcements, safety assets, knowledge-base edits
+
+**Announcements.** `GET /api/announcements?building_id=` → `{ "announcements": [ { "announcement_id", "severity", "title_en", "title_kn", "body_en", "body_kn", "starts_at", "ends_at", "updated_at" } ] }`: active rows whose window contains now, **NOTICE before INFO, then newest first**, at most 5. `GET /api/admin/announcements?building_id=` (admin) lists every row, including scheduled and expired. `POST /api/admin/announcements` (`building_id`, `severity` INFO | NOTICE, `title_en` 1–120, optional `title_kn` ≤ 200, `body_en` ≤ 500, `body_kn` ≤ 800, `starts_at`/`ends_at` ISO with start < end) → `201`; `PUT`, `DELETE …/:id`. Emergency and incident banners always sit above the announcement strip (`05` §14.3).
+
+**Safety assets.** `GET /api/safety-assets?building_id=` → `{ "assets": [ { "asset_id", "floor_code", "asset_type", "x", "y", "label_en", "label_kn", "survey_status", "note" } ] }`. `POST /api/admin/safety-assets` (`building_id`, `floor_code` of that building, `asset_type` EXTINGUISHER | HOSE_REEL | FIRST_AID, `x`, `y` inside the building's viewbox, `label_en` 1–120, optional `label_kn`, `survey_status` PENDING_SURVEY | VERIFIED, `note` ≤ 200) → `201`; `PUT`, `DELETE …/:id`. Never part of `/api/graph`.
+
+**Knowledge base.** `PUT /api/admin/knowledge/:entryId` with any of `title_en`, `title_kn` (≤ 120), `answer_en`, `answer_kn`, `speech_en`, `speech_kn` (≤ 1000), `facts` (≤ 12 × `{label_en, label_kn, value_en, value_kn}`, each ≤ 120) for an entry **that exists in the file** → `200 { "entry": {…} }`. `id`, `intent`, `facet` and `source` cannot be edited (`400`), so every answer keeps its provenance line (`06` §5.6). `DELETE` reverts the entry to the file.
+
+### 11.8 Floor Map Studio
+
+| Request | Body / query | Response |
+|---|---|---|
+| `GET /api/admin/studio` | — | `{ "json_mode_ephemeral": true, "records": [ { "building_id", "origin", "status", "revision", "published_revision", "published_at", "base_graph_version", "dataset_graph_version", "dataset_changed", "updated_by", "updated_at" } ], "underlays": [ … ] }`; with `?building_id=` → `{ "record", "draft", "published" }` |
+| `PUT /api/admin/studio/draft` | `{ "building_id", "origin": "OVERLAY_FLOOR" \| "CUSTOM_BUILDING", "revision": <current, 0 for new>, "payload": <one building in dataset form> }` | `200 { "record" }` with `revision + 1`; stale `revision` → `409 REVISION_CONFLICT` |
+| `POST /api/admin/studio/validate` | `{ "building_id" }` (stored draft) or `{ "building_id", "payload" }` (unsaved) | always `200 { "ok", "errors": [ { "rule": "V05", "message", "codes": [ … ] } ], "warnings": [ … ] }` |
+| `POST /api/admin/studio/publish` | `{ "building_id", "revision" }` | `200 { "record", "graph_version" }`; errors → `422 GRAPH_INVALID` with the errors in `details` |
+| `DELETE /api/admin/studio/:buildingId` | — | `200 { "deleted": true, "restored": "DATASET" \| null }` |
+| `GET /api/admin/studio/export?building_id=&which=draft\|published` | — | A complete `campus-graph.json`-shaped file holding that building, `Content-Disposition: attachment; filename="campus-graph.<id>.json"` |
+
+Rules: an `OVERLAY_FLOOR` record must name a dataset building; a `CUSTOM_BUILDING` id matches `^[A-Z][A-Z0-9_]{2,31}$` and is not a dataset building's id. `payload.building_id` equals `building_id`. Validation runs V01–V20 (`03` §7) on the candidate together with every other served building, so node and edge codes stay globally unique; `codes` lists the node and edge codes named in each message so the Studio can highlight them. A published graph is served with `source: "STUDIO"` (`03` §11.2).
+
+### 11.9 Underlays
+
+| Request | Body | Response |
+|---|---|---|
+| `POST /api/admin/underlays/init` | `{ "building_id", "floor_code", "mime": "image/png" \| "image/webp" \| "image/jpeg" \| "image/svg+xml", "byte_size" (1 … 6 291 456), "sha256" (64 hex), "chunk_count" (= ⌈byte_size ÷ 262 144⌉, ≤ 24), "width_px", "height_px" (1 … 4096), "source_name"? }` | `201 { "underlay": { …, "status": "UPLOADING" }, "chunk_bytes": 262144 }` |
+| `PUT /api/admin/underlays/:id/chunks/:idx` | `{ "data_b64" }` — decoded length 262 144 for every chunk but the last, which holds the remainder | `200 { "received": idx }` (re-sending a chunk replaces it) |
+| `POST /api/admin/underlays/:id/finalize` | — | `200 { "underlay": { …, "status": "READY" } }`; a missing chunk → `409 UNDERLAY_INCOMPLETE`; size, SHA-256 or file signature mismatch → `422 UNDERLAY_REJECTED` and the upload is discarded |
+| `DELETE /api/admin/underlays/:id` | — | `200 { "deleted": true }` |
+| `GET /api/underlays/:id` | — | The reassembled bytes of a READY underlay |
+
+File signatures checked at `finalize`: PNG `89 50 4E 47 0D 0A 1A 0A`; JPEG `FF D8 FF`; WebP `RIFF····WEBP`; SVG = UTF-8 text whose first element is `<svg` (after an optional XML declaration and comments) and that contains no `<!DOCTYPE` or `<!ENTITY`.
+
+`GET /api/underlays/:id` headers: the exact stored `Content-Type`, `X-Content-Type-Options: nosniff`, `Cache-Control: public, max-age=300`, and for `image/svg+xml` additionally `Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'`, which replaces the site policy for that response, so an SVG opened directly can run no script and load nothing. The Studio shows an underlay only through `<img>` or SVG `<image href>`, never by inserting its markup into the page.

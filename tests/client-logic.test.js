@@ -1,5 +1,5 @@
 'use strict';
-// Client logic loaded in Node (docs/07): TC-Q-03, TC-P-01 (U), TC-C-07, plaque registry, formatters and base-URL rules (dataset 2.0.0).
+// Client logic loaded in Node (docs/07): TC-Q-03, TC-P-01 (U), TC-C-07, plaque registry, formatters and base-URL rules (dataset 3.0.0).
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const BW = require('../public/common.js');
@@ -29,7 +29,7 @@ test('TC-Q-03 in-app scanner payload validation (docs/04 §8.3)', () => {
 });
 
 test('TC-P-01 (U) plaque URL for every anchor', () => {
-  assert.equal(anchors.length, 33);
+  assert.equal(anchors.length, 5);
   for (const origin of ['https://wayfinding.bietdvg.edu', 'https://biet-wayfinding.onrender.com/', 'http://localhost:3000']) {
     for (const code of anchors) {
       assert.equal(BW.plaqueUrl(origin, code), `${origin.replace(/\/+$/, '')}/navigator.html?qr=${encodeURIComponent(code)}`);
@@ -38,17 +38,19 @@ test('TC-P-01 (U) plaque URL for every anchor', () => {
   }
 });
 
-test('Plaque registry holds a mounting note for exactly the 33 dataset anchors, in installer order (docs/03 §5.7)', () => {
-  assert.equal(REG.length, 33);
-  assert.deepEqual(REG.map((r) => r.code).slice().sort(), anchors.slice().sort());
-  assert.deepEqual(REG.map((r) => r.n), Array.from({ length: 33 }, (_, i) => i + 1));
-  const level = { G: 0, '1F': 1, '2F': 2 };
-  const lv = REG.map((r) => level[payload.nodes.find((n) => n.code === r.code).floor]);
-  assert.deepEqual(lv, lv.slice().sort((a, b) => b - a), 'second floor first, then first, then ground');
+test('TC-PL-01 plaque registry: the 5 default anchors in installer order plus the optional Wait Point SOS plaque (docs/03 §5.7)', () => {
+  const main = REG.filter((r) => !r.optional);
+  assert.equal(main.length, 5);
+  assert.deepEqual(main.map((r) => r.code), ['G_ENTRANCE', '2F_CORR_AD1_LIFT', '2F_CORR_AD5_E', '2F_CORR_AD1_PASS', '2F_CORR_E_STAIR']);
+  assert.deepEqual(main.map((r) => r.code).slice().sort(), anchors.slice().sort());
+  assert.deepEqual(main.map((r) => r.n), [1, 2, 3, 4, 5]);
   REG.forEach((r) => { assert.ok(r.position && r.position.length > 20, r.code); assert.equal(r.title, undefined, 'titles come from the graph'); });
-  const refuges = payload.nodes.filter((n) => n.is_refuge && n.is_qr_anchor).map((n) => n.code);
+  const optional = REG.filter((r) => r.optional);
+  assert.deepEqual(optional.map((r) => r.code), ['2F_WAIT_POINT']);
+  const refuges = payload.nodes.filter((n) => n.is_refuge).map((n) => n.code);
   assert.deepEqual(refuges, ['2F_WAIT_POINT']);
-  assert.match(REG.find((r) => r.code === '2F_WAIT_POINT').position, /SOS-first plaque variant/);
+  assert.equal(payload.nodes.find((n) => n.code === '2F_WAIT_POINT').is_qr_anchor, 0, 'the Wait Point is a refuge, not a default anchor');
+  assert.match(optional[0].position, /SOS-first plaque variant/);
   const space = payload.floors.find((f) => f.floor_code === '2F').plan.spaces.find((sp) => sp.node === '2F_WAIT_POINT');
   assert.equal(space.label, 'Designated Wait Point');
   const T = BW.PLAQUE_TEXT;
@@ -95,7 +97,7 @@ test('TC-C-07 CctvLogic boundary values (docs/06 §6.8)', () => {
   assert.equal(L.keepPerson({ class: 'person', score: 0.55 }), true);
   assert.equal(L.keepPerson({ class: 'person', score: 0.549 }), false);
   assert.equal(L.keepPerson({ class: 'chair', score: 0.99 }), false);
-  assert.deepEqual(Object.keys(L).sort(), ['densityFromCount', 'ema', 'keepPerson', 'nextDelay', 'shouldPublish']);
+  assert.deepEqual(Object.keys(L).sort(), ['densityFromCount', 'ema', 'keepPerson', 'nextDelay', 'shouldPublish', 'smokeWaves']);
 });
 
 test('Formatters and labels (docs/05 §11, docs/04 §6.11 name forms)', () => {

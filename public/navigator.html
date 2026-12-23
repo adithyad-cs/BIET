@@ -27,6 +27,15 @@
       <span data-i18n="nav.brand">BIET · CSE Wayfinding</span>
     </a>
     <span class="nbar__floor" id="nbar-floor" aria-live="polite"></span>
+    <nav class="topnav topnav--bar" data-current="map" data-i18n-attr="aria-label:topnav.label" aria-label="Site">
+      <button type="button" class="topnav__menu" aria-expanded="false" aria-controls="topnav-list" data-i18n-attr="aria-label:topnav.menu" aria-label="Menu"><svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg></button>
+      <ul class="topnav__list" id="topnav-list">
+        <li><a class="topnav__link" href="/navigator.html" data-nav="map"><svg class="icon" aria-hidden="true"><use href="#i-map"/></svg><span data-i18n="topnav.map">Map</span></a></li>
+        <li><a class="topnav__link" href="/dashboard.html" data-nav="dashboard"><svg class="icon" aria-hidden="true"><use href="#i-dashboard"/></svg><span data-i18n="topnav.dashboard">Dashboard</span></a></li>
+        <li><a class="topnav__link" href="/admin.html" data-nav="admin"><svg class="icon" aria-hidden="true"><use href="#i-key"/></svg><span data-i18n="topnav.admin">Admin</span></a></li>
+        <li><a class="topnav__link" href="/qr-plaques.html" data-nav="plaques"><svg class="icon" aria-hidden="true"><use href="#i-qr"/></svg><span data-i18n="topnav.plaques">QR Plaques</span></a></li>
+      </ul>
+    </nav>
     <div class="nbar__tools">
       <fieldset class="seg seg--lang" data-lang-switch>
         <legend data-i18n="lang.label">Language</legend>
@@ -61,6 +70,11 @@
   </div>
 
   <div class="banners" id="banners"></div>
+  <div class="nav-strips" id="nav-strips">
+    <div class="bld-switch bld-switch--strip" id="bld-switch-m" hidden></div>
+    <div class="demo-banner" id="demo-banner" role="note" hidden></div>
+    <div class="notices" id="notices" hidden></div>
+  </div>
 
   <aside class="panel" id="panel" tabindex="-1" data-i18n-attr="aria-label:panel.label" aria-label="Directions">
     <button type="button" class="sheet-handle" id="sheet-handle" aria-controls="panel-body" data-i18n-attr="aria-label:sheet.cycle" aria-label="Change panel size">
@@ -73,9 +87,29 @@
     <div class="map" id="map" tabindex="0" role="region" aria-label="Floor plan"></div>
     <p class="visually-hidden" id="map-summary"></p>
     <div class="map-ribbons" id="map-ribbons"></div>
-    <div class="map-badges" id="map-badges"></div>
+    <div class="map-left">
+      <div class="bld-switch" id="bld-switch" hidden></div>
+      <div class="map-badges" id="map-badges"></div>
+    </div>
+    <div class="asset-card" id="asset-card" role="dialog" aria-modal="false" data-i18n-attr="aria-label:asset.card" aria-label="Safety equipment" hidden></div>
     <nav class="floor-pills" id="floor-pills" data-i18n-attr="aria-label:floor.pills" aria-label="Floors"></nav>
     <div class="map-controls" id="map-controls">
+      <nav class="topnav topnav--float" data-current="map" data-i18n-attr="aria-label:topnav.label" aria-label="Site">
+        <button type="button" class="topnav__menu round-btn" aria-expanded="false" aria-controls="topnav-list-m" data-i18n-attr="aria-label:topnav.menu" aria-label="Menu"><svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg></button>
+        <ul class="topnav__list" id="topnav-list-m">
+          <li><a class="topnav__link" href="/navigator.html" data-nav="map"><svg class="icon" aria-hidden="true"><use href="#i-map"/></svg><span data-i18n="topnav.map">Map</span></a></li>
+          <li><a class="topnav__link" href="/dashboard.html" data-nav="dashboard"><svg class="icon" aria-hidden="true"><use href="#i-dashboard"/></svg><span data-i18n="topnav.dashboard">Dashboard</span></a></li>
+          <li><a class="topnav__link" href="/admin.html" data-nav="admin"><svg class="icon" aria-hidden="true"><use href="#i-key"/></svg><span data-i18n="topnav.admin">Admin</span></a></li>
+          <li><a class="topnav__link" href="/qr-plaques.html" data-nav="plaques"><svg class="icon" aria-hidden="true"><use href="#i-qr"/></svg><span data-i18n="topnav.plaques">QR Plaques</span></a></li>
+          <li class="topnav__lang">
+            <fieldset class="seg seg--lang" data-lang-switch>
+              <legend data-i18n="lang.label">Language</legend>
+              <label class="seg__opt"><input type="radio" name="lang-m" value="en" data-lang-option><span lang="en">EN</span></label>
+              <label class="seg__opt"><input type="radio" name="lang-m" value="kn" data-lang-option><span lang="kn">ಕನ್ನಡ</span></label>
+            </fieldset>
+          </li>
+        </ul>
+      </nav>
       <button type="button" class="round-btn map-controls__zoom" data-action="zoom-in" data-i18n-attr="aria-label:map.zoom_in" aria-label="Zoom in">
         <svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>
       </button>

@@ -27,6 +27,15 @@
         <span class="brand__dept" data-i18n="land.brand_sub">Wayfinding</span>
       </a>
       <div class="topbar__actions">
+        <nav class="topnav" data-current="home" data-i18n-attr="aria-label:topnav.label" aria-label="Site">
+          <button type="button" class="topnav__menu" aria-expanded="false" aria-controls="topnav-list" data-i18n-attr="aria-label:topnav.menu" aria-label="Menu"><svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg></button>
+          <ul class="topnav__list" id="topnav-list">
+            <li><a class="topnav__link" href="/navigator.html" data-nav="map"><svg class="icon" aria-hidden="true"><use href="#i-map"/></svg><span data-i18n="topnav.map">Map</span></a></li>
+            <li><a class="topnav__link" href="/dashboard.html" data-nav="dashboard"><svg class="icon" aria-hidden="true"><use href="#i-dashboard"/></svg><span data-i18n="topnav.dashboard">Dashboard</span></a></li>
+            <li><a class="topnav__link" href="/admin.html" data-nav="admin"><svg class="icon" aria-hidden="true"><use href="#i-key"/></svg><span data-i18n="topnav.admin">Admin</span></a></li>
+            <li><a class="topnav__link" href="/qr-plaques.html" data-nav="plaques"><svg class="icon" aria-hidden="true"><use href="#i-qr"/></svg><span data-i18n="topnav.plaques">QR Plaques</span></a></li>
+          </ul>
+        </nav>
         <fieldset class="seg seg--lang" data-lang-switch>
           <legend data-i18n="lang.label">Language</legend>
           <label class="seg__opt"><input type="radio" name="lang" value="en" data-lang-option><span lang="en">EN</span></label>
@@ -152,7 +161,7 @@
     <div class="section-inner footer__bottom caption muted">
       <p id="footer-reference" hidden data-i18n="footer.reference">Second floor from the CAD drawing Adm-2Flr.pdf; ground and first floor CAD, east-wing room numbers and safety sign-offs pending verification.</p>
       <p data-i18n="footer.staff">In a real emergency, follow staff instructions and posted signage.</p>
-      <p id="footer-version" class="tabular">v2.0.1</p>
+      <p id="footer-version" class="tabular">v3.0.0</p>
     </div>
   </footer>
 

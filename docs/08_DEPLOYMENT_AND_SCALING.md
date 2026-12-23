@@ -1,6 +1,6 @@
 # 08 — Deployment, Operations and Scaling
 
-**Status:** v2.0 (dataset 2.0.0, `Adm-2Flr.pdf`) · **Date:** 2026-12-22
+**Status:** v3.0 (app 3.0.0, dataset 3.0.0) · **Date:** 2026-12-23
 **Depends on:** `01`–`07` · **Implements:** SRS-07, SRS-16, SRS-17, FR-O-01, FR-O-02, FR-P-03, G5, RC-2, RC-4, RC-5, Gates A1, A6, A8, A9, UX-G6
 **Code owners (Step 2):** `package.json`, `package-lock.json`, `.env.example`, `.gitignore`, `.github/workflows/ci.yml`, `render.yaml`, `scripts/smoke.js`, `public/manifest.json`, `public/sw.js`, `public/icons/*`
 
@@ -58,7 +58,7 @@ Hosting providers change limits, names and dashboards faster than a specificatio
 ```json
 {
   "name": "biet-smart-wayfinding",
-  "version": "1.0.0",
+  "version": "3.0.0",
   "private": true,
   "description": "Smart Indoor Wayfinding and Safe Emergency Route Planning - BIET Davangere, Department of CSE",
   "license": "UNLICENSED",
@@ -97,6 +97,7 @@ Hosting providers change limits, names and dashboards faster than a specificatio
 | dotenv 18 | First line of `server.js`: `require('dotenv').config({ quiet: true })`. Without `quiet`, dotenv prints a line that is not JSON and breaks the one-object-per-line log rule (TC-D-04, X3). Values already in the environment (Render's) are never overridden |
 | mysql2 3 | Pool and TLS settings, and the reasons for them, are in `02` §5.3 (X5, X8) |
 | compression | Default options |
+| pdf.js (vendored, not an npm dependency) | `pdfjs-dist@6.5.438` files copied into `public/vendor/pdfjs/` with its Apache-2.0 `LICENSE` and a `VERSION` file holding the version, the tarball URL and the SHA-384 of `pdf.min.mjs` and `pdf.worker.min.mjs`. To update: `npm pack pdfjs-dist@<version>` in an empty directory, copy `build/pdf.min.mjs`, `build/pdf.worker.min.mjs`, `standard_fonts/` and `LICENSE`, recompute the hashes with `openssl dgst -sha384 -binary <file> \| openssl base64 -A`, update `VERSION` and `02` §4.1. Never below 4.2.67 (CVE-2024-4367). `package.json` keeps zero devDependencies |
 
 ### 1.5 Continuous integration (`.github/workflows/ci.yml`)
 
@@ -495,6 +496,7 @@ With `DB_AUTO_SEED=false`, apply the `seed.sql` of the deployed commit right aft
 
 - Redeploy the last good commit from the Render dashboard. The older code brings its own dataset, and on boot `db.js` reseeds to that dataset's `graph_version`, so the topology follows the code back by itself.
 - Schema changes after v1 must be additive: new tables, or new columns that are nullable or have defaults. The previous release then still runs against the newer schema. A change that is not additive needs its own migration and rollback plan in `03` before it is merged.
+- **Rolling back 3.0.0 → 2.0.1.** Nothing to run. 3.0.0 only added the nine tables of `03` §3 (2.0.1 never reads them, and its `ensureSchema` checks only its own seven), so 2.0.1 boots on the same database, reseeds `CSE_BLOCK` back to its 33-anchor `graph_version` and leaves every staff, timetable, announcement, safety-asset, KB, Studio and underlay row in place for a later roll-forward. The `DEMO_ACCESS_BLOCK` rows stay in `buildings`/`nodes`; 2.0.1 lists buildings by id, so `CSE_BLOCK` remains its default; to hide the demo block under 2.0.1, run `UPDATE buildings SET is_active = 0 WHERE building_id = 'DEMO_ACCESS_BLOCK';` (3.0.0's seed sets it back to 1 on the next roll-forward). A Studio custom building's `buildings` row is likewise ignored by 2.0.1 (it has no nodes).
 
 ### 3.6 Smoke checks (`scripts/smoke.js`)
 
@@ -507,13 +509,14 @@ With `DB_AUTO_SEED=false`, apply the `seed.sql` of the deployed commit right aft
 | `--wait <seconds>` | Poll `/api/health` until it answers `200` or the time runs out (cold starts, CI). Default 0 |
 | `--admin-key-env <NAME>` | Read the admin key from environment variable `NAME` and run S14. The key never appears on the command line or in the output |
 | `--canonical-host <host>` | Run S15 against the base URL's host |
+| `--skip-v3` | Skip S16–S18 (for checking a 2.0.1 deployment during a rollback) |
 
 | ID | Request | Passes when |
 |---|---|---|
 | S1 | `GET /api/health` | `200`; `status: "ok"`; `app_version` and `router_version` present; `db_mode` as expected; in MySQL mode `db.connected` and `db.durable` are `true`; `outbox_pending` is 0 |
 | S2 | `GET /api/config` | `200`; emergency numbers 112, 101 and 108; `campus_security_phone` is `null` or matches §2.2; every `hero_video_sources` entry is same-origin or `https:` |
 | S3 | `GET /api/graph?building_id=<default>` twice, the second time with `If-None-Match` | `200` with `ETag: "<graph_version>"`, then `304`. With `--dataset`, the node, edge and feed counts and the `graph_version` equal the dataset's |
-| S4 | `POST /api/route`, standard profile, from the QR anchor of type `ENTRANCE` whose code sorts first, to the room node (type `CLASSROOM`, `LAB`, `OFFICE`, `HALL` or `LIBRARY`) whose code sorts last on the highest floor. For dataset 2.0.0: `G_ENTRANCE` → `2F_STORE_A242` | `status: "OK"`. `status`, `route.nodes` and `route.distance_m` equal what `services/router.js` computes from the served graph and the live state of a `GET /api/status` made just before (`createGraph`, `mergeState(live, {})`, `route`; `04` §9). If `state_version` changed in between, the check runs once more |
+| S4 | `POST /api/route`, standard profile, from the QR anchor of type `ENTRANCE` whose code sorts first, to the room node (type `CLASSROOM`, `LAB`, `OFFICE`, `HALL` or `LIBRARY`) whose code sorts last on the highest floor. For dataset 2.0.0 and 3.0.0: `G_ENTRANCE` → `2F_STORE_A242` (unchanged) | `status: "OK"`. `status`, `route.nodes` and `route.distance_m` equal what `services/router.js` computes from the served graph and the live state of a `GET /api/status` made just before (`createGraph`, `mergeState(live, {})`, `route`; `04` §9). If `state_version` changed in between, the check runs once more |
 | S5 | `POST /api/evacuate`, standard profile, from S4's destination | `status` and path equal the local computation, as in S4 |
 | S6 | `GET /api/status?building_id=<default>` | `200`; `Cache-Control: no-store`; integer `state_version`; `graph_version` equals S3's |
 | S7 | `GET /api/knowledge` | `200`; `schema: "bw-kb/1"` |
@@ -525,6 +528,9 @@ With `DB_AUTO_SEED=false`, apply the `seed.sql` of the deployed commit right aft
 | S13 | 30 rapid `GET /api/status` requests | All `200`: live-state reads are never rate-limited (`04` §2.3) |
 | S14 | `GET /api/admin/verify` with the key; the same with the header `X-Forwarded-For: 198.51.100.7`; once with a wrong key | The first gives `200` and its `client_ip` is printed for §3.3 step 5. The second's `client_ip` is not `198.51.100.7`; if it is, `TRUST_PROXY` is set too high and anyone could forge their address. The wrong key gets `401` |
 | S15 | `GET /` and `GET /api/health` on the base host | `/` answers `301` to `https://<canonical-host>/`; `/api/health` answers `200` with no redirect (`02` §9) |
+| S16 | `GET /api/graph?building_id=<default>` (S3's body) | The default building is `CSE_BLOCK` with **exactly 5** `is_qr_anchor` nodes, and no RAMP node or segment |
+| S17 | `GET /api/buildings`, then `GET /api/graph?building_id=DEMO_ACCESS_BLOCK`, then `POST /api/route` accessible from `DA_G_MAIN_ENT` to `DA_G_LOBBY` | `DEMO_ACCESS_BLOCK` is listed with `is_demo: true` and is not first; the route is `OK`, uses ≥ 1 RAMP segment and no STEPS or STAIRS, every RAMP segment has \|rise_m\| ÷ distance ≤ 1/12, and the path equals the local computation |
+| S18 | `GET /dashboard.html` and `GET /admin.html` | Each `200`, HTML, `Cache-Control: no-cache`, and a `Content-Security-Policy` equal to `CSP_DIRECTIVES` directive by directive (as S8) |
 
 The output is one line per check, such as `PASS S3 graph 3f9a1c0b7d2e` or `FAIL S8 headers: Content-Security-Policy differs`, then a summary line. The exit code is 0 when every check that ran passed, 1 when any failed and 2 for a usage error. Each request times out after 15 s. Apart from log lines and the one failed key that S14 adds to the failed-authentication count (`04` §2.2), the checks change nothing on the server.
 
@@ -576,6 +582,7 @@ The **operations log** is a dated record kept by the project lead, outside the r
 ### 3.9 Backups and data retention
 
 - **Topology, knowledge base and configuration** live in Git. A deploy can always rebuild the database copy (`03` §4).
+- **Platform data (v3)** — staff seating, room overrides, timetable, announcements, safety assets, KB edits, Studio graphs and underlays — exists only in the database. Export the tables with the same command as below (`SELECT * FROM staff_assignments`, … one file per table) after each bulk change; the admin console's CSV exports (staff, timetable) and the Studio's `campus-graph.json` export are the human-readable copies.
 - **Rescue alerts and hazard events** exist only in the database. A free instance keeps its daily backup for one day (X9), which is too short to review a drill or an incident. Therefore:
   1. After every drill or incident, export both tables and file the export with the safety office's records:
 
@@ -695,8 +702,8 @@ if ('serviceWorker' in navigator && window.isSecureContext) {
 
 ### 5.3 Versioning and updates
 
-- **One version number.** `APP_VERSION` is the `version` of `package.json`. `public/sw.js` declares it on one line, `const APP_VERSION = '2.0.1';`. A unit test fails when the two differ (TC-D-03), and smoke check S10 compares the deployed worker with `/api/health`.
-- **Shell list.** `sw.js` holds the app-shell list of `02` §4.4, with the manifest added, as one array: `/`, the three HTML pages, `/manifest.json`, every first-party CSS and JS file, `/lib/router.js`, the two fonts, the four icons and the hero poster. A unit test checks that every entry exists in `public/` (or is `/` or `/lib/router.js`), because one missing file would make installation fail.
+- **One version number.** `APP_VERSION` is the `version` of `package.json`. `public/sw.js` declares it on one line, `const APP_VERSION = '3.0.0';`. A unit test fails when the two differ (TC-D-03), and smoke check S10 compares the deployed worker with `/api/health`.
+- **Shell list.** `sw.js` holds the app-shell list of `02` §4.4, with the manifest added, as one array: `/`, the five HTML pages, `/manifest.json`, every first-party CSS and JS file, `/lib/router.js`, the two fonts, the four icons and the hero poster. A unit test checks that every entry exists in `public/` (or is `/` or `/lib/router.js`), because one missing file would make installation fail.
 - **Install.** Open the cache `bw-shell-v<APP_VERSION>` and add every shell entry as `new Request(url, { cache: 'reload' })`. `reload` bypasses the browser's HTTP cache: static files carry `max-age=86400`, and a copy from the previous version must never enter the new version's cache. Adding is all-or-nothing; if any request fails, the new worker is discarded and the old one keeps working. When every entry is stored, call `self.skipWaiting()`.
 - **Activate.** Delete every cache whose name starts with `bw-shell-v` and is not the current one. Keep `bw-data` (graph, status and knowledge; each is revalidated by its own strategy). Then call `self.clients.claim()`.
 - **Open pages are never reloaded by an update.** A page keeps the code it loaded, so nothing changes under a person who is following a route or evacuating. The next navigation or reload loads the new version as a whole: HTML from the network and every other file from the new cache. Because the new worker takes control at once, a reload never combines new HTML with scripts from the old cache.
@@ -742,7 +749,7 @@ The maskable variant is full-bleed, with no corner radius, and the glyph scaled 
 
 ### 6.1 Before the full print run
 
-Print the full set of plaques (33 for dataset 2.0.0) only when all of the following hold. Test prints on staging are always allowed (TC-P-01, TC-P-02).
+Print the full set of plaques (5 for dataset 3.0.0, plus the optional Wait Point SOS plaque once Gate A4 is signed) only when all of the following hold. Test prints on staging are always allowed (TC-P-01, TC-P-02).
 
 1. Production runs on its final origin: Gate A9 is closed (§4), or the HoD has waived it and production stays on its `onrender.com` host for good (§4.3).
 2. Gates A1 (geometry, §7), A2 (room numbers and names), A4 (refuges), A5 (assembly point) and A7 (Kannada strings) are closed or waived in writing (RC-6). A plaque prints titles, room numbers, Kannada text, the refuge line and a mini plan, so each of these gates changes what is printed.
@@ -752,7 +759,7 @@ Print the full set of plaques (33 for dataset 2.0.0) only when all of the follow
 ### 6.2 Printing procedure
 
 1. On a desktop computer, open `https://wayfinding.bietdvg.edu/qr-plaques.html` in current Chrome or Edge. The QR codes encode the origin the page is opened on (FR-P-03), so never print from `localhost`, staging or an old host. Leave the Base URL field at its default.
-2. Select all floors and switch on "Include installer index". The count (built from `/api/graph`) reads "33 plaques selected" for dataset 2.0.0.
+2. Select all floors and switch on "Include installer index". Keep the building filter on `CSE_BLOCK` (never print the synthetic demo block for installation). The count (built from `/api/graph`) reads "5 plaques selected" for dataset 3.0.0, "6 plaques selected" with "Include Refuge / Wait Point SOS plaque" on.
 3. Press **Print plaques**. In the print dialog, under "More settings":
 
    | Setting | Value |

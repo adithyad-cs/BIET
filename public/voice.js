@@ -270,10 +270,12 @@
     REPEAT: [["repeat that", 1.0],["say that again", 1.0],["repeat", 0.9],["ರಿಪೀಟ್", 0.9],["say again", 0.9],["matte helu", 0.9],["ಮತ್ತೆ ಹೇಳಿ", 0.9],["ಮತ್ತೆ ಹೇಳು", 0.9],["mattomme", 0.8],["ಮತ್ತೊಮ್ಮೆ", 0.8],["once more", 0.8],["innondu sala", 0.8],["again", 0.5]],
     NEXT_STEP: [["next step", 1.0],["mundina hanta", 1.0],["ಮುಂದಿನ ಹಂತ", 1.0],["next", 0.8],["then what", 0.7],["mundhe", 0.7],["munde", 0.7],["ಮುಂದೆ", 0.7],["aaytu", 0.6],["aytu", 0.6]],
     PREV_STEP: [["previous step", 1.0],["hindina hanta", 1.0],["ಹಿಂದಿನ ಹಂತ", 1.0],["previous", 0.8],["go back", 0.7],["hinde", 0.6],["ಹಿಂದೆ", 0.6]],
+    ROOM_FREE: [["is it free", 0.9],["free now", 0.9],["available now", 0.9],["in session", 0.8],["occupied", 0.8],["free", 0.7],["available", 0.7],["vacant", 0.7],["khali ideya", 0.9],["ಖಾಲಿ ಇದೆಯಾ", 0.9],["khali", 0.7],["ಖಾಲಿ", 0.7]],
+    FIND_FREE_ROOM: [["empty classroom", 1.0],["free classroom", 1.0],["vacant classroom", 1.0],["available classroom", 1.0],["empty class", 0.9],["empty room", 0.9],["free room", 0.9],["khali taragati", 1.0],["ಖಾಲಿ ತರಗತಿ", 1.0],["khali classroom", 1.0],["empty lab", 1.0],["free lab", 1.0]],
     HELP: [["what can you do", 0.9],["how does this work", 0.9],["how to use", 0.8],["help", 0.6],["sahaya", 0.6],["ಸಹಾಯ", 0.6],["hello", 0.5],["namaskara", 0.5],["ನಮಸ್ಕಾರ", 0.5],["hi", 0.4]]
   };
 
-  var PRIORITY = ['EMERGENCY_EXIT', 'SOS', 'STOP', 'CANCEL_ROUTE', 'NAVIGATE', 'WHERE_IS', 'ACCESSIBLE_ON', 'ACCESSIBLE_OFF', 'PLACEMENT_INFO',
+  var PRIORITY = ['EMERGENCY_EXIT', 'SOS', 'STOP', 'CANCEL_ROUTE', 'NAVIGATE', 'WHERE_IS', 'ROOM_FREE', 'FIND_FREE_ROOM', 'ACCESSIBLE_ON', 'ACCESSIBLE_OFF', 'PLACEMENT_INFO',
     'CAMPUS_INFO', 'FLOOR_INFO', 'LANGUAGE_KN', 'LANGUAGE_EN', 'REPEAT', 'NEXT_STEP', 'PREV_STEP', 'HELP'];
 
   var CATEGORIES = {
@@ -332,7 +334,27 @@
 
   // ---------------------------------------------------------------- §4.5 index and ranking
 
-  function buildIndex(graph, kb) {
+  // Words that are not part of a person's name for matching (docs/06 §9.1).
+  var NAME_TITLES = ['dr', 'prof', 'mr', 'mrs', 'ms', 'smt', 'sri', 'shri'];
+
+  // Search forms of a staff row: full name, name without its title, each name word of at least 4 letters, KN name, aliases.
+  function staffForms(st) {
+    var out = [];
+    var add = function (t) { var k = keyOf(t || ''); if (k && out.indexOf(k) < 0) { out.push(k); } };
+    var raw = String(st.full_name || '').replace(/\./g, ' ');
+    add(raw);
+    var words = raw.split(/\s+/).filter(function (w) { return w && NAME_TITLES.indexOf(w.toLowerCase()) < 0; });
+    add(words.join(' '));
+    words.forEach(function (w) { if (w.length >= 4) { add(w); } });
+    add(st.full_name_kn);
+    (st.aliases || []).forEach(add);
+    return out;
+  }
+
+  function buildIndex(graph, kb, extras) {
+    var ex = extras || {};
+    var over = {};
+    (ex.overrides || []).forEach(function (o) { over[o.node_code] = o; });
     var nodes = (graph && graph.nodes) || [];
     var floors = (graph && graph.floors) || [];
     var entries = [];
@@ -344,7 +366,10 @@
     nodes.forEach(function (n) {
       byCode[n.code] = n;
       var seen = {};
-      [n.name, n.name_kn].concat(n.aliases || []).forEach(function (form) {
+      var o = over[n.code];
+      var forms = [n.name, n.name_kn].concat(n.aliases || []);
+      if (o) { forms = forms.concat([o.display_name, o.display_name_kn], o.aliases || []); }
+      forms.forEach(function (form) {
         if (!form) { return; }
         var k = keyOf(form);
         if (!k || seen[k]) { return; }
@@ -364,6 +389,10 @@
         });
         entries.push({ key: rk, code: n.code, tokens: [rk], room: true });
       }
+    });
+    (ex.staff || []).forEach(function (st) {
+      if (!byCode[st.node_code]) { return; }
+      staffForms(st).forEach(function (k) { entries.push({ key: k, code: st.node_code, tokens: k.split(' '), staff: st }); });
     });
     Object.keys(digitKeys).forEach(function (d) {
       if (digitKeys[d] && !roomKeys[d]) {
@@ -405,9 +434,10 @@
     var query = String(q || '').trim();
     if (!query || !index) { return []; }
     var best = {};
-    var put = function (code, score, level) {
+    var put = function (code, score, level, staff) {
       var b = best[code];
-      if (!b || score > b.score + 1e-9) { best[code] = { score: score, level: level }; }
+      if (!b || score > b.score + 1e-9) { best[code] = { score: score, level: level, staff: staff ? [staff] : [] }; }
+      else if (staff && Math.abs(score - b.score) < 1e-9 && b.staff.indexOf(staff) < 0) { b.staff.push(staff); }
     };
     var qt = query.split(' ');
     if (qt.length === 1 && index.roomKeys[query]) { put(index.roomKeys[query], 1, 'room'); }
@@ -419,13 +449,17 @@
     }
     index.entries.forEach(function (e) {
       if (e.room) { return; }
-      if (e.key === query) { put(e.code, 0.95, 'exact'); return; }
-      if (e.key.indexOf(query) === 0) { put(e.code, 0.85, 'prefix'); return; }
-      if (tokenPrefix(qt, e.tokens)) { put(e.code, 0.75, 'token_prefix'); return; }
+      if (e.key === query) { put(e.code, 0.95, 'exact', e.staff); return; }
+      if (e.key.indexOf(query) === 0) { put(e.code, 0.85, 'prefix', e.staff); return; }
+      if (tokenPrefix(qt, e.tokens)) { put(e.code, 0.75, 'token_prefix', e.staff); return; }
       var d = dice(query, e.key);
-      if (d >= 0.6) { put(e.code, Math.round((0.6 + (d - 0.6) * 0.35) * 10000) / 10000, 'fuzzy'); }
+      if (d >= 0.6) { put(e.code, Math.round((0.6 + (d - 0.6) * 0.35) * 10000) / 10000, 'fuzzy', e.staff); }
     });
-    return Object.keys(best).map(function (code) { return { code: code, score: best[code].score, level: best[code].level }; })
+    return Object.keys(best).map(function (code) {
+      var o = { code: code, score: best[code].score, level: best[code].level };
+      if (best[code].staff.length) { o.staff = best[code].staff; }
+      return o;
+    })
       .sort(function (a, b) {
         return (b.score - a.score) || ((index.level[index.byCode[a.code].floor] || 0) - (index.level[index.byCode[b.code].floor] || 0)) ||
           (a.code < b.code ? -1 : a.code > b.code ? 1 : 0);
@@ -504,10 +538,13 @@
           else if (top.level === 'token_prefix') { ok = key.length >= 4 && !edgeStop && n >= 2; }
           else { ok = key.length >= 5 && !edgeStop && top.score >= 0.6525 - 1e-9; }
           if (!ok) { return; }
-          var codes = ranked.filter(function (r) { return Math.abs(r.score - top.score) < 1e-9; }).map(function (r) { return r.code; });
+          var tied = ranked.filter(function (r) { return Math.abs(r.score - top.score) < 1e-9; });
+          var codes = tied.map(function (r) { return r.code; });
+          var staff = [];
+          tied.forEach(function (r) { (r.staff || []).forEach(function (st) { if (staff.indexOf(st) < 0) { staff.push(st); } }); });
           var category = null;
           c.cats.forEach(function (ct) { if (category === null && ct.keys.indexOf(key) >= 0) { category = ct.cat; } });
-          var cc = { score: top.score, codes: codes, level: top.level, start: i, length: n, category: category };
+          var cc = { score: top.score, codes: codes, level: top.level, start: i, length: n, category: category, staff: staff };
           if (!cand || cc.score > cand.score + 1e-9) { cand = cc; }
         });
         if (!cand) { continue; }
@@ -574,8 +611,13 @@
       result.intent = 'UNKNOWN';
       return result;
     }
-    if ((intent === 'NAVIGATE' || intent === 'WHERE_IS') && mention) {
+    if ((intent === 'NAVIGATE' || intent === 'WHERE_IS' || intent === 'ROOM_FREE') && mention) {
       result.target = { codes: mention.codes, match: mention.level, category: mention.category, span: [mention.start, mention.length] };
+      if (mention.staff && mention.staff.length) { result.target.staff = mention.staff; }
+    }
+    if (intent === 'FIND_FREE_ROOM') {
+      var labWords = compiled().cats.filter(function (ct) { return ct.cat === 'LAB'; })[0].keys;
+      result.room_type = tokens.some(function (t) { return labWords.indexOf(t) >= 0; }) ? 'LAB' : 'CLASSROOM';
     }
     if (intent === 'NAVIGATE' && !mention && cx.lastTarget && typeof cx.now === 'number' && (cx.now - cx.lastTarget.at) <= CONTEXT_TTL_MS) {
       result.target = { codes: cx.lastTarget.codes.slice(), match: 'context', category: null, span: null };
@@ -589,6 +631,7 @@
   function isComplete(r) {
     if (r.intent === 'UNKNOWN') { return false; }
     if (r.intent === 'NAVIGATE' || r.intent === 'WHERE_IS') { return !!(r.target && r.target.codes.length) || !!r.floor; }
+    if (r.intent === 'ROOM_FREE') { return !!(r.target && r.target.codes.length); }
     return true;
   }
 
@@ -616,6 +659,18 @@
       'voice.where.need_start': "I found {n} places: {list}. Scan a QR plaque or choose where you are, and I'll find the nearest.",
       'voice.where.none_reachable': 'I found {n} places, but none can be reached from here right now.',
       'voice.where.no_target': 'Which place are you looking for? For example: "Where is the library?"',
+      'voice.staff.where': '{name} sits in {place}, on the {floor_lc}.',
+      'voice.staff.many': 'I found {n} people with that name: {list}.',
+      'voice.free.which': 'Which room? For example: "Is A245 free?"',
+      'voice.free.none': 'There is no timetable for this building yet.',
+      'voice.free.not_room': '{place} is not a classroom, lab or hall, so it has no timetable.',
+      'voice.free.busy': '{place} is in session until {end}: {title}.',
+      'voice.free.yes': '{place} is free now. The next session starts at {next}.',
+      'voice.free.yes_day': '{place} is free for the rest of the day.',
+      'voice.free.found': '{place} is free now, {d} m from you.',
+      'voice.free.found_list': 'Free now: {list}.',
+      'voice.free.none_free': 'No room of that kind is free right now.',
+      'voice.free.sample': ' (sample timetable)',
       'voice.floor.list': 'On the {floor_lc}: {rooms}.',
       'voice.nav.ok': '{Route} to {place}: {d} m, about {t} min. {step}',
       'voice.nav.no_start': "Where are you now? Scan the nearest QR plaque or choose your location, and I'll show the route to {dest}.",
@@ -668,6 +723,18 @@
       'voice.where.need_start': '{n} ಸ್ಥಳಗಳು ಸಿಕ್ಕಿವೆ: {list}. ಹತ್ತಿರದದನ್ನು ತಿಳಿಯಲು QR ಫಲಕವನ್ನು ಸ್ಕ್ಯಾನ್ ಮಾಡಿ ಅಥವಾ ನಿಮ್ಮ ಸ್ಥಳವನ್ನು ಆರಿಸಿ.',
       'voice.where.none_reachable': '{n} ಸ್ಥಳಗಳು ಸಿಕ್ಕಿವೆ, ಆದರೆ ಇಲ್ಲಿಂದ ಈಗ ಯಾವುದನ್ನೂ ತಲುಪಲು ಸಾಧ್ಯವಿಲ್ಲ.',
       'voice.where.no_target': 'ಯಾವ ಸ್ಥಳವನ್ನು ಹುಡುಕುತ್ತಿದ್ದೀರಿ? ಉದಾಹರಣೆ: "ಲೈಬ್ರರಿ ಎಲ್ಲಿದೆ?"',
+      'voice.staff.where': '{name} ಅವರು {floor_lc}ಯ {place} ನಲ್ಲಿ ಕುಳಿತುಕೊಳ್ಳುತ್ತಾರೆ.',
+      'voice.staff.many': 'ಆ ಹೆಸರಿನ {n} ಜನರು ಸಿಕ್ಕಿದ್ದಾರೆ: {list}.',
+      'voice.free.which': 'ಯಾವ ಕೊಠಡಿ? ಉದಾಹರಣೆ: "A245 ಖಾಲಿ ಇದೆಯಾ?"',
+      'voice.free.none': 'ಈ ಕಟ್ಟಡಕ್ಕೆ ಇನ್ನೂ ವೇಳಾಪಟ್ಟಿ ಇಲ್ಲ.',
+      'voice.free.not_room': '{place} ತರಗತಿ, ಲ್ಯಾಬ್ ಅಥವಾ ಸಭಾಂಗಣವಲ್ಲ, ಆದ್ದರಿಂದ ಅದಕ್ಕೆ ವೇಳಾಪಟ್ಟಿ ಇಲ್ಲ.',
+      'voice.free.busy': '{place} ನಲ್ಲಿ {end} ರವರೆಗೆ ತರಗತಿ ನಡೆಯುತ್ತಿದೆ: {title}.',
+      'voice.free.yes': '{place} ಈಗ ಖಾಲಿ ಇದೆ. ಮುಂದಿನ ಅವಧಿ {next} ಕ್ಕೆ.',
+      'voice.free.yes_day': '{place} ಇಂದು ಉಳಿದ ದಿನ ಖಾಲಿ ಇದೆ.',
+      'voice.free.found': '{place} ಈಗ ಖಾಲಿ ಇದೆ, ನಿಮ್ಮಿಂದ {d} ಮೀಟರ್.',
+      'voice.free.found_list': 'ಈಗ ಖಾಲಿ: {list}.',
+      'voice.free.none_free': 'ಈ ರೀತಿಯ ಯಾವ ಕೊಠಡಿಯೂ ಈಗ ಖಾಲಿ ಇಲ್ಲ.',
+      'voice.free.sample': ' (ಮಾದರಿ ವೇಳಾಪಟ್ಟಿ)',
       'voice.floor.list': '{floor}: {rooms}.',
       'voice.nav.ok': '{place} ಕಡೆಗೆ {route}: {d} ಮೀಟರ್, ಸುಮಾರು {t} ನಿಮಿಷ. {step}',
       'voice.nav.no_start': 'ನೀವು ಈಗ ಎಲ್ಲಿದ್ದೀರಿ? ಹತ್ತಿರದ QR ಫಲಕವನ್ನು ಸ್ಕ್ಯಾನ್ ಮಾಡಿ ಅಥವಾ ನಿಮ್ಮ ಸ್ಥಳವನ್ನು ಆರಿಸಿ. ನಂತರ {dest} ಕಡೆಗೆ ಮಾರ್ಗ ತೋರಿಸುತ್ತೇನೆ.',
@@ -1207,6 +1274,8 @@
     switch (p.intent) {
       case 'NAVIGATE': doNavigate(p); break;
       case 'WHERE_IS': doWhere(p); break;
+      case 'ROOM_FREE': doRoomFree(p); break;
+      case 'FIND_FREE_ROOM': doFindFree(p); break;
       case 'EMERGENCY_EXIT':
         close();
         host.enterEmergency(p.profile || null);
@@ -1280,8 +1349,70 @@
     try { return window.WayfindingRouter.nearest(s.graph, s.start.code, codes, profile || s.profile, host.effectiveState()); } catch (err) { return null; }
   }
 
+  // ---------------------------------------------------------------- staff and room availability (docs/06 §9.1–9.2)
+
+  function staffName(st, l) { return l === 'kn' && st.full_name_kn ? st.full_name_kn : st.full_name; }
+  function timetable() { var pl = S().plat; return pl ? pl.timetable : null; }
+  function sampleNote(entry, l) { return entry && entry.is_sample ? vt('voice.free.sample', l) : ''; }
+
+  function doStaff(p) {
+    var rows = p.target.staff.slice(0, 3);
+    var codes = p.target.codes;
+    memory.lastTarget = { codes: codes.slice(), at: Date.now() };
+    host.whereIs([rows[0].node_code]);
+    var take = [{ label: tr('voice.take_me'), attrs: { 'data-run': rows[0].node_code }, primary: true }];
+    if (rows.length === 1) {
+      answer(both(function (l) {
+        return vt('voice.staff.where', l, Object.assign({ name: staffName(rows[0], l), place: placeIn(rows[0].node_code, l) }, floorVars(nodeOf(rows[0].node_code).floor, l)));
+      }), { actions: take });
+      return;
+    }
+    answer(both(function (l) {
+      return vt('voice.staff.many', l, { n: p.target.staff.length, list: rows.map(function (st) { return staffName(st, l) + ' (' + placeIn(st.node_code, l) + ')'; }).join(', ') });
+    }), { candidates: rows.map(function (st) { return st.node_code; }), actions: take });
+  }
+
+  function doRoomFree(p) {
+    var t = p.target;
+    if (!t || !t.codes || !t.codes.length) { answer(both(function (l) { return vt('voice.free.which', l); })); return; }
+    var tt = timetable();
+    if (!tt || !tt.has_timetable) { answer(both(function (l) { return vt('voice.free.none', l); })); return; }
+    var code = t.codes[0];
+    var room = tt.rooms.filter(function (r) { return r.node_code === code; })[0];
+    host.whereIs([code]);
+    if (!room) { answer(both(function (l) { return vt('voice.free.not_room', l, { place: placeIn(code, l) }); })); return; }
+    var take = [{ label: tr('voice.take_me'), attrs: { 'data-run': code }, primary: true }];
+    answer(both(function (l) {
+      if (room.state === 'IN_SESSION') {
+        var c = room.current;
+        return vt('voice.free.busy', l, { place: placeIn(code, l), end: c.end, title: l === 'kn' && c.title_kn ? c.title_kn : c.title }) + sampleNote(c, l);
+      }
+      if (room.next) { return vt('voice.free.yes', l, { place: placeIn(code, l), next: room.next.start }) + sampleNote(room.next, l); }
+      return vt('voice.free.yes_day', l, { place: placeIn(code, l) });
+    }), { actions: take });
+  }
+
+  function doFindFree(p) {
+    var tt = timetable();
+    if (!tt || !tt.has_timetable) { answer(both(function (l) { return vt('voice.free.none', l); })); return; }
+    var type = p.room_type || 'CLASSROOM';
+    var free = tt.rooms.filter(function (r) { var n = nodeOf(r.node_code); return r.state === 'AVAILABLE' && n && n.type === type; }).map(function (r) { return r.node_code; });
+    if (!free.length) { answer(both(function (l) { return vt('voice.free.none_free', l); })); return; }
+    if (!S().start) {
+      answer(both(function (l) { return vt('voice.free.found_list', l, { list: VI.placeList(payload(), free.slice(0, 3), l) }); }), { candidates: free.slice(0, 3), actions: [] });
+      return;
+    }
+    var ranked = (nearestOf(free, S().profile) || []).filter(function (r) { return r.reachable; });
+    if (!ranked.length) { answer(both(function (l) { return vt('voice.free.none_free', l); })); return; }
+    var best = ranked[0];
+    host.navigate([best.code], null);
+    answer(both(function (l) { return vt('voice.free.found', l, { place: placeIn(best.code, l), d: Math.round(best.distance_m) }); }),
+      { candidates: ranked.slice(1, 4).map(function (r) { return r.code; }), actions: [] });
+  }
+
   function doWhere(p) {
     var t = p.target;
+    if (t && t.staff && t.staff.length) { doStaff(p); return; }
     if (!t || !t.codes || !t.codes.length) {
       if (p.floor) { doFloor(p.floor); return; }
       answer(both(function (l) { return vt('voice.where.no_target', l); }));

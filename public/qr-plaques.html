@@ -23,6 +23,15 @@
         <span class="brand__bar" aria-hidden="true"></span>
         <span data-i18n="nav.brand">BIET · CSE Wayfinding</span>
       </a>
+        <nav class="topnav" data-current="plaques" data-i18n-attr="aria-label:topnav.label" aria-label="Site">
+          <button type="button" class="topnav__menu" aria-expanded="false" aria-controls="topnav-list" data-i18n-attr="aria-label:topnav.menu" aria-label="Menu"><svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg></button>
+          <ul class="topnav__list" id="topnav-list">
+            <li><a class="topnav__link" href="/navigator.html" data-nav="map"><svg class="icon" aria-hidden="true"><use href="#i-map"/></svg><span data-i18n="topnav.map">Map</span></a></li>
+            <li><a class="topnav__link" href="/dashboard.html" data-nav="dashboard"><svg class="icon" aria-hidden="true"><use href="#i-dashboard"/></svg><span data-i18n="topnav.dashboard">Dashboard</span></a></li>
+            <li><a class="topnav__link" href="/admin.html" data-nav="admin"><svg class="icon" aria-hidden="true"><use href="#i-key"/></svg><span data-i18n="topnav.admin">Admin</span></a></li>
+            <li><a class="topnav__link" href="/qr-plaques.html" data-nav="plaques"><svg class="icon" aria-hidden="true"><use href="#i-qr"/></svg><span data-i18n="topnav.plaques">QR Plaques</span></a></li>
+          </ul>
+        </nav>
       <fieldset class="seg seg--lang" data-lang-switch>
         <legend data-i18n="lang.label">Language</legend>
         <label class="seg__opt"><input type="radio" name="lang" value="en" data-lang-option><span lang="en">EN</span></label>
@@ -37,6 +46,10 @@
       <div class="pq-toolbar__head">
         <h1 id="pq-title" data-i18n="plaques.title">Print floor QR plaques</h1>
         <p class="muted" data-i18n="plaques.lead">One A4 plaque per QR anchor, ready to print and mount.</p>
+      </div>
+      <div class="field pq-building">
+        <label for="pq-building" data-i18n="plaques.building">Building</label>
+        <select id="pq-building" class="input"></select>
       </div>
       <div class="pq-toolbar__grid">
         <fieldset class="pq-floors" id="pq-floors">
@@ -62,6 +75,10 @@
         <label class="switch pq-index-switch">
           <span data-i18n="plaques.index">Include installer index</span>
           <input type="checkbox" role="switch" id="pq-index" checked>
+        </label>
+        <label class="switch pq-sos-switch">
+          <span id="pq-sos-label">Include Refuge / Wait Point SOS plaque</span>
+          <input type="checkbox" role="switch" id="pq-sos" aria-labelledby="pq-sos-label">
         </label>
         <p class="pq-count tabular" id="pq-count" aria-live="polite"></p>
         <button type="button" class="btn btn--primary btn--lg" id="pq-print" disabled>

@@ -1,6 +1,6 @@
 # 06 — Voice AI, Knowledge Base and CCTV Crowd Intelligence
 
-**Status:** v2.0 (dataset 2.0.0, `Adm-2Flr.pdf`) · **Date:** 2026-12-22
+**Status:** v3.0 (app 3.0.0, dataset 3.0.0) · **Date:** 2026-12-23
 **Depends on:** `01`, `03`, `04`, `05` · **Implements:** FR-V-*, FR-C-*, SRS-12, SRS-13, SRS-14
 **Code owners (Step 2):** `public/voice.js` (intent engine + speech controller), `data/knowledge-base.json`, `public/cctv.js` (webcam counter, sliders, hazards)
 
@@ -982,6 +982,7 @@ Frames, images, boxes and counts per frame never leave the browser (V6, FR-C-06)
 | `shouldPublish(lastRho, rho, lastAt, now)` | `lastAt === null`, or `|rho − lastRho| ≥ 0.05` and `now − lastAt ≥ 2000` |
 | `nextDelay(avgMs, backend)` | `backend === 'cpu' ? 1000 : avgMs > 400 ? 500 : 200` |
 | `keepPerson(det)` | `det.class === 'person' && det.score >= 0.55` |
+| `smokeWaves(payload, seedEdge, waves = 4)` | v3: the smoke-spread rings of §9.3 |
 
 ## 7. Simulated CCTV, hazards and rerouting
 
@@ -1101,3 +1102,48 @@ These scripts use only verified numbers (`04` §6.9, §7.7). Each one is a scrip
 | `WayfindingRouter.pathCost`, `shouldReroute` | Pure; the hysteresis table of §7.3 is a unit test (TC-C-03) |
 | `CctvLogic.*` | Pure webcam rules (§6.8) |
 | `localStorage['bw.debug'] = '1'` | `console.debug` of every `ParseResult`, the place candidates with their scores, each hysteresis decision (`cur.cost`, `new.cost`, margin, outcome) and webcam timing (backend, average inference ms, delay). Nothing extra is sent to the server. There is no URL parameter for this (`04` §8.1) |
+
+## 9. v3.0.0 additions
+
+The 40-utterance corpus (§4.9.1, TC-V-01, 40/40) and set S (§4.9.2, 34/34) are unchanged and must still pass with the v3 lexicon. The additions below are tested by set P (§9.4).
+
+### 9.1 Staff in the place index
+
+`VoiceIntent.buildIndex(graph, kb, extras)` takes an optional third argument `{ staff: [...], overrides: [...] }` (`04` §11.2, §11.5):
+
+- **Staff.** For each staff row the index adds entries pointing at the staff member's room (`node_code`) and carrying the staff row: the full name, the full name without a leading title (`dr`, `prof`, `mr`, `mrs`, `ms`, `smt`, `sri`, `shri`), each name word of ≥ 4 letters, the Kannada name, and each alias. A name therefore matches at level `exact`, like a room name, and `rankPlaces` keeps the staff row of the best entry. `findMention` passes it on as `target.staff` (one or more rows).
+- **Room overrides.** The override's `display_name`, `display_name_kn` and `aliases` are added as extra forms of the node, exactly like dataset aliases. The node's dataset names stay in the index, so both the old and the new name work.
+
+The navigator's search box uses the same index (`searchPlaces`), so staff names and override names appear in search results.
+
+`WHERE_IS` with `target.staff` answers `voice.staff.where` — EN "{name} sits in {place}, on the {floor_lc}." / KN "{name} ಅವರು {floor_lc}ಯ {place} ನಲ್ಲಿ ಕುಳಿತುಕೊಳ್ಳುತ್ತಾರೆ." — with the usual **Take me there** action; several staff rows with the same matched name list up to three as "{name} ({place})". `NAVIGATE` to a staff name routes to the room.
+
+### 9.2 Room availability intents
+
+| Intent | Meaning | Lexicon (weight) | Action |
+|---|---|---|---|
+| `ROOM_FREE` | Is this room free now? | "is it free" 0.9, "free now" 0.9, "available now" 0.9, "in session" 0.8, "occupied" 0.8, "free" 0.7, "available" 0.7, "vacant" 0.7, "khali ideya" 0.9, "ಖಾಲಿ ಇದೆಯಾ" 0.9, "khali" 0.7, "ಖಾಲಿ" 0.7 | With a room mention: read that room's state from `GET /api/timetable` (`04` §11.6) and answer `voice.free.busy` ("{place} is in session until {end}: {title}.") or `voice.free.yes` ("{place} is free now. The next session starts at {next}." / "{place} is free for the rest of the day."). No timetable for the building → `voice.free.none`; the place is not a classroom, lab or hall → `voice.free.not_room`; no mention → `voice.free.which` |
+| `FIND_FREE_ROOM` | Find an empty classroom | "empty classroom" 1.0, "free classroom" 1.0, "vacant classroom" 1.0, "available classroom" 1.0, "empty class" 0.9, "empty room" 0.9, "free room" 0.9, "khali taragati" 1.0, "ಖಾಲಿ ತರಗತಿ" 1.0, "khali classroom" 1.0 | Candidates: CLASSROOM nodes whose state is AVAILABLE (with "lab", the LAB nodes). With a start: the nearest reachable one (`nearest`, current profile) is shown and routed, answer `voice.free.found` ("{place} is free now, {d} m from you."). Without a start: `voice.free.found_list` with up to three names. None free → `voice.free.none_free` |
+
+Both intents are placed after `WHERE_IS` in `PRIORITY`. Longer phrases are matched first (§4.4.3), so "step free" still fires `ACCESSIBLE_ON` and leaves no "free" token for `ROOM_FREE`; "empty classroom" consumes "classroom", so the category word does not turn the request into a `WHERE_IS`. In emergency mode both answer `voice.emergency.locked`. Sample timetable rows (`is_sample`) add "(sample timetable)" to the answer.
+
+### 9.3 Smoke-spread simulation (`public/cctv.js`)
+
+`CctvLogic.smokeWaves(payload, seedEdge, waves)` (pure, tested in Node) returns `waves` arrays of edge codes: wave 1 is `[seedEdge]`; wave *k* holds every not-yet-listed segment that shares an end node with a segment of wave *k − 1*, sorted by code. Vertical STAIRS segments are included (smoke rises through stair cores); LIFT segments too. Default 4 waves.
+
+The drawer's controller (`05` §14.10), simulation scope only: Start → wave 1 at once, then one wave every 5000 ms; each wave merges its segments into the simulated blocked set with type `SMOKE` (`host.setSim`), which triggers the normal reroute path (§7.3) and its toast; the status line reads "Wave k of 4", a warning toast "Smoke spreading: wave k of n." replaces the previous wave's toast, and the alert `sim.smoke.wave` is spoken (EN "Smoke is spreading. Wave {k} of {n}." / KN equivalent) when audio is on. Neither names a new route, because a wave can leave no route at all; the route panel and its own announcement say what follows. Pause/Resume stops and restarts the timer; Stop ends the run and keeps the set; Reset clears the segments the run added. Switching to live scope, closing the drawer, switching building or leaving the page clears the timer. Nothing is sent to the server.
+
+### 9.4 Set P — platform acceptance (TC-V-07)
+
+Run with `ctx.start = G_ENTRANCE`, the canonical dataset, one staff row (`full_name` "Dr. Kavya Rao" in `2F_STAFF_A238`) and the sample timetable at Wednesday 10:15 (a session in `2F_CLASSROOM_A245` 10:00–11:00).
+
+| # | Utterance | Intent | Target / result |
+|---|---|---|---|
+| P1 | Where is Kavya Rao? | `WHERE_IS` | 2F_STAFF_A238, `target.staff[0].full_name` "Dr. Kavya Rao" |
+| P2 | Where is Dr. Kavya | `WHERE_IS` | 2F_STAFF_A238 (staff) |
+| P3 | Take me to Kavya | `NAVIGATE` | 2F_STAFF_A238 |
+| P4 | Is A245 free? | `ROOM_FREE` | 2F_CLASSROOM_A245 → state IN_SESSION |
+| P5 | Is room 241 free now | `ROOM_FREE` | 2F_CLASSROOM_A241 → AVAILABLE |
+| P6 | Find an empty classroom | `FIND_FREE_ROOM` | — |
+| P7 | ಖಾಲಿ ತರಗತಿ ಎಲ್ಲಿದೆ | `FIND_FREE_ROOM` | — |
+| P8 | Take me to A245 step free | `NAVIGATE` | 2F_CLASSROOM_A245, profile accessible (unchanged behaviour) |

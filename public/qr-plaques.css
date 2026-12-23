@@ -19,7 +19,10 @@
 
 .pq-bar { position: sticky; top: 0; z-index: var(--z-banner); background: var(--c-surface); border-bottom: 1px solid var(--c-border); }
 .pq-bar__inner { display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); max-width: 1200px; height: 64px; margin-inline: auto; padding-inline: clamp(16px, 4vw, 48px); }
-.pq-brand { display: inline-flex; align-items: center; gap: var(--s-2); min-height: var(--target); color: var(--c-ink); font-weight: 700; font-size: var(--fs-small); text-decoration: none; }
+.pq-brand { display: inline-flex; align-items: center; gap: var(--s-2); min-width: 0; min-height: var(--target); color: var(--c-ink); font-weight: 700; font-size: var(--fs-small); text-decoration: none; white-space: nowrap; }
+.pq-brand > span:last-child { overflow: hidden; text-overflow: ellipsis; }
+.pq-bar .topnav { margin-inline-start: auto; }
+@media (max-width: 359px) { .pq-brand > span:last-child { display: none; } }
 .pq-main { max-width: 1200px; margin-inline: auto; padding: var(--s-6) clamp(16px, 4vw, 48px) var(--s-16); }
 .pq-main > * + * { margin-block-start: var(--s-6); }
 .pq-back { display: inline-flex; align-items: center; min-height: var(--target); font-weight: 600; }
@@ -158,4 +161,10 @@
   .pq-frame__page > .plaque, .pq-frame__page > .pq-index { transform: none; }
   .plaque { break-after: page; }
   .pq-index { page: index; min-height: 0; padding-block: 0; break-after: page; }
+}
+@media screen and (max-width: 359px) {
+  /* 320 px phones: the preview shrinks to 36 % so a plaque fits the column (docs/05 §14.11). */
+  .pq-grid { grid-template-columns: minmax(0, 1fr); }
+  .pq-frame__page { width: 75.6mm; height: 106.92mm; }
+  .pq-frame__page > .plaque, .pq-frame__page > .pq-index { transform: scale(0.36); }
 }

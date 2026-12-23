@@ -1,6 +1,6 @@
 # 05 — UI/UX Design System: Swiss Architectural Wayfinding
 
-**Status:** v2.0.1 (dataset 2.0.0, `Adm-2Flr.pdf`) · **Date:** 2026-12-22
+**Status:** v3.0.0 (dataset 3.0.0) · **Date:** 2026-12-23
 **Depends on:** `01`, `03` · **Implements:** NFR-02, NFR-04, FR-L-*, FR-M-*, FR-P-*
 
 ---
@@ -277,7 +277,7 @@ Shared components (buttons, chips, segmented controls, toasts, banners, dialogs)
 | **Segmented control** | `role="radiogroup"` built from native radio inputs. 48 px tall, 1 px `--c-control-border` outline. An ink thumb (`--r-sm` minus 1 px, `--e-1`) slides under the checked option over 200 ms with `--ease-press` (CSS `:has()`; browsers without it fill the checked segment directly), and the checked text turns white. In the accessible profile the thumb is `--c-access` |
 | **Switch** | Native `<input type="checkbox" role="switch">` with a 52 × 32 visual track inside a 48 px row. On: `--c-route` track. Label text is always visible |
 | **Card** | `--c-surface`, `1px solid var(--c-border)`, `--r-md`, `--e-2`, padding 16 px (mobile) or 20 px (desktop) |
-| **Toast** | Max one visible at a time; others queue. White card, 4 px left bar in the severity colour (info cobalt, success exit-green, warning `--c-amber-ink`, danger crimson), icon plus text, optional single action. Mobile: placed 12 px above the sheet. Desktop: bottom-right of the canvas. Auto-dismiss after 5 s (info and success) or 8 s (warning). Danger toasts persist until dismissed. `role="status"`, or `role="alert"` for danger |
+| **Toast** | Max one visible at a time; others queue. White card, 4 px left bar in the severity colour (info cobalt, success exit-green, warning `--c-amber-ink`, danger crimson), icon plus text, optional single action. Mobile: placed 12 px above the sheet; on the navigator it stops 76 px from the right edge so the floor pills, map controls and mic stay tappable (it may pass over the plan and the non-interactive compass and scale). Desktop: bottom-right of the page; on the navigator, at the foot of the side panel so it never covers the map controls or the CCTV drawer. A notice that supersedes itself (a smoke wave) replaces the one on screen instead of queueing, and a reroute notice is withdrawn (on screen or queued) as soon as the route or evacuation becomes `NO_ROUTE` / `NO_SAFE_ROUTE`, so it never contradicts "No route right now". Auto-dismiss after 5 s (info and success) or 8 s (warning). Danger toasts persist until dismissed. `role="status"`, or `role="alert"` for danger |
 | **Banner** | Full-width strip under the top bar, 48 px minimum height, icon plus text plus optional action, never auto-dismissed. Types are listed in §7.3.11 |
 | **Dialog** | Native `<dialog>` opened with `showModal()`. Focus moves to the first control and returns to the opener on close. Esc closes, except for the emergency-exit confirmation, where Esc means "stay in emergency mode". Scrim `rgba(15,23,42,0.40)`, a flat fill with no blur |
 
@@ -425,7 +425,7 @@ The layouts are in §6.2 (mobile) and §6.3 (desktop). Components:
 
 - Floor pills form a floating floor switcher: one white card (hairline border, `--e-2`, `--r-md`, 4 px padding) holding a vertical stack ordered by level, highest on top, "2F / 1F / G", like a lift panel. Each floor button is 48 × 48 with a `--c-control-border` outline. The active floor is ink-filled with white text. Indicators, which do not replace text: a 6 px cobalt dot at the top-right when the route uses that floor, a cobalt ring when the start is on that floor, and a crimson corner triangle when an active hazard is on that floor. Each pill's accessible name spells the indicators out, e.g. "First floor, route continues here, hazard active".
 - Map controls (desktop: zoom in, zoom out, fit floor; all sizes: recentre on You Are Here) are 48 px white circular buttons with a hairline border and `--e-2`.
-- Fit (first load, floor switch, `0` and the fit button) frames the building outline plus 44 units inside the unobstructed canvas. Desktop insets are 24 px at the top, bottom and left and 96 px at the right, so the floor switcher and map controls never cover a room. Mobile insets clear the search bar and any banners at the top, 72 px at the right and the peek sheet plus 76 px at the bottom, so the compass and scale bar never touch a room.
+- Fit (first load, floor switch, `0` and the fit button) frames the building outline plus 44 units inside the unobstructed canvas. Desktop insets are 24 px at the top, bottom and left and 96 px at the right, so the floor switcher and map controls never cover a room. On desktop the top inset also clears the building pill and the ribbons, and while the step card shows, the bottom inset clears the card (the fit is recomputed when the card appears or goes, keeping any zoom the visitor chose). A new route that would need less than 1.25× fit to frame shows the whole floor instead of a view centred on the route, so no room at the edge slides under an overlay. Mobile insets clear the search bar and any banners at the top, 72 px at the right and the peek sheet plus 76 px at the bottom, so the compass and scale bar never touch a room.
 - Gestures: one-finger drag pans, pinch zooms, double-tap zooms 2× about the tap point, and the mouse wheel zooms about the cursor. Zoom is clamped to [fit, 6× fit]. Pan is clamped so at least 25% of the building stays in view.
 - Keyboard, when the map region has focus (`tabindex="0"`, `role="region"`, `aria-label="Floor plan, {floor name}"`): arrows pan 10% of the view, `+`/`−` zoom, `0` fits. The SVG itself is `role="img"` with an `aria-labelledby` summary that is kept current, e.g. "Second floor plan. You are at Corridor Corr-Ad1 – Lift lobby. Route to H.O.D A239, 13 metres." Every map interaction also has a list-based equivalent (search, location picker, step list, hazard list), so nothing depends on pointing.
 
@@ -487,7 +487,7 @@ The layouts are in §6.2 (mobile) and §6.3 (desktop). Components:
 
 #### 7.3.12 CCTV & Hazards drawer
 
-The drawer is 420 px on the right on desktop and a full-height sheet on mobile. Sections are collapsible `<details>` elements, open by default in this order:
+The drawer is 420 px on the right on desktop and on mobile a sheet from 72 px below the top of the screen (like the full bottom sheet), so the EMERGENCY EXIT button above it never covers the drawer's close button; there it layers just above the banners and strips (z 51) and below dialogs and toasts. Sections are collapsible `<details>` elements, open by default in this order:
 
 1. **Webcam AI people counter.** A **Start webcam AI** button (secondary). A 16:9 preview with person boxes (2 px cobalt rectangles plus a "person 87%" label chip). Count readout ("People in view: 4 · smoothed 3.6 · 72% (HEAVY)", `06` §6.4). A target zone `<select>` (default `CAM-02`). A saturation count slider (2–20, default 5, "Count that means 100% crowded"). The privacy note "Video is analysed on this device only. Nothing is uploaded." (`06` §6). **Stop** releases the camera and restores the zone's earlier value (`06` §6.7). Closing the drawer does not stop the counter: a chip stays at the top-left of the map, below the DEMO badge, reading "Webcam AI on · CAM-02 · 60%" with a **Stop** button (48 px target), so the camera is never left running unseen.
 2. **Camera zones** `CAM-01…CAM-04`. One row per feed: name, `<input type="range" min="0" max="100" step="5">` with visible value "80%", a level chip (CLEAR / MODERATE / HEAVY, as text) and a source chip (Simulated / Webcam AI / Manual). `aria-valuetext="80 percent, heavy crowd"`.
@@ -500,10 +500,12 @@ The drawer is 420 px on the right on desktop and a full-height sheet on mobile. 
 #### 7.4.1 Screen UI (not printed)
 
 - A toolbar card with:
-  - floor checkboxes (G, 1F, 2F) and Select all / none;
+  - a building filter (a select built from `/api/buildings`; the default building first, demo buildings listed separately under "Synthetic demo buildings" and never mixed into the default set);
+  - floor checkboxes built from the selected building's floors (no hard-coded list) and Select all / none;
+  - an **unchecked** toggle "Include Refuge / Wait Point SOS plaque (2F_WAIT_POINT)" — the label names the selected building's refuge codes; when on, every refuge of the selected floors adds the SOS-first variant (§7.4.3);
   - a "Base URL" field (defaults to `window.location.origin`, FR-P-04), validated as an `https:` origin (or `http:` for localhost with the warning below);
   - an "Include installer index" switch;
-  - a count ("33 plaques selected");
+  - a count ("5 plaques selected" for `CSE_BLOCK` with all floors; "6 plaques selected" with the SOS toggle on);
   - **Print plaques** (primary).
 - **Local-origin warning** (FR-P-03): when the base URL host is `localhost`, `127.0.0.1`, ends in `.local`, or is a private IPv4 range (`10/8`, `172.16/12`, `192.168/16`), a crimson-50 banner shows "These QR codes point to {host}, which phones on campus cannot reach. Set the Base URL to the public site before printing." The Print button then opens a confirmation dialog first.
 - Preview: plaques rendered at 40% scale in a responsive grid. Each preview is labelled with its code.
@@ -730,7 +732,7 @@ Hazard markers carry `<title>` text for assistive technology, e.g. "Smoke: Centr
 
 | Marker | Spec |
 |---|---|
-| **You Are Here (QR Verified)** | A 14 px cobalt dot with a 3 px white ring, a 1 px cobalt outer ring at 24 px, and a radar pulse: a ring expanding r 7 → 28 px with opacity 0.35 → 0 over 2 s, `infinite`. With reduced motion the static double ring is shown instead. Chip above: "You Are Here (QR Verified)", white text on cobalt, 12 px 700. Manual start: the same dot with no pulse and the chip "Start", ink on white with a 1 px border. Aged verification (> 10 min): dashed outer ring and the chip "Scanned 12 min ago". The chip stays inside the unobstructed viewport: it slides sideways (its tail stays on the dot) and flips below the dot near the top edge |
+| **You Are Here (QR Verified)** | A 14 px cobalt dot with a 3 px white ring, a 1 px cobalt outer ring at 24 px, and a radar pulse: a ring expanding r 7 → 28 px with opacity 0.35 → 0 over 2 s, `infinite`. With reduced motion the static double ring is shown instead. Chip above: "You Are Here (QR Verified)", white text on cobalt, 12 px 700. Manual start: the same dot with no pulse and the chip "Start", ink on white with a 1 px border. Aged verification (> 10 min): dashed outer ring and the chip "Scanned 12 min ago". The chip stays inside the unobstructed viewport: it slides sideways (its tail stays on the dot) and flips below the dot near the top edge. When a hazard marker sits right under the chip, the chip moves 6 px further from the dot |
 | Destination | An elevated pin: an ink teardrop (head 20 px across, 2 px white outline, 7 px white centre dot) whose tip stands 3 px above a ground-shadow ellipse (14 × 5 px, ink at 18 %). Chip above the head: name plus room number, ink text on white, 1 px border, pointer tail; clamped like the You Are Here chip |
 | Exit | Exit-green chip with the white running-figure icon and "EXIT" (12 px 700), placed outside the outline at each exit; on a placeholder ground level, whose exits are points, just above the point. An exit where the You Are Here marker stands gets no separate chip (the You Are Here chip covers it), and an EXIT chip that would overlap the You Are Here marker, its chip or another EXIT chip is left out; the exit bar still shows |
 | Refuge | `--c-refuge` shield in a white disc (20 px). **Full chip** "WAIT POINT" (KN "ಕಾಯುವ ಸ್ಥಳ"; white on `--c-refuge`) only while the Wait Point is the start, the destination, the selection or the emergency shelter target. Otherwise compact: from zoom ≥ 1.6× fit a short chip "WAIT" (KN "ಕಾಯಿರಿ"); below that, the shield alone, so at the fit view it never covers A246, A247 & A248, the Staff cubicles or a corridor junction. The marker carries the `<title>` "Designated Wait Point — Area of Rescue Assistance (pending Gate A4 sign-off)" in every render mode (full, mini, print); tapping its space opens its card as before |
@@ -844,12 +846,14 @@ Screen-reader route announcement template: "Route to {name}: {d} metres, about {
 | `landing.css` | Top bar, two-column hero (+ video, poster, scrim), quick-start command card, live preview card, explorer and floor inspector, feature bento, footer |
 | `navigator.css` | App shell grid, sheet, sidebar, floating card, map controls, plan layer classes, drawer, scanner, voice panel, emergency styles (`body[data-mode="emergency"]`) |
 | `qr-plaques.css` | Screen toolbar and preview grid. `@media print` plaque geometry in `mm`/`pt`, `@page`, the installer index |
+| `dashboard.css` | Dashboard header, KPI tiles, per-floor table, live strip, `@media print` A4 report |
+| `admin.css` | Admin sign-in, tab bar, forms, tables, CSV preview, live command map, SOS pins, Map Studio editor |
 
 - Naming: flat BEM-like classes (`.sheet`, `.sheet__handle`, `.sheet--full`). State lives in `data-*` attributes (`data-state="listening"`, `data-mode="emergency"`, `data-scope="live"`), not in extra modifier classes. ARIA state is never duplicated into classes. CSS selects on `[aria-expanded="true"]` and similar.
 - No `!important` except inside the reduced-motion block. Lint cap: 5 per file (§2).
 - Mobile-first media queries: `@media (min-width: 600px)`, `(min-width: 900px)`, `(min-width: 1280px)`. Plus `(hover: hover) and (pointer: fine)` for hover styles.
 - Logical properties (`margin-inline`, `padding-block`) for direction safety.
-- `color-scheme: light` on `:root`. No dark-scheme styles (§2). `<meta name="theme-color">` is `#0F172A` on the landing page (its navy top bar) and `#F8FAFC` on the navigator and the plaques page, with emergency mode switching the navigator's to `#DC2626` at runtime.
+- `color-scheme: light` on `:root`. No dark-scheme styles (§2). `<meta name="theme-color">` is `#0F172A` on the landing page (its navy top bar), the dashboard and the admin console (both open on a navy bar), and `#F8FAFC` on the navigator and the plaques page, with emergency mode switching the navigator's to `#DC2626` at runtime.
 - Print: `navigator.css` hides chrome under `@media print` and prints the plan plus the step list on one A4 page. That is a bonus; the plaques are the primary print product.
 
 ## 13. Design review gates (before Step 2 sign-off and before go-live)
@@ -858,7 +862,93 @@ Screen-reader route announcement template: "Route to {name}: {d} metres, about {
 |---|---|---|
 | UX-G1 | All §2 lint patterns pass | `npm test` (design lint in `tests/data.test.js`) |
 | UX-G2 | Contrast pairs in §3.4 recomputed from the CSS tokens | Contrast unit test (computes WCAG ratios from `tokens.css`) |
-| UX-G3 | Mobile 360 × 800 and desktop 1440 × 900 screenshots of landing, navigator (idle, routing, emergency, NO_SAFE_ROUTE) and plaque preview reviewed against §6–§8 | Screenshot set attached to the release |
+| UX-G3 | Mobile 360 × 800 and desktop 1440 × 900 screenshots of landing, navigator (idle, routing, emergency, NO_SAFE_ROUTE), plaque preview, and the v3 screens of §14.13 reviewed against §6–§8 and §14; the collision audit reports 0 overlaps, 0 clipped labels, 0 console and 0 CSP errors | Screenshot set attached to the release |
 | UX-G4 | Keyboard-only walkthrough of journeys J1, J2 and J5 (`01` §5) | TC-AX-05 log |
 | UX-G5 | Kannada strings reviewed by a native-speaking faculty member | Gate A7 sign-off |
 | UX-G6 | Printed test plaque scanned at 1.30 m mount height from 0.5–1.5 m distance with 3 phone models (Android low-end, Android mid, iPhone) | `08` §6.4 log |
+
+## 14. v3.0.0 pages and components
+
+Everything in this section follows §2–§13: the two-tone theme (navy bars `#0F172A`/`#1E293B`/`#172554`, slate canvases `#CBD5E1`/`#DCE4EE`/`#E2E8F0`, white cards), no dark mode, no purple/violet/cyan neon gradients, no `backdrop-filter`, radii ≤ 16 px (999 px and 50 % allowed), ≤ 5 `!important` per stylesheet, no inline `style`, every icon an inline SVG path from the shared sprite (no emoji or pictograph characters), text contrast ≥ 4.5:1 and touch targets ≥ 48 × 48 px.
+
+### 14.1 Unified top navigation (all five pages)
+
+`<nav class="topnav" aria-label="Site">` with four links — **Map** (`/navigator.html`), **Dashboard** (`/dashboard.html`), **Admin** (`/admin.html`), **QR Plaques** (`/qr-plaques.html`) — and the **EN | ಕನ್ನಡ** segmented control. The current page's link has `aria-current="page"` and a 3 px cobalt underline. Links are relative (TC-Q-06).
+
+- ≥ 600 px: links shown inline in the page's bar, each a 48 px tall target with an 18 px icon and its label.
+- < 600 px (320–599 px): the links collapse behind a 48 × 48 px **Menu** button (`aria-expanded`, `aria-controls`) that opens a white card under the bar (one 48 px row per link); the language control stays visible. Nothing in the bar may overflow at 320, 360, 390 or 412 px: the brand text truncates with an ellipsis before any control shrinks below 48 px.
+- On the navigator the nav sits in the existing `nbar` between the brand and the tools; the emergency button keeps its place and size.
+
+### 14.2 Dashboard — `dashboard.html`
+
+Navy header bar with the top navigation, then on a slate canvas:
+
+1. **Building selector** (select): the real buildings; demo buildings in a separate option group "Synthetic demo" and, when one is selected, the amber/teal "SYNTHETIC DEMO" banner (§14.5) above the tiles.
+2. **KPI tiles** (nine white cards: 2 columns below 900 px, where the last tile spans both columns so no card stands alone; a balanced 3 × 3 grid ≥ 900 px and in print): floors mapped vs pending ("1 of 3" · "2 floors pending CAD"), rooms, exits (step-free of total), staircases with lifts, validated ramps, refuges, QR anchors, staff rooms with assigned faculty, safety assets by type with the pending-survey count. Every value comes from `GET /api/dashboard` (`04` §11.1); none is written in the page. Counted nouns agree with their number in both languages ("1 lift", "3 lifts"; "1 hose reel", "2 first-aid boxes"), through `BW.trn(key, n)` (pure form `BW.tn(key, n, lang)`), which picks the `_one` or `_other` string.
+3. **Per-floor table**: floor, mapped/placeholder pill, rooms by type, exits, refuges, anchors, stairs, lifts, safety assets.
+4. **Live strip**: active hazards, incident yes/no, SOS open and acknowledged (**counts only**), CCTV level per camera (CLEAR/MODERATE/HEAVY pills), classes in session vs free rooms, data source (MySQL/JSON), `graph_version`, updated time. Refreshes every 10 s while visible.
+5. **Print report** button → `@media print`: one A4 portrait page with the building name, date, tiles in the same 3 × 3 grid, the per-floor table and the live counts; chrome hidden.
+
+### 14.3 Admin console — `admin.html`
+
+- **Sign-in card**: admin key field (`type=password`, `autocomplete=off`), optional "Your name (shown in logs)" → `X-Admin-Actor`. The key is checked with `GET /api/admin/verify` and kept in `sessionStorage` only; "Sign out" clears it. `503 ADMIN_DISABLED` shows "Admin is not configured on this server (ADMIN_API_KEY is not set)." `401` shows "That key is not correct." `429` shows the wait time.
+- **Tabs** (`role="tablist"`, arrow-key navigation, horizontally scrollable on mobile with a fade mask, each tab 48 px high; from 1280 px wide all eight sit on one row in both languages, and between 1100 and 1279 px they wrap to a second row): 1 Overview · 2 Staff seating · 3 Room details · 4 Timetable · 5 Safety assets · 6 Knowledge base · 7 Live command · 8 Map Studio. A building selector in the toolbar scopes every tab.
+- **Overview**: the dashboard tiles in compact form plus the announcement list (severity pill, window, EN/KN title) and a form (severity INFO | NOTICE, EN and KN title and body, optional start/end). The navigator shows active announcements in a **notice strip below the emergency and incident banners** (NOTICE amber-50 with an amber-700 left bar, INFO slate-50 with a cobalt left bar), at most one line each with "More" to expand; emergency mode hides it.
+- **Staff seating**: a table (name, designation, department, room, seat) with Edit/Delete per row, an add form whose room field is a searchable select of the building's rooms, **Download CSV template**, **Export CSV**, and **Import CSV** (file input → server preview table with per-row errors → "Import n rows" / "Replace all with n rows"). Changes reach the navigator on its next poll (search results, the room sheet's "Staff in this room" list, and voice "Where is <name>?", `06` §9.1).
+- **Room details**: pick a room on a mini map or from a list; edit display name EN/KN, aliases (chips), description EN/KN. The original dataset name stays visible as "Dataset name". Save/Reset.
+- **Timetable**: weekly grid per room (Mon–Sun columns, sessions as blocks) and a list view; add/edit form (room, day, start, end, title EN/KN, course code, faculty, batch); CSV template/import/export like staff. Sample rows carry a "Sample" pill and a note "Seeded demo schedule — edit or delete".
+- **Safety assets**: floor map with draggable pins (keyboard: arrow keys move 5 units, Shift+arrow 25) and a list; type, labels, survey status (Pending survey / Verified), note.
+- **Knowledge base**: the entries of `data/knowledge-base.json` with their source badge (e.g. "TP2026 · pending T&P sign-off"); editing changes titles, answers, speech and facts; the source cannot be changed; "Revert to file" per entry.
+- **Live command**: floor map with hazard toggles (each change confirmed in a dialog that names the edges and the building), CCTV sliders, and the **visual SOS map**: open alerts as pulsing crimson pins (acknowledged: steady amber), each with its age timer ("4 min"), people count and needs; a list beside the map with **Ack**, **Resolve**, **Cancel** (status changes confirmed). Polls every 5 s. The pulse is a `transform: scale` animation disabled under reduced motion.
+- **Map Studio**: §14.7.
+
+### 14.4 Share actions (navigator)
+
+On the start chip ("I am here") and the destination card ("Meet me here"), a **Share** button opens a small sheet with four 48 px actions, each an inline SVG icon plus label: **WhatsApp** (`https://wa.me/?text=…`), **SMS** (`sms:?body=…`), **Copy link** (clipboard; toast "Link copied"), **More…** (`navigator.share`, shown only where supported). The links are those of `04` §8.5, built from `location.origin`.
+
+A step whose node is a junction (a CORRIDOR or LOBBY node with three or more neighbours, or any QR anchor) shows an **I'm Here** button in step mode: it re-anchors the route at that node (unverified start), recomputes and keeps the destination.
+
+### 14.5 Building switcher and synthetic-demo banner
+
+When `/api/buildings` lists more than one building, a pill (48 px tall) — in the map's top-left corner on desktop, and on phones in the strip under the search bar, above the demo banner, so it never floats over the plan's overlays — reads the current building ("BIET Admin Block — CSE" | "Ramp Demo Block (Synthetic)") and opens a list of the buildings (demo ones marked with a "Synthetic" tag). Choosing one loads its graph and floors (all lists come from the payload; nothing is hard-coded) and writes `?building=` with `history.replaceState`. While a demo building is shown, a full-width banner under the search bar reads **"SYNTHETIC DEMO — Illustrates 1:12 Universal Design ramps (not BIET's real Admin Block)"** (Kannada with the KN UI): amber-50 background, a 4 px teal-700 left bar, ink text (contrast ≥ 7:1), a building icon.
+
+### 14.6 "Compare Standard vs. Step-Free" card
+
+Shown in the route panel when the route has a step-free alternative that differs (any building; always demonstrable on `DEMO_ACCESS_BLOCK`). A compact comparison table (`<table>` with column headers **Standard** and **Step-free**, the step-free column tinted access-50, and row headers): **Distance** ("78 m · 1 min"; ETA at walk 1.2 m/s, step-free 0.8 m/s), **Steps** (risers on STEPS segments, rise ÷ 0.15 m, plus stair flights: "3 steps · 2 flights", or "None"), **Ramps** (gradients used, "1:13.3, 1:12", or "None") and **Lift** (Yes / No). The title sits on one line (16 px). Below it, a summary line ("Step-free avoids 3 steps and 2 stair flights and adds 52 m") and a toggle "Show the other route on the map" (the alternative is drawn as a dashed cobalt-300 line under the active route). If one profile has no route, its Distance cell says so and its other cells show "–". The desktop panel is kept tight so that, at 1440 × 900, the whole card is visible without scrolling. Cards have 12 px padding and 8 px gaps, and the start card and the profile card join into one card. The start card's Share button ("Share", accessible name "Share: I am here") sits under Change start. While the desktop step card shows, the route card omits its Audio switch (the step card carries the same switch) and Clear route becomes a 48 px icon button with that label as its name and tooltip.
+
+### 14.7 Floor Map Studio (admin tab)
+
+Honest calibrate-and-trace; nothing is recognised automatically.
+
+1. **Import**: PDF (pdf.js, first page or a chosen page, rendered to ≤ 2400 px on the long side), DXF (ASCII; LINE, LWPOLYLINE, POLYLINE/VERTEX, TEXT, MTEXT; drawn as vector lines, text as labels; units from `$INSUNITS` when present), SVG, PNG, JPEG. Raster images are re-encoded in the browser (WebP, or PNG for line art) and uploaded in ≤ 256 KB chunks with a progress bar; SVG is uploaded as is and displayed only as an `<image>`.
+2. **Calibrate**: click two points, type the real distance and unit (m or ft) → `m_per_unit`. The scale is shown as "1 unit = 0.050 m" and a scale bar.
+3. **Trace**: tools Select · Node · Edge · Room rectangle · Safety pin · Pan. Node types are the 14 of `03`; flags (exit, accessible, refuge, QR anchor) and EN/KN names, room number and aliases in the side form. Edges compute `distance_m` from the polyline and the calibration; **orthogonal snap** (Shift toggles) keeps segments axis-aligned (V07). STEPS and RAMP edges take `rise_m`; a ramp shows a live gradient indicator "1:13.3 · within 1:12" with an SVG tick (green) or "1:9.6 · steeper than 1:12" with an SVG warning icon (crimson). Vertical STAIRS/LIFT links connect a node to one on the floor above or below.
+4. **Option A — overlay a floor** of an existing building (replaces a placeholder floor; codes prefixed with the floor code), or **Option B — new building** (id, names, floors list).
+5. **Pre-flight**: "Check" runs `POST /api/admin/studio/validate`; the result lists V01–V20 messages, and the nodes/edges they name are outlined in crimson on the canvas.
+6. **Draft / Publish / Revert / Delete / Export**: Save draft (revision-checked), Publish (blocked while errors remain), Revert to dataset, Delete, Export `campus-graph.json`. In JSON mode a banner says "JSON mode: Studio drafts and published maps live in memory and data/runtime-state.json and are lost when the server's disk is reset (Render free tier). Configure MySQL/TiDB to keep them."
+
+### 14.8 Safety gear layer and pins
+
+`GET /api/safety-assets` pins (extinguisher, hose reel, first-aid box icons in a white 28 px disc with a crimson or green ring) on a dedicated SVG layer between `markers` and `labels`. A **Safety Gear** chip toggles the layer (off by default in normal mode); in emergency mode the layer is always on. Pins are drawn after the room labels: a pin that would cover a label, a chip or another pin is left out until the map is zoomed in far enough to place it cleanly. Tapping a pin opens a tooltip card (desktop: under the building pill; phones: above the sheet, left of the map controls): type, label, floor, and for `PENDING_SURVEY` "Demo location — pending survey" in amber. The layer is never part of `/api/graph`.
+
+### 14.9 Staff, timetable and room details in the navigator
+
+- Search results include staff ("Dr. … — Staff Room A238") and room override names/aliases; a staff result routes to the room.
+- The room sheet lists "Staff in this room" and, when the building has a timetable, an **In Session** pill (crimson-50 / crimson-700 text) with the session and its end time, or an **Available Now** pill (green-50 / green-800 text) with the next session. Sample sessions show a "Sample" tag.
+- A room with an override shows the override name as the title and "Dataset name: …" beneath.
+
+### 14.10 Smoke-spread simulation (CCTV drawer, simulation scope)
+
+The drawer's simulation scope gains **Simulate Smoke Spread**: the operator picks a seed (the selected camera's segment, else the active route's next segment). Every 5 s one wave blocks the segments adjacent to the previous wave, outward, as simulated SMOKE (never written to the server). Each wave shows "Wave 2 of 4", redraws hazards, reroutes the active route (toast) and speaks a short alert in the UI language. Controls: Pause/Resume, Stop (keeps the blocked set), Reset (clears it). Leaving simulation scope, closing the drawer or switching building cleans it up.
+
+### 14.11 Mobile fit (320–412 px)
+
+The search field keeps its text clear of the mic and clear buttons (inline-end padding = button widths + 8 px) at 320, 360, 390 and 412 px; the `G_ENTRANCE` start badge keeps ≥ 8 px from the floor pills and the map controls; nothing in the top bar overflows (§14.1). On the navigator below 900 px the four links and the language control open from a round **Menu** button in the map-controls column (the top row is too narrow for a fifth control at 320 px). An EXIT chip that would sit under any overlay (search bar, strips, ribbons, floor pills, map controls, sheet) is left out in every mode — the exit bar and threshold stay drawn — a hazard chip that would overlap another chip, the You Are Here marker or an overlay keeps only its cross marker, and a cross marker that an overlay would cover is left out (the red dashed segment stays drawn). With the sheet fully open on a phone the plan is hidden behind it rather than showing a sliver around the strips. With the CCTV drawer open on desktop, the ribbons move under the building pill and the floor pills and map controls move left of the drawer.
+
+### 14.12 Room fill contrast
+
+Room labels sit on zone tints; every label/tint pair keeps ≥ 4.5:1 (checked in `tests/data.test.js` against the tint tokens of §3.5).
+
+### 14.13 Screens covered by UX-G3 in v3
+
+Dashboard (CSE and demo), admin sign-in, each admin tab, Map Studio with an underlay and a validation result, navigator with: building switcher and demo banner, compare card, share sheet, safety gear layer and tooltip, announcement strip, room sheet with staff and timetable pills, smoke-spread wave; plaques page with 5 plaques and with the SOS toggle; each at 360 × 800 and 1440 × 900, plus the navigator and nav bar at 320, 390 and 412 px wide.

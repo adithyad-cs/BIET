@@ -43,7 +43,34 @@
 
   function keepPerson(det) { return !!det && det.class === 'person' && det.score >= 0.55; }
 
-  return { ema: ema, densityFromCount: densityFromCount, shouldPublish: shouldPublish, nextDelay: nextDelay, keepPerson: keepPerson };
+  // Smoke-spread waves (docs/06 §9.3): wave 1 is the seed segment; wave k holds every segment not listed yet that
+  // shares an end node with a segment of wave k - 1, sorted by code.
+  function smokeWaves(payload, seedEdge, waves) {
+    var edges = (payload && payload.edges) || [];
+    var byNode = {};
+    edges.forEach(function (e) { [e.from, e.to].forEach(function (n) { (byNode[n] = byNode[n] || []).push(e); }); });
+    var seed = edges.filter(function (e) { return e.code === seedEdge; })[0];
+    if (!seed) { return []; }
+    var seen = {};
+    seen[seed.code] = true;
+    var out = [[seed.code]];
+    var front = [seed];
+    for (var k = 1; k < (waves || 4); k++) {
+      var next = [];
+      front.forEach(function (e) {
+        [e.from, e.to].forEach(function (n) {
+          (byNode[n] || []).forEach(function (x) { if (!seen[x.code]) { seen[x.code] = true; next.push(x); } });
+        });
+      });
+      if (!next.length) { break; }
+      next.sort(function (a, b) { return a.code < b.code ? -1 : a.code > b.code ? 1 : 0; });
+      out.push(next.map(function (x) { return x.code; }));
+      front = next;
+    }
+    return out;
+  }
+
+  return { ema: ema, densityFromCount: densityFromCount, shouldPublish: shouldPublish, nextDelay: nextDelay, keepPerson: keepPerson, smokeWaves: smokeWaves };
 }));
 
 (function () {
@@ -259,8 +286,104 @@
     renderWebcam();
     renderZones(true);
     renderHazards();
+    renderSmoke();
     renderLive();
     renderStrip();
+  }
+
+  // ---------------------------------------------------------------- smoke-spread simulation (docs/06 §9.3), simulation scope only
+
+  var SMOKE_WAVES = 4;
+  var SMOKE_MS = 5000;
+  var smoke = { waves: [], k: 0, timer: 0, paused: false, running: false, added: [], seed: null };
+
+  function smokeSeeds() {
+    var out = [];
+    var s = S();
+    var route = s.route && s.route.route;
+    if (route && route.edges && route.edges.length) { out.push([route.edges[0], tr('smoke.seed_route')]); }
+    payload().cctv_feeds.forEach(function (f) {
+      var e = payload().edges.filter(function (x) { return x.cctv === f.feed_code; })[0];
+      if (e) { out.push([e.code, f.feed_code + ' · ' + feedLabel(f)]); }
+    });
+    return out;
+  }
+
+  function smokeStop(reset) {
+    window.clearTimeout(smoke.timer);
+    smoke.timer = 0;
+    smoke.running = false;
+    smoke.paused = false;
+    if (reset && smoke.added.length) {
+      var set = currentSet();
+      var drop = smoke.added;
+      set.edges = set.edges.filter(function (c) { return drop.indexOf(c) < 0; });
+      drop.forEach(function (c) { delete set.types[c]; });
+      writeSet(set);
+      smoke.added = [];
+    }
+    if (reset) { smoke.k = 0; smoke.waves = []; }
+    renderSmoke();
+  }
+
+  function smokeWave() {
+    if (!smoke.running || smoke.paused || scope() !== 'simulation') { return; }
+    if (smoke.k >= smoke.waves.length) { smoke.running = false; renderSmoke(); return; }
+    var codes = smoke.waves[smoke.k];
+    var set = currentSet();
+    codes.forEach(function (c) { if (set.edges.indexOf(c) < 0) { set.edges.push(c); smoke.added.push(c); } set.types[c] = 'SMOKE'; });
+    writeSet(set);
+    smoke.k++;
+    var n = smoke.waves.length;
+    // One wave notice at a time: the next wave replaces it instead of queueing behind it.
+    BW.dismissToast('smoke-wave');
+    BW.toast(tr('smoke.wave_toast', { k: smoke.k, n: n }), { severity: 'warning', id: 'smoke-wave', timeoutMs: SMOKE_MS - 500 });
+    if (S().audio && window.VoiceController && window.VoiceController.speak) {
+      window.VoiceController.speak(BW.t('smoke.speak', 'en', { k: smoke.k, n: n }), BW.t('smoke.speak', 'kn', { k: smoke.k, n: n }));
+    }
+    renderSmoke();
+    if (smoke.k < n) { smoke.timer = window.setTimeout(smokeWave, SMOKE_MS); } else { smoke.running = false; renderSmoke(); }
+  }
+
+  function renderSmoke() {
+    var box = $('dr-hazards-body');
+    if (!box) { return; }
+    var old = $('dr-smoke');
+    if (old) { old.remove(); }
+    if (scope() !== 'simulation') { return; }
+    var seeds = smokeSeeds();
+    var wrap = BW.el('div', { class: 'smoke', id: 'dr-smoke' }, [BW.el('p', { class: 'section-title', text: tr('smoke.title') }), BW.el('p', { class: 'muted small', text: tr('smoke.lead') })]);
+    if (!seeds.length) { wrap.appendChild(BW.el('p', { class: 'muted small', text: tr('smoke.no_seed') })); box.appendChild(wrap); return; }
+    var sel = BW.el('select', { class: 'select', id: 'smoke-seed', 'data-smoke': 'seed', 'aria-label': tr('smoke.seed') }, seeds.map(function (x) { return BW.el('option', { value: x[0], text: x[1] }); }));
+    if (smoke.seed && seeds.some(function (x) { return x[0] === smoke.seed; })) { sel.value = smoke.seed; }
+    sel.disabled = smoke.running;
+    wrap.appendChild(BW.el('label', { class: 'field__label', for: 'smoke-seed', text: tr('smoke.seed') }));
+    wrap.appendChild(sel);
+    var status = smoke.waves.length ? tr('smoke.wave', { k: smoke.k, n: smoke.waves.length }) + (smoke.paused ? ' · ' + tr('smoke.paused') : '') : tr('smoke.idle');
+    wrap.appendChild(BW.el('p', { class: 'smoke__status', role: 'status', text: status }));
+    wrap.appendChild(BW.el('div', { class: 'chips' }, [
+      !smoke.running ? btn(tr('smoke.start'), { 'data-dr': 'smoke-start', class: 'btn btn--danger' }, 'smoke') : null,
+      smoke.running ? btn(smoke.paused ? tr('smoke.resume') : tr('smoke.pause'), { 'data-dr': 'smoke-pause', class: 'btn btn--secondary' }, smoke.paused ? 'play' : 'pause') : null,
+      smoke.running ? btn(tr('smoke.stop'), { 'data-dr': 'smoke-stop', class: 'btn btn--secondary' }, 'close') : null,
+      smoke.added.length ? btn(tr('smoke.reset'), { 'data-dr': 'smoke-reset', class: 'btn btn--quiet' }, 'undo') : null
+    ]));
+    box.appendChild(wrap);
+  }
+
+  function smokeAction(a) {
+    if (a === 'smoke-start') {
+      var sel = $('smoke-seed');
+      smoke.seed = sel ? sel.value : null;
+      smoke.waves = L.smokeWaves(payload(), smoke.seed, SMOKE_WAVES);
+      smoke.k = 0; smoke.running = true; smoke.paused = false;
+      smokeWave();
+    } else if (a === 'smoke-pause') {
+      smoke.paused = !smoke.paused;
+      window.clearTimeout(smoke.timer);
+      if (!smoke.paused) { smoke.timer = window.setTimeout(smokeWave, SMOKE_MS); }
+      renderSmoke();
+    } else if (a === 'smoke-stop') { smokeStop(false); }
+    else if (a === 'smoke-reset') { smokeStop(true); }
   }
 
   function renderRibbon() {
@@ -869,6 +992,7 @@
     if (next === scope()) { return; }
     if (cam.running || cam.starting) { stopWebcam(null); }
     var go = function () {
+      smokeStop(false);
       D.staged = null;
       host.setScope(next, D.verified);
       if (next === 'live') { loadAlerts(); }
@@ -913,6 +1037,7 @@
   function onClick(ev) {
     var t = ev.target.closest('[data-dr], [data-preset], [data-unblock], [data-hz], [data-alert]');
     if (!t) { return; }
+    if (/^smoke-/.test(t.getAttribute('data-dr') || '')) { smokeAction(t.getAttribute('data-dr')); return; }
     if (t.hasAttribute('data-preset')) {
       var p = (payload().building.hazard_presets || []).filter(function (x) { return x.code === t.getAttribute('data-preset'); })[0];
       if (p) { toggleTarget(p.edges.concat(p.nodes), BW.lang === 'kn' ? p.label_kn : p.label_en, p.hazard_type, p.code); }
@@ -989,6 +1114,7 @@
   function close() {
     if (!D.el || D.el.hidden) { return; }
     var finish = function () {
+      smokeStop(false);
       D.el.hidden = true;
       host.setDrawerOpen(false);
       window.clearTimeout(D.alertsTimer);
@@ -1028,6 +1154,8 @@
   document.addEventListener('bw:lang', function () { if (D.built) { build(); if (!D.el.hidden) { D.el.hidden = false; } } });
 
   window.CctvDrawer = {
+    // A building switch clears the simulated set, so the smoke run is forgotten too.
+    resetSmoke: function () { smokeStop(false); smoke.added = []; smoke.waves = []; smoke.k = 0; smoke.seed = null; },
     attach: function (h) {
       host = h;
       host.store.subscribe(onState);

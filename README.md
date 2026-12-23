@@ -4,7 +4,9 @@ BIET Davangere · Department of Computer Science & Engineering · Administrative
 
 A web app for finding your way on the CSE floor of the Administrative Block and for leaving it safely in an emergency:
 
-- **QR-verified positioning.** 33 printed plaques; scanning one opens the navigator at that spot.
+- **QR-verified positioning.** 5 printed plaques at the decision points; scanning one opens the navigator at that spot.
+- **Dashboard and admin console (v3).** Building statistics, staff seating, room details, timetable ("Is it free?"), announcements, safety assets, knowledge-base edits, a live command map and the Floor Map Studio (calibrate-and-trace).
+- **Synthetic Access Demo Block.** A clearly labelled demo building that shows 1:12 ramps and compares standard and step-free routes; BIET's real building has no ramp and gets none.
 - **Step-free and crowd-aware routes.** Crowd density changes route costs as `d × (1 + 1.5ρ)`.
 - **Bilingual guidance.** Turn-by-turn steps and a voice assistant in English and ಕನ್ನಡ.
 - **Live hazards and webcam crowd counting.** The webcam count runs in the browser; video never leaves the device.
@@ -70,10 +72,12 @@ Start the server with an admin key (above) to use live scope. Every demo also wo
 server.js              Express app: security headers, rate limits, REST API, static hosting, /lib/router.js
 db.js                  Data store: MySQL (TiDB) or JSON fallback, live-state cache, SOS outbox
 services/router.js     Routing and evacuation engine (UMD; the same file runs in Node and the browser)
-data/                  campus-graph.json (dataset 2.0.0, 2F from Adm-2Flr.pdf) and knowledge-base.json (bw-kb/1)
+services/platform-*.js v3 platform API (dashboard, staff, rooms, timetable, notices, safety assets, KB edits, Map Studio)
+data/                  campus-graph.json (dataset 3.0.0: CSE_BLOCK 2F from Adm-2Flr.pdf + synthetic DEMO_ACCESS_BLOCK),
+                       knowledge-base.json (bw-kb/1), platform-seed.json (demo safety pins, sample timetable)
 schema.sql, seed.sql   Database schema; seed generated from the dataset
 scripts/               build-seed.js, verify-graph.js, smoke.js
-public/                index.html, navigator.html, qr-plaques.html with their CSS and JS,
+public/                index.html, navigator.html, qr-plaques.html, dashboard.html, admin.html with their CSS and JS,
                        tokens.css and common.js (shared), voice.js, cctv.js, sw.js, manifest.json,
                        icons/, media/hero-poster.svg, fonts/ (Public Sans, Noto Sans Kannada; SIL OFL 1.1)
 tests/                 node --test suites: router, voice-intents, client-logic, data, api
